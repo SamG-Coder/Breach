@@ -156,7 +156,9 @@ ready? Two cases. The number on an old folder is in the index, but the folder is
 **`thu_night` (14 min, 5 to 9).** Four of you go down into the Archive: shelves like streets, **Ushers** that
 show people out, drawers that open in the right order. The **Registrar**, who has filed everything and
 misplaced one page. The oath of the Avenue, at last, with four clauses and a torn edge. The edge fits Addie.
-She goes very quiet. Joss forges what you brought into **Wicksteel**.
+She goes very quiet. Joss forges what you brought into **Wicksteel**. Last thing at night, on the Boards:
+nobody in the world knows what you know about his clauses. Sell it, keep it, or write it down for everybody?
+(Friday remembers.)
 
 **`fri_day` (5 min, 6 to 7).** No choices, one straight run. Three short cases against the clock. The last
 file is missing. It is under your desk. *Lindqvist v. Tallowgate*, filed three years ago. Read it. Stamp it.
@@ -206,6 +208,31 @@ call by night are the same act.
 | Dogear | "Three folds, then I lie flat" | Bait a fourth |
 | Registrar | "In opening hours I lose nothing" | Ring the closing bell |
 | Lamplighter | see section 6 | |
+
+**A picture and a handle.** Every great enemy was designed from one picture that everybody will remember, and
+its body has one part to take hold of. After one of its great blows has been avoided the handle is open for a
+moment (a glint, a prompt): jump at it, and the game shows the picture, one or two seconds long, steered, and
+worth half its composure.
+
+| | The handle | The picture |
+|---|---|---|
+| Toll Keeper | the striped barrier that is its arm | You ride it up as it rises, sunset behind you, face to face with the bell |
+| Dogear | the folded ear | You hang on it in the middle of his leap and he comes undone, page by page, in the falling leaves |
+| Kind Regards | his glove | Two blades crossed, very close, very polite; his visiting card is stuck on yours |
+| Registrar | the drawers he shoots out | You run up them like stairs, one after the other, to the lamp he reads by |
+| Lamplighter | the pole, when its hook is caught between the stones | You run up it with a lantern in your hand until the two of you look at each other by one small light |
+
+**Notes in the margin.** The hero of such a story thinks aloud, and that is half of the fun. Ours reads
+contracts for a living, so the thoughts are pencil: a circle, an arrow, an underline and two to five words,
+written by hand next to the thing itself while it moves. "Two swings, then a breath." "Left knee?" A new enemy
+gets a question mark; what one has seen twice gets an answer, and it stays known. One note at a time, never
+more than five words, gone when the moment is. They are the player's own reading, not a service: what has not
+happened yet is not in them. When one dies, the red pen says why, in eight words or fewer.
+
+**The game's own voice** is a dry little window, seldom and always in the picture: *UNIQUE SCENARIO. The Long
+Shift. Participants: 1 (one).* Words like CRITICAL or BREACH are drawn into the world as big flat lettering
+that belongs to the blow, slanted along it, and break apart with it. Bodies of the beaten fall apart into what
+they were made of (ink, paper, wax, coins), and what can be used flies to the hand.
 
 **Disciplines** (choose one, change at Joss's from Tuesday):
 
@@ -284,7 +311,8 @@ Three times, and clause 2 breaks him. Breather: 20 seconds, somebody jokes.
 
 **Two, in the dark (4 to 5 min).** He puts them all out himself. Blue eyes, blue flames on the brim of his hat,
 twice as fast; one sees him only by his own light. The plan is broken. Somebody (you) writes one line on the
-Boards: *bring a light*. And along the whole avenue, hundreds of them, strangers come with lanterns. He must
+Boards: *bring a light*. And along the whole avenue strangers come with lanterns, dozens if you kept what you
+knew to yourself, hundreds if you gave it away. He must
 not strike whoever carries one. Take a light and step into his blow, as late as a parry: he breaks his own word.
 **BREACH**, clause 3, the biggest picture in the game.
 
