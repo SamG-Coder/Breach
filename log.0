@@ -1,18 +1,8 @@
-built   479.029421ms: 67 models, 22 placed
+built   37.515625ms: 86 models, 27 placed, 0 lamps
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-1 lights, 11 moving
-wrote .work/out/cat0.png
-1 lights, 11 moving
-wrote .work/out/cat1.png
-1 lights, 11 moving
-wrote .work/out/cat2.png
-1 lights, 11 moving
-wrote .work/out/cat3.png
-1 lights, 11 moving
-wrote .work/out/cat4.png
-1 lights, 11 moving
-wrote .work/out/cat5.png
-1 lights, 11 moving
-wrote .work/out/cat6.png
-1 lights, 11 moving
-wrote .work/out/cat7.png
+wrote .work/out/tr_c0.png
+wrote .work/out/tr_c1.png
+wrote .work/out/tr_c2.png
+wrote .work/out/tr_c3.png
+wrote .work/out/tr_c4.png
+wrote .work/out/tr_c5.png
