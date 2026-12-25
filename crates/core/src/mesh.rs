@@ -12,7 +12,8 @@ pub mod layer {
     pub const DIRT: u8 = 2;
     pub const ROCK: u8 = 3;
     pub const GRAVEL: u8 = 4;
-    pub const SNOW: u8 = 5;
+    /// The floor of Paperwood.
+    pub const PAGES: u8 = 5;
     pub const COBBLE: u8 = 6;
     pub const PLANK: u8 = 7;
     pub const BEAM: u8 = 8;
@@ -297,7 +298,7 @@ impl SkinMesh {
         let stands: Vec<u32> = keys.iter().map(|k| cubes[k].0).collect();
         let mut seen = HashSet::with_capacity(self.idx.len() / 6);
         let mut out = vec![];
-        for t in self.idx.as_chunks::<3>().0 {
+        for t in self.idx.chunks_exact(3) {
             let t = [t[0], t[1], t[2]].map(|i| stands[i as usize]);
             let mut s = t;
             s.sort_unstable();
@@ -318,7 +319,7 @@ impl SkinMesh {
     pub fn ink(&mut self) {
         let mut at: HashMap<([i32; 3], u8), Vec3> = HashMap::with_capacity(self.verts.len());
         let key = |v: &SkinVertex| (v.v.pos.map(|x| (x * 5000.0).round() as i32), v.joints[0]);
-        for t in self.idx.as_chunks::<3>().0 {
+        for t in self.idx.chunks_exact(3) {
             let q = [0, 1, 2].map(|k| self.verts[t[k] as usize]);
             let p = q.map(|v| Vec3::from(v.v.pos));
             let n = (p[1] - p[0]).cross(p[2] - p[0]).normalize_or_zero();

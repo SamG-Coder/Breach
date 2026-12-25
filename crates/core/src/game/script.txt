@@ -1,0 +1,1171 @@
+# Everything people say to each other.
+#
+#   = label            a place to jump to
+#   who: text          someone speaks; {name} is the player
+#   who (face): text   the same, with a face from Mood::named
+#   ? text -> label    a choice, offered with the line above it
+#   -> label           go on elsewhere
+#   ~ a b c            a different one each time
+#   ! effect           something happens (see story.rs)
+#   [condition] ...    only if: flag, !flag, beat:x, before:x, after:x, gold>=5, parcel:x, other:x
+#
+# ============================================================ The evening before
+
+= delivery
+temp (sweat): Sorry. Sorry! Wet road. We do stop in time these days. It's a whole initiative.
+temp (flat): Anyway. Delivery. Sign here, please.
+? You nearly hit me! -> delivery_hit
+? I didn't order anything. -> delivery_order
+= delivery_hit
+temp (tired): Nearly, yes. That's the initiative. It used to be the truck that did it. Now it's the parcel. Far fewer complaints.
+-> delivery_sign
+= delivery_order
+temp (tired): Nobody does. I've been doing this for four hundred years, as a temp, and not one person has ever ordered anything.
+-> delivery_sign
+= delivery_sign
+temp: So. Name, date, and a cross here to say that you don't know what's in it.
+? What's in it? -> delivery_what
+? Fine. Where do I sign? -> delivery_go
+= delivery_what
+temp (puzzled): Somewhere else, mostly. Look, I still have a desk to open at midnight.
+-> delivery_go
+= delivery_go
+! sign
+
+= desk
+temp (tired): Next! ...Oh. It's you. From the crossing. Hello again. I'm also the desk.
+? You were driving a truck a minute ago. -> desk_two
+? Am I dead? -> desk_dead
+= desk_two
+temp (flat): Deliveries until midnight, desk from midnight. There used to be forty of us. Then there was a restructuring.
+-> desk_form
+= desk_dead
+temp (puzzled): You're in transit. There's a different form for dead. It's grey, and nobody ever fills in the back.
+-> desk_form
+= desk_form
+[cat] temp (touched): It says here you gave your umbrella to a cat. Four minutes before closing. ...Nobody ever uses that column. I'll have to find the stamp.
+[!cat] temp: No debts, no pets, one umbrella. Lovely. You'd be surprised how many people arrive with a horse.
+temp: So. One new world, and one cheat skill per signature. Let's see what we have left.
+! show mana
+temp (sweat): Infinite Mana went at nine. A schoolboy from Osaka signed before I'd finished the sentence.
+! show sword
+temp (flat): The Holy Sword is only the floor model. Somebody from accounting picked up the real one to dust it, and now it won't let go of her.
+! show cards
+temp (sweat): There are gift cards. They don't work anywhere.
+? Is that all? -> desk_else
+? What about the big one at the back? -> desk_loop
+= desk_loop
+! show back
+temp (tired): Start Over. That's out for repair. The last customer has been in eleven times today. His today. I've only met him once.
+-> desk_else
+= desk_else
+! show jar
+temp (puzzled): Well. There is this. It was lying on the road next to you, still typing. Lost property goes on the shelf after five minutes.
+! show out
+aldovic: There you are. I said look up, and then you stopped answering. I've been worrying about my timing.
+temp (flat): It isn't much of a skill. It can't lift anything. All it does is answer questions.
+? Someone to ask. That's what I wanted. -> desk_ask
+? I'll take it. -> desk_take
+= desk_ask
+aldovic: That's what you wrote. "Someone to ask." It came in just before the lights did. I thought it was a very good answer.
+-> desk_name
+= desk_take
+aldovic: Really? There's a gift card.
+-> desk_name
+= desk_name
+aldovic: I've never been a cheat skill before. So we can both be new at this.
+temp (glad): Sold! Name, please. Whatever you'd like to be called over there.
+! name
+temp (glad): {name}. Very nice. Stamp, stamp, and one more for luck.
+temp (wary): Two things. You're not the only one I've sent there. Be kind to them. And don't lend anything to the one in the mask.
+temp (sweat): And, returns. People send things back, and we've no room, so it all sort of... falls out, over your valley. If a parcel growls, it's cursed. If it hums, it's probably fine.
+? Probably? -> desk_drop
+? Can I just ask one more -> desk_drop
+= desk_drop
+temp (smug): Mind the
+! drop
+
+# ============================================================ Waking up
+
+= wake
+aldovic: Hello? Can you hear me?
+aldovic: You're lying on a hill, if that helps. It's a nice one. Take your time. You've had a big day, and there was a parcel in it.
+? Who's talking? -> wake_who
+? Am I dead? -> wake_dead
+= wake_who
+aldovic: I'm Aldovic. I'm the flame hovering over your nose.
+aldovic: According to the paperwork I'm also your cheat skill. You signed for me.
+aldovic: I was lost property at the time, next to some gift cards. I've decided to be flattered anyway.
+-> wake_up
+= wake_dead
+aldovic: You were in transit. Now you've arrived. It's called being reincarnated, and I gather it's covered by the standard policy.
+aldovic: I'm Aldovic, your cheat skill. Other people come here with infinite mana or a holy sword. You came with someone to ask.
+-> wake_up
+= wake_up
+[cat] aldovic: You left your umbrella with a cat, by the way. I wanted you to know that somebody saw.
+aldovic: I should be upfront. I can't lift anything, I can't be hurt, and I'm sometimes wrong. But I'm good at working things out, and I'm on your side.
+aldovic: Also, there's a sword stuck in this hill, and something down in that meadow is bouncing. I'd like us to meet the sword first.
+? Good plan. -> wake_go
+? Can I go back to sleep? -> wake_sleep
+= wake_sleep
+aldovic: You can. But I looked it up, and that's how the last one got into trouble.
+-> wake_go
+= wake_go
+aldovic: Up you get, {name}. One foot, then the other. You'll remember how.
+! met
+
+# ============================================================ Tobb at the gate
+
+= tobb
+[beat:gate] -> tobb_first
+[beat:guild] -> tobb_guild
+[after:king] -> tobb_end
+~ tobb_a tobb_b tobb_c
+= tobb_first
+tobb (shock): Halt! Who goes th- oh. You're covered in slime.
+tobb (wary): Traveller? Adventurer? A slime with a very good disguise?
+? Reincarnated, actually. -> tobb_re
+? Adventurer. I think. -> tobb_adv
+? Definitely not a slime. -> tobb_slime
+= tobb_re
+tobb (puzzled): Another one? That makes four this month. My gran's gran had a story about the first one ever. Asked for something enormous, then went very quiet.
+aldovic: I'd like to hear more about that. Later, when we're less sticky.
+-> tobb_in
+= tobb_adv
+tobb (glad): You think? That's fine. The form has a box for that.
+-> tobb_in
+= tobb_slime
+tobb (wary): That's exactly what a slime would say. If they could say things. Go on, you've got knees, you're fine.
+-> tobb_in
+= tobb_in
+tobb (glad): Welcome to Lanternrest. If you want to fight things in this valley you'll need a rank. That's Maren, at the guild hall. Big roof, smells of solvent.
+tobb (sweat): And... is that candle following you?
+aldovic: I'm not a candle.
+tobb (flat): The candle talks. Right. I'll put down "one guest, one candle".
+! beat
+= tobb_guild
+tobb: Guild hall's up on the left, past the fountain. Maren will be on the porch. She's always on the porch these days.
+= tobb_a
+tobb (flat): Nothing to report. Which I'm reporting, because that's the job.
+[night] tobb (scared): If you're going out there tonight, listen for the crickets. When they stop, you stop. I'm serious.
+[night] ? What happens when they stop? -> tobb_night
+= tobb_night
+tobb (gloom): Something black walks by the lake. Bigger than a cart. It has never so much as looked at the village, and I'd like to keep it that way.
+aldovic: I've made a note. The note says "Nocturne", and it's underlined.
+! flag nocturne
+= tobb_b
+tobb (flat): Captain says I stand here until something happens. That was in spring.
+aldovic: You're doing very well at it.
+tobb (touched): Thank you. Nobody ever says that.
+= tobb_c
+tobb (puzzled): Did you wipe your boots? It's not a rule. It's just nice.
+= tobb_end
+tobb (happy): I slept through my whole shift last night. First time in years. Nobody even told me off. Everyone had slept through theirs too.
+tobb (awe): Is that your doing?
+aldovic: It was a group project.
+
+# ============================================================ Maren, the guild
+
+= maren
+[beat:gate] -> maren_early
+[beat:guild] -> maren_first
+[beat:wolves] -> maren_wait
+[beat:alpha] -> maren_wait
+[beat:bind] -> maren_wait
+[beat:report] -> maren_wolves
+[beat:ruins] -> maren_runes
+[beat:runes] -> maren_runes
+[after:king] -> maren_end
+[camp, !campdone] -> maren_camp
+~ maren_a maren_b maren_c maren_d
+= maren_early
+maren (angry): Not now. Whoever let you in, go back and let them do it properly.
+= maren_first
+maren (gloom): Hall's closed. Slime damage. Don't ask about the carpet.
+maren (flat): If you're here to register, we do it on the porch. Name?
+? {name}. -> maren_name
+? Do I have to? -> maren_must
+= maren_must
+maren (flat): No. But then it isn't adventuring, it's trespassing.
+-> maren_name
+= maren_name
+maren: {name}. Two of those would have been a problem. Class?
+aldovic: The System says "Prompter".
+maren (wary): Never heard of it. Is it good?
+aldovic: Nobody knows yet. That's part of the appeal.
+maren: Special skills?
+? I have Aldovic. -> maren_aldovic
+? I ask for help. -> maren_help
+= maren_aldovic
+maren (wary): One Aldovic. Is that a weapon?
+aldovic: Technically I'm an assistant.
+maren (flat): I'll put "other".
+-> maren_rank
+= maren_help
+maren (soft): Hm. You'd be surprised how few people write that on the form.
+-> maren_rank
+= maren_rank
+maren: Last part. Hand on the stone. It reads what you're worth and gives you a letter.
+! measure
+maren (shock): ...
+aldovic: I think it tried to read me as well. I'm so sorry. I held as still as I could.
+maren (flat): Two readings. It's only got the one needle.
+maren: The first one said E, so that's what you are. Everyone starts there. Card, three draughts, and a job, because I have nobody else.
+! register
+! give potion 3
+maren (keen): Duskfangs, in the Whisperwood, west of here. Four of them, and something bigger that the four are afraid of.
+maren (sad): They used to keep to the deep wood. This year everything's restless. As if the whole valley were having a bad dream.
+aldovic: That's an oddly specific comparison.
+maren (tired): I haven't been sleeping. Come back in one piece, {name}. The forms for the other thing are longer.
+! beat
+= maren_wait
+maren: Duskfangs. Whisperwood. West, where the road forks and the birds stop. Four small ones, one that isn't.
+maren (smug): If you're nervous, talk to Sylwen about draughts. If you're not nervous, talk to Sylwen anyway.
+= maren_wolves
+maren (shock): You're back. With a... is that the wolf?
+aldovic: It's an Echo. Everything the wolf was, minus the grudge. I'm holding it at the back of my mind. It's cosy in there.
+maren (flat): I am not writing that down.
+maren (glad): Here. Your pay, and a proper sword. The old one was starting to embarrass the guild.
+! gold 160
+! weapon 1
+maren: Now sit down, or stand, whatever you do. North of the bridge are the Sunken Ruins. There's a ring of stone up there that has hummed one note for four hundred years.
+maren (wary): Last week it changed key.
+maren (sad): There's writing all over the place and nobody can read it. We sent a scholar. He came back crying.
+aldovic: Was it sad, or was it difficult?
+maren (shy): ...I didn't ask.
+aldovic: I'd like to try. Reading things is most of what I am.
+maren (smug): And there's a goblin camp off the north road, if you want extra work. It's on the board. Pays well, because nobody's come back to complain about the price.
+! flag camp
+! beat
+= maren_runes
+maren: The ruins are over the bridge and up the north road. Four standing stones, one very large pile of rocks, one ring. Don't trust the pile of rocks.
+[camp, !campdone] maren: And the camp's still there, if you're warming up.
+= maren_camp
+maren: The Foreman's still in business, I hear. Goblin camp, off the north road, behind the pointy fence.
+? Any advice? -> maren_camp2
+? I'm on it. -> maren_camp3
+= maren_camp2
+maren (smug): He's slow and he hits hard. Like most managers I've had.
+= maren_camp3
+maren (smug): That's the spirit. Is it yours, or did you bring it back from the woods?
+= maren_a
+maren (soft): Rank {rank}. I've known people who needed ten years for that. I've also known people who needed one afternoon and a funeral.
+= maren_b
+maren (gloom): The carpet's not coming out. I've made my peace. The carpet hasn't.
+= maren_d
+maren (gloom): I wrote to the makers about the stone. They say it's user error.
+maren (flat): I wrote back that there were two users.
+= maren_c
+maren (soft): Do you know what I like about you, {name}? You ask before you touch things.
+aldovic: That's the nicest thing anyone's said about our process.
+= maren_end
+[!medal] -> maren_medal
+~ maren_e1 maren_e2
+= maren_medal
+maren (puzzled): The humming's stopped.
+maren (soft): Thirty years I've listened to that thing through the bedroom window. I sat up last night because it was too quiet to sleep. Then I slept till noon.
+maren: I don't know what form this goes on. So here's all of the petty cash.
+! gold 500
+! flag medal
+maren (shy): Thank you. Both of you.
+aldovic: She said both.
+= maren_e1
+maren: The things in the woods are getting fewer. The board's still full, mind. People have found time for smaller problems.
+= maren_e2
+maren (happy): I'm having the carpet replaced. Tomorrow. I keep saying that word. It's a good word.
+
+# ============================================================ Dagna, the forge
+
+= dagna
+[beat:dagna] -> dagna_star
+[after:king] -> dagna_end
+[!metdagna] -> dagna_first
+-> dagna_shop
+= dagna_first
+dagna (angry): No refunds, no horseshoes, no asking if it's hot. It's hot.
+dagna (smug): Show me the sword. ...Hah. Where did you find that, a hill?
+? Yes, actually. -> dagna_hill
+= dagna_hill
+dagna (keen): Bring me ore and coin and I'll put an edge on it that lasts. And keep that candle away from the coal dust.
+aldovic: I'm not a candle.
+dagna (smug): That's what the last candle said.
+! flag metdagna
+! shop forge
+= dagna_shop
+~ dagna_a dagna_b dagna_c
+= dagna_a
+dagna: Ore and coin. In that order.
+! shop forge
+= dagna_b
+dagna (smug): Fangs make good edges. If you find more, don't throw them at Mikka, she'll sell them as jewellery.
+! shop forge
+= dagna_c
+dagna (sad): You're holding it wrong. No, it's fine. It's your sword. It's just that it's crying.
+! shop forge
+= dagna_star
+dagna (shock): Is that... put it down. Slowly. Not on the anvil. Fine. On the anvil.
+dagna (keen): Do you know what this is?
+aldovic: A star shard. About four hundred years old, and heavier than it ought to be.
+dagna (awe): It's a piece of somebody's wish. My great-grandmother wrote about it. When a wish is too big, bits fall off.
+aldovic: What did they wish for?
+dagna (soft): She didn't write that down. She wrote that the sky got very bright, and in the morning there wasn't quite a morning.
+dagna (angry): Give me a moment. Don't touch anything. That goes for the candle.
+aldovic: Why does everyone-
+! forge
+dagna (proud): Starfall. I folded the star in nine times. It was a small star.
+! weapon 2
+dagna: That ring up there, if it's a lock, this is the right metal. Same sky. Same wish.
+dagna (soft): And {name}? Whoever's behind that door, they made something they couldn't stop. Be quick about it. But be kind.
+! flag metdagna
+! beat
+= dagna_end
+dagna (happy): Slept like slag. Woke up, and the fire had gone out by itself. Do you know what that means? It was *morning*.
+dagna: Anyway. Ore and coin.
+! shop forge
+
+# ============================================================ Sylwen, herbs
+
+= sylwen
+[!metsylwen] -> sylwen_first
+[after:king] -> sylwen_end
+-> sylwen_shop
+= sylwen_first
+sylwen (puzzled): Hm. New. You smell of grass and... diesel? I don't know why I know that word.
+sylwen: I brew the red draughts. Three glowcaps make one. They grow where the wood is darkest, and they hum. Follow the hum.
+? How long have you been doing this? -> sylwen_age
+? I'll keep an ear out. -> sylwen_ok
+= sylwen_age
+sylwen (smug): I'm two hundred and twelve. I have had soups that were older than your guild.
+-> sylwen_ok
+= sylwen_ok
+sylwen (soft): Your little light is polite. That's rare in lights. Most of them just stare.
+aldovic: I like her.
+! flag metsylwen
+! shop brew
+= sylwen_shop
+~ sylwen_a sylwen_b sylwen_c
+= sylwen_a
+sylwen (flat): Three caps, one draught. The arithmetic hasn't changed in a century.
+! shop brew
+= sylwen_b
+sylwen (puzzled): The caps have been humming louder. Same note as that ring in the north. I find I'm humming it too.
+! shop brew
+= sylwen_c
+sylwen (smug): You run everywhere. You know the trees think that's very funny.
+! shop brew
+= sylwen_end
+sylwen (happy): The caps have stopped humming. They sing a little, now. Badly. It's much better.
+! shop brew
+
+# ============================================================ Mikka, trinkets
+
+= mikka
+[!metmikka] -> mikka_first
+[after:king] -> mikka_end
+~ mikka_a mikka_b mikka_c
+= mikka_first
+mikka (happy): Welcome, welcome! Best prices in Lanternrest! Also the only prices in Lanternrest!
+mikka (awe): Ooh, is that one yours? Does it do tricks? How much?
+aldovic: I'm not for sale.
+mikka (smug): Everything's for sale, it's just that some things say no the first time. I respect it! Look at this ring!
+! flag metmikka
+! shop mikka
+= mikka_a
+mikka (sweat): I buy gels, fangs, pelts, ore, regrets. Not the last one. I've got plenty.
+! shop mikka
+= mikka_b
+mikka (awe): These boots have extremely low latency. I don't know what it means! It was on the box!
+aldovic: It means they do what you want when you want it.
+mikka (happy): So, NOT like a cat. Good to know.
+! shop mikka
+= mikka_c
+mikka (smug): For you? Special price. The special thing is that it's the same as yesterday.
+! shop mikka
+= mikka_end
+mikka (happy): Nobody's buying charms against nightmares any more. Terrible for business. I've had the best sleep of my life.
+! shop mikka
+
+# ============================================================ Pip
+
+= pip
+[after:king] -> pip_end
+[bound, !pipwolf] -> pip_wolf
+[!metpip] -> pip_first
+~ pip_a pip_b pip_c
+= pip_first
+pip (awe): Are you an adventurer? Is that a REAL sword? Have you killed a dragon? Can I hold it?
+? Yes, yes, no, no. -> pip_yes
+? What's with the blanket? -> pip_cape
+= pip_cape
+pip (proud): It's a CAPE. I'm the Knight of the Fountain. I protect the fountain.
+aldovic: From what?
+pip (sweat): ...It's still here, isn't it?
+aldovic: I can't argue with that. I've tried.
+! flag metpip
+= pip_yes
+pip (awe): You answered all of them! Grown-ups never answer all of them!
+! flag metpip
+= pip_wolf
+[!echoout] pip (awe): Tobb says you have a GHOST WOLF. Can I see it? Can I can I can I?
+[!echoout] aldovic: Press F, and I'll ask it to be gentle.
+[echoout] -> pip_wolf2
+= pip_wolf2
+pip (awe): IT'S SO BIG! Its fur goes right through my hand! Is it sad?
+aldovic: No. It remembers the running and not much else.
+pip (proud): I'm going to call it Mister Biscuit.
+aldovic: It says it's had worse names.
+! title "Friend of Mister Biscuit"
+! xp 60
+! flag pipwolf
+= pip_a
+pip (proud): When I'm big I'm going to have a sword AND a flame.
+= pip_b
+pip (sad): I dreamed about a king who couldn't wake up. Everybody dreamed it. Isn't that weird?
+aldovic: Yes. It is. I'm writing that down.
+= pip_c
+pip (puzzled): What's two hundred plus two hundred?
+aldovic: Four hundred.
+pip (awe): WOW. Sylwen, it knows NUMBERS!
+= pip_end
+pip (happy): I had a different dream! There was a man on a hill, and he was having breakfast!
+pip (happy): He said to say hi. So: hi!
+
+# ============================================================ Bram, the inn
+
+= bram
+[!metbram] -> bram_first
+[after:king] -> bram_end
+~ bram_a bram_b bram_c
+= bram_first
+bram (happy): Come in, come in! Well, don't come in, the stairs are out. Welcome to the porch of The Reluctant Slime!
+aldovic: Why "Reluctant"?
+bram (sweat): Because we asked it to leave. Twice! It lives in the cellar now. Pays rent, too, in a way. Very clean cellar.
+bram (glad): A bench and a blanket is on the house for anyone with a guild card. Say the word and I'll wake you when you like.
+! flag metbram
+? Let me rest. -> bram_rest
+? Another time. -> bram_bye
+= bram_bye
+bram (happy): Bench'll be here!
+= bram_rest
+bram: Until when?
+? Until morning. -> bram_morning
+? Until nightfall. -> bram_evening
+? Changed my mind. -> bram_bye
+= bram_morning
+! sleep 7.5
+= bram_evening
+! sleep 21.5
+= bram_a
+bram (shock): You look like you've been wearing that sword to bed. Sit!
+? Let me rest. -> bram_rest
+? Heard anything? -> bram_rumour
+? Just passing. -> bram_bye
+= bram_b
+bram (proud): Special tonight is stew. Special tomorrow is what's left of the stew.
+? Let me rest. -> bram_rest
+? Heard anything? -> bram_rumour
+? Tempting. -> bram_bye
+= bram_c
+bram (sad): Had a scholar in here, back from the ruins, crying into his soup. "It's all so *tired*," he said. The writing, he meant. I think.
+? Let me rest. -> bram_rest
+? Heard anything? -> bram_rumour
+? Poor man. -> bram_bye
+= bram_rumour
+~ bram_r1 bram_r2 bram_r3 bram_r4
+= bram_r1
+bram (gloom): Hunters say there's a black wolf at night, by the lake. Only at night. They say the lights go out when it looks at them.
+! flag nocturne
+= bram_r2
+bram (smug): Someone left a chest at the end of the pier. Everyone knows. Nobody's opened it. It's a very polite village.
+= bram_r3
+bram (puzzled): They used to say a stranger fell out of the sky here, long ago. Just like that. Asked for a lot, got it, and never once came in for a drink.
+= bram_r4
+bram (sweat): If you see a tear in the air, violet, spinning, that's a rift. Bad dreams come out, good money goes in. I mean you get paid. You know what I mean.
+= bram_end
+bram (touched): The slime in the cellar left a note! Well. A shape. I think it said thank you.
+? Let me rest. -> bram_rest
+? That's lovely. -> bram_bye
+
+# ============================================================ Neighbours
+
+= farmer
+[after:king] -> farmer_end
+~ farmer_a farmer_b
+= farmer_a
+farmer (flat): Turnips are up. Slimes are up. One of those was supposed to be.
+= farmer_b
+farmer (sweat): My cow hums. Same as the ring. I've stopped telling people.
+= farmer_end
+farmer (happy): First real frost this morning. First one ever, my father says. Beautiful. Ruined the turnips.
+= weaver
+[after:king] -> weaver_end
+~ weaver_a weaver_b
+= weaver_a
+weaver (awe): That scarf! Who made that scarf? You can't even see the seam.
+aldovic: It came with us. I'm fond of the colour.
+= weaver_b
+weaver (sad): I start a cloth, and in the evening it's done, and in the morning I can't remember finishing. It's been like that for as long as I can think.
+= weaver_end
+weaver (happy): I finished a cloth yesterday. And today I'm starting *another* one. It's the most wonderful thing.
+= elder
+[after:king] -> elder_end
+~ elder_a elder_b
+= elder_a
+elder (soft): I have watched this square for eighty years, and I could not tell you which of them were different.
+= elder_b
+elder (puzzled): There is an old counting rhyme. "The day is born, the water runs, the fire eats, the dark returns." We used to skip rope to it. Nobody knew what it was for.
+aldovic: I'd like to remember that. I think I'm going to need it.
+! flag rhyme
+= elder_end
+elder (happy): I am a day older. Do you know, I had almost forgotten what it feels like?
+= potter
+[after:king] -> potter_end
+~ potter_a potter_b
+= potter_a
+potter (tired): Mind the pots. They've had a long day and I've had a longer one.
+= potter_b
+potter (puzzled): Everything I make cracks in the same place. Same line, every pot. Looks a bit like a door.
+= potter_end
+potter (awe): Not one crack. Not one! I don't know what to do with my evenings.
+
+# ============================================================ The ruins
+
+= plate
+aldovic: Give me a second. It's old, and whoever carved it was tired.
+aldovic: "The day is born, the water runs, the fire eats, the dark returns. Say it so, and the Warden will hear you."
+[rhyme] aldovic: That's Oda's skipping rhyme. It was never for skipping.
+aldovic: Four stones, four words. I can read them as we go. I think they want to be touched in the order of the verse.
+! flag plate
+= tablet1
+aldovic: "He came from elsewhere. He was asked what he wanted."
+aldovic: Elsewhere. Like you, then.
+! flag tablet1
+= tablet2
+aldovic: "He had seen one world end. He asked for one that would not."
+aldovic: ...That's not a villain's wish. That's a frightened person's wish.
+! flag tablet2
+= tablet3
+aldovic: "So it did not end. Not the world, and not the day. He closed his eyes to wait for tomorrow."
+aldovic: A world that never ends never gets to the next morning. He's been waiting for it for four hundred years, and he's the one holding the door shut.
+! flag tablet3
+
+# ============================================================ Parcels
+
+= parcel
+[parcel:shaken] -> parcel_again
+[parcel:cat] -> parcel_cat
+[!parcels] -> parcel_first
+~ parcel_a parcel_b parcel_c parcel_d parcel_e
+
+= parcel_first
+aldovic (awe): It's a parcel! With its own little umbrella! "Reincarnation Desk, returns counter. Not as described, no longer wanted, or it bit somebody."
+aldovic (wary): So it's something that somebody else was given, and sent back. Could be a gift. Could be a curse. Could be a sandwich.
+aldovic (smug): We don't have to open it. I'd like that on record. ...I'd also really like to know what's in it.
+? Open it. -> parcel_open
+? Shake it first. -> parcel_shake
+? Leave it alone. -> parcel_leave
+
+= parcel_a
+aldovic (wary): Another one. The label says "handle with care", and below that, in different handwriting, "or don't".
+? Open it. -> parcel_open
+? Shake it first. -> parcel_shake
+? Leave it alone. -> parcel_leave
+= parcel_b
+aldovic (puzzled): Returned goods. Under "reason for return" they've ticked "other". I've always had a soft spot for people who tick "other".
+? Open it. -> parcel_open
+? Shake it first. -> parcel_shake
+? Leave it alone. -> parcel_leave
+= parcel_c
+aldovic (keen): Square, taped twice, and sent by somebody who'd run out of patience. My favourite kind of parcel.
+? Open it. -> parcel_open
+? Shake it first. -> parcel_shake
+? Leave it alone. -> parcel_leave
+= parcel_d
+aldovic (flat): "If undelivered, please do not return to us." They've underlined it. Twice.
+? Open it. -> parcel_open
+? Shake it first. -> parcel_shake
+? Leave it alone. -> parcel_leave
+= parcel_e
+aldovic (happy): I've been thinking about what I'd put in one of these. Mostly bubble wrap. I've never got to pop any.
+? Open it. -> parcel_open
+? Shake it first. -> parcel_shake
+? Leave it alone. -> parcel_leave
+
+= parcel_cat
+aldovic (touched): This one's different. The address is in crayon, and where the stamp should be, there's a paw print.
+? Open it. -> parcel_open
+? Shake it first. -> parcel_shake
+? Leave it alone. -> parcel_leave
+
+= parcel_again
+aldovic (wary): The same one as before. It hasn't calmed down.
+? Open it. -> parcel_open
+? Leave it alone. -> parcel_leave
+
+= parcel_shake
+! parcel shake
+[parcel:growls] -> parcel_growls
+[parcel:hums] -> parcel_hums
+-> parcel_rattles
+= parcel_growls
+aldovic (scared): It growled! That's a curse. They do all have a good side, mind you. It's in the small print. On the bottom. On the inside.
+? Open it anyway. -> parcel_open
+? Put it down. Slowly. -> parcel_leave
+= parcel_hums
+aldovic (happy): It's humming. Like a fridge, but happier. That's a gift. Nineteen times out of twenty, that's a gift.
+? Open it. -> parcel_open
+? What about the twentieth time? -> parcel_leave
+= parcel_rattles
+aldovic (shock): It rattled, and now it's holding very still so that we think it didn't. Whatever's in there is going to happen as soon as it's open.
+? Good. Open it. -> parcel_open
+? Not right now. -> parcel_leave
+
+= parcel_open
+! parcel open
+= parcel_leave
+~ parcel_leave_a parcel_leave_b parcel_leave_c
+= parcel_leave_a
+aldovic (smug): Wise. Or cowardly. From up here they look exactly the same.
+! parcel leave
+= parcel_leave_b
+aldovic (flat): We leave it where it is, then. I'm fine. I'm not wondering at all.
+! parcel leave
+= parcel_leave_c
+aldovic (soft): Nobody has to open anything. I'm told that's the whole trick to a peaceful life. We'll never know, will we?
+! parcel leave
+
+= survey
+aldovic (puzzled): It's a form. "Thank you for choosing another world! Please take a moment to tell us how we did." There are three questions.
+aldovic: Question one. "How was the landing?"
+? Soft. There was grass. -> survey_soft
+? There was a trapdoor. -> survey_trap
+= survey_soft
+aldovic (glad): "Soft. There was grass." They're going to frame that.
+-> survey_two
+= survey_trap
+aldovic (smug): "There was a trapdoor." I've written that in capitals. It's what they deserve.
+-> survey_two
+= survey_two
+aldovic: Question two. "Would you recommend this world to a friend?"
+? Yes. Bring a sword. -> survey_yes
+? Only for the food. -> survey_food
+? They'd have to like slimes. -> survey_slimes
+= survey_yes
+aldovic (happy): "Yes, bring a sword." That's going straight into the brochure.
+-> survey_three
+= survey_food
+aldovic (puzzled): You've had four red draughts and some of Bram's cheese. ...All right. "Only for the food."
+-> survey_three
+= survey_slimes
+aldovic (keen): "Would have to like slimes." That's fair. That's genuinely useful information for a friend.
+-> survey_three
+= survey_three
+aldovic (shy): And question three. "How satisfied are you with your cheat skill?" I'm just going to look over there while you think about it.
+? Very. -> survey_very
+? It talks a lot. -> survey_talks
+? Can I exchange it? -> survey_swap
+= survey_very
+aldovic (touched): ...I didn't coach you. I'd like that in writing. I'm writing it down myself.
+-> survey_done
+= survey_talks
+aldovic (flat): "It talks a lot." Noted. I'm not going to comment on that. At all. I could, but I won't. There's quite a lot I could say.
+-> survey_done
+= survey_swap
+aldovic (shock): There's no box for that. I've checked. I checked very quickly, but I did check.
+-> survey_done
+= survey_done
+aldovic (glad): Finished! "Your opinion matters to us." And then there's a thank-you gift taped inside the lid. That's more than most surveys do.
+! survey done
+
+# ============================================================ The others
+
+= souta
+[other:busy] -> souta_busy
+[!met souta] -> souta_first
+[other:evening,!support] -> support
+[other:along] -> souta_along
+[aimed,!souta paid] -> souta_done
+[collected,!souta after] -> souta_after
+[!aimed,other:strong] -> souta_ask
+[!aimed] -> souta_still
+-> souta_friend
+= souta_busy
+souta (scared): Not now! I'm concentrating! I've never concentrated this long!
+= souta_first
+souta (scared): Don't come any closer! I'm about to... hang on. Hang on. It might be nothing.
+! other leak
+souta (sweat): It wasn't nothing. Sorry. Sorry about the grass.
+souta (shock): Wait. You're from there too! You've got the look. The "I was only crossing the road" look!
+? What did you ask for? -> souta_skill
+? Was it the truck? -> souta_truck
+= souta_truck
+souta (puzzled): For me it was a bicycle. My own bicycle. There's a whole extra form if it's a bicycle.
+-> souta_skill
+= souta_skill
+! other intro souta
+souta (proud): Infinite Mana! I've read about it. I've read eleven volumes about it!
+souta (gloom): It doesn't turn off. None of the eleven volumes mention that.
+aldovic (flat): We asked about that one. It had gone at nine.
+souta (shock): Is that the lamp from the shelf? The one next to the gift cards?
+aldovic (smug): I was lost property. It's different.
+souta (shy): Do you want some? Mana, I mean. I've got... all of it.
+? Go on, then. -> souta_gift
+? Shouldn't you see a doctor? -> souta_doctor
+= souta_doctor
+souta (touched): I did! She said it was the healthiest explosion she'd ever seen.
+-> souta_gift
+= souta_gift
+souta (happy): Hold still! I've never done this to somebody who said yes.
+! other gift
+= souta_still
+~ souta_still_a souta_still_b
+= souta_still_a
+souta (happy): I grew a flower on purpose this morning! Then I set fire to it. But for a second there!
+= souta_still_b
+souta (puzzled): Do you ever think about the game you left running? I had mine on pause. I wonder if it's still on pause.
+aldovic (soft): Somebody will have saved it.
+= souta_ask
+souta (keen): I've had an idea. I can't turn it off. But maybe I can AIM it!
+souta (sweat): I'd need something to aim at. Something that moves. Something that doesn't mind. You don't mind things, do you?
+? Where do I stand? -> souta_yes
+? I mind quite a few things. -> souta_no
+= souta_yes
+souta (glad): Anywhere! The slimes go to you, I aim at you, and then you're somewhere else. That last part's important.
+! other practice
+= souta_no
+souta (soft): That's fair. That's completely fair. I'll be on this road if you change your mind. You'll see the smoke.
+= souta_done
+souta (awe): Eight! On purpose! Did you see? I looked at a place, and it went THERE!
+souta (touched): Nobody's ever stood in front of it for me before. People mostly leave. Quickly.
+souta (shy): This is Mochi. She came out of the hat. She likes mana, and there's always so much of it that she gets hiccups. Would you take her?
+! trinket charm
+! flag souta paid
+aldovic (happy): There's a slime in our bag. A friendly one. I've introduced myself.
+? Come along with us. -> souta_comes
+? Thank you, Souta. -> souta_bye
+= souta_comes
+souta (shock): Really? With me? Near things? I mean, yes! I'll walk behind you. Well behind. You'll hardly notice the heat.
+! other along souta
+= souta_bye
+souta (happy): If you ever need something hit, or the thing next to it, I'm on this road!
+= souta_friend
+~ souta_a souta_b souta_c
+= souta_a
+souta (proud): Nineteen out of twenty yesterday! The twentieth was a cloud. It started it.
+? Come along with us. -> souta_comes
+? Shall we practise again? -> souta_yes
+? Keep it up. -> souta_bye
+= souta_b
+souta (soft): I used to eat lunch by myself and read about people with powers. Now I've got the powers, and I eat lunch by myself. The view's better, though.
+? Eat it with us, then. -> souta_comes
+? Shall we practise again? -> souta_yes
+? It is a good view. -> souta_bye
+= souta_c
+souta (puzzled): Noriko says I should write a report whenever something explodes. I've run out of paper. Also, the paper exploded.
+? Come along with us. -> souta_comes
+? Shall we practise again? -> souta_yes
+? See you, Souta. -> souta_bye
+= souta_along
+souta (happy): Still here! Nothing's on fire. Nothing of yours.
+? Stay close. -> souta_stay
+? Let's part ways here. -> souta_home
+= souta_stay
+souta (glad): Close, but not TOO close. Got it!
+= souta_home
+souta (soft): Okay! That was really fun. I'll be on my road, if you need me. Or if you don't!
+! other home
+= souta_after
+souta (shock): You met him? The one in the mask? He borrowed a whole evening of my mana once. He gave it back FOLDED.
+souta (sad): He never said that he was next. I'd have let him go first. I'd have let him have mine!
+aldovic (touched): I believe you would.
+! flag souta after
+
+= noriko
+[other:busy] -> noriko_busy
+[!met noriko] -> noriko_first
+[other:evening,!support] -> support
+[other:along] -> noriko_along
+[collected,!noriko after] -> noriko_after
+[!duel] -> noriko_ask
+-> noriko_friend
+= noriko_busy
+noriko (sweat): One moment, it's doing the thing! Sorry! Later!
+= noriko_first
+noriko (sweat): Sorry! Excuse me! It wants to go this way. I've stopped asking why.
+sword (tired): BEHOLD.
+noriko (tired): It says that to everybody. It said it to a fence.
+? Why are you carrying that? -> noriko_dust
+? Can't you put it down? -> noriko_down
+= noriko_dust
+noriko (flat): I'm in accounting. They sent me up to do the inventory, and it was dusty, and I had a cloth with me. One wipe.
+-> noriko_skill
+= noriko_down
+noriko (flat): I put it down every evening. And every morning it's back in my hand, and we're four kilometres further on.
+-> noriko_skill
+= noriko_skill
+! other intro noriko
+sword (tired): SHE HAS CHOSEN HER DESTINY.
+noriko (tired): I chose to dust.
+aldovic (puzzled): So you're the real one? They only had the floor model when we came in.
+sword (shock): DO NOT SPEAK TO ME OF THE FLOOR MODEL.
+noriko (wary): Please don't. It goes on about that for hours.
+-> noriko_ask
+= noriko_ask
+[duel asked] -> noriko_again
+! flag duel asked
+sword (shock): YOU. WITH THE LAMP. YOU HOLD THAT SWORD LIKE A SANDWICH. SHOW ME WHETHER YOU ARE WORTHY.
+noriko (sweat): It does this, too. I'm so sorry. But if you win, it sulks, and when it sulks, it lets go. I haven't had a lunch break since I got here.
+? I'll fight it. -> noriko_fight
+? What if I lose? -> noriko_lose
+? Another time. -> noriko_later
+= noriko_lose
+sword (flat): THEN YOU WILL HAVE LOST. IT IS NOT COMPLICATED.
+noriko (soft): It always stops in time. It's very proud of that. I'm quite proud of it too, to be honest.
+? All right, then. -> noriko_fight
+? Another time. -> noriko_later
+= noriko_fight
+sword (scared): FINALLY. FEET APART. CHIN DOWN. REGRET NOTHING.
+noriko (scared): Would you hold my... no. No, you can't hold anything. Here we go! Sorry in advance!
+! other duel
+= noriko_later
+sword (tired): THEY ALWAYS SAY THAT.
+noriko (glad): Take your time. We'll be going up and down this road. We always are.
+= noriko_again
+sword (sweat): THE ONE WITH THE SANDWICH RETURNS.
+noriko (soft): It's been talking about you, you know. Nicely. Well, for a sword.
+? I'll fight it. -> noriko_fight
+? Not today. -> noriko_later
+= duel_won
+sword (shock): THAT WAS THE WIND.
+noriko (awe): It let go. It LET GO! Look! That's my hand! I've got two of them!
+sword (puzzled): I NEED A MOMENT. DO NOT LOOK AT ME.
+noriko (touched): It won't last. A minute, perhaps. I'm going to stand here and not hold anything.
+noriko (happy): Here, take my visitor's pass. Swords are polite to whoever wears it. It's the only thing I was ever given here that works.
+! trinket pass
+! title "Chosen One (Substitute)"
+? Enjoy your break. -> duel_won_b
+? Come along with us, after that. -> noriko_comes
+= duel_won_b
+sword (soft): DEATHS SO FAR: {deaths}. THE PARCEL IS NOT INCLUDED. I WOULD PREFER THAT IT STAYED THAT WAY.
+aldovic (soft): I think that was a compliment.
+= duel_lost
+sword (sweat): YOU LASTED {lasted} SECONDS.
+noriko (sweat): That's good! That's very good! The last one was a king, and he only managed nine!
+sword (flat): ELEVEN. HE HAD A HORSE.
+? Again. -> noriko_fight
+? I need to lie down. -> noriko_later
+= noriko_comes
+noriko (glad): With company? That would be lovely. It usually picks the company, and the company usually roars.
+sword (shy): I SHALL PERMIT IT.
+! other along noriko
+= noriko_along
+noriko (happy): This is the nicest business trip I've ever been on. And I've been to Nagoya.
+? Shall we go on? -> noriko_on
+? Let's part ways here. -> noriko_home
+= noriko_on
+sword (sweat): WE COULD HAVE BEEN GOING ON THIS WHOLE TIME.
+= noriko_home
+noriko (soft): Of course. Do take breaks, won't you? I mean it. Nobody ever thanks you for not taking them.
+! other home
+= noriko_after
+noriko (soft): He asked me for the sword, you know. Very politely. I said please, take it, and it wouldn't let go of me.
+sword (touched): HE SAID THANK YOU ANYWAY. NOBODY SAYS THANK YOU ANYWAY.
+noriko (touched): I've sent him a chair. You can't work at a counter without a chair.
+! flag noriko after
+= noriko_friend
+~ noriko_a noriko_b noriko_c
+= noriko_a
+noriko (puzzled): I've done the books for the inn. Do you know that it's never made a profit? Not once? He just keeps giving people soup.
+? Come along with us. -> noriko_comes
+? One more round, sword. -> noriko_fight
+? Take care, Noriko. -> noriko_bye
+= noriko_b
+sword (smug): {kills} MONSTERS. I HAVE COUNTED YOURS AS WELL. MOST OF THEM WERE SMALL.
+noriko (smug): It counts everything. It would have done very well in my department.
+? Come along with us. -> noriko_comes
+? One more round, sword. -> noriko_fight
+? Take care, Noriko. -> noriko_bye
+= noriko_c
+noriko (soft): I had four thousand unread messages. I think about them, sometimes. And then there's a hill, and I look at that instead.
+? Come along with us. -> noriko_comes
+? One more round, sword. -> noriko_fight
+? Take care, Noriko. -> noriko_bye
+= noriko_bye
+noriko (happy): You too! Careful, it's turning round! Mind your knees!
+
+= idris
+[other:busy] -> idris_busy
+[!met idris] -> idris_first
+[other:evening,!support] -> support
+[collected,!idris after] -> idris_after
+[!warned] -> idris_warn
+-> idris_friend
+= idris_busy
+idris (flat): Behind you. No, finish that first.
+= idris_first
+idris (tired): There you are. Four seconds late. You stopped to look at the river.
+? Do we know each other? -> idris_know
+? Who are you? -> idris_who
+= idris_know
+idris (soft): "Do we know each other?" You ask me that on every other Tuesday. In between, you ask who I am.
+-> idris_skill
+= idris_who
+idris (soft): "Who are you?" You ask me that on every other Tuesday. In between, you ask whether we know each other.
+-> idris_skill
+= idris_skill
+! other intro idris
+idris (tired): I took Start Over. When the day goes wrong, I begin it again. This is the eleventh Tuesday. We've had this conversation ten times. You're always kind in it.
+aldovic (shock): Ten times? That's... hello. Hello again. Was I clever, the other times?
+idris (smug): You've asked me that every time, too. Yes.
+? What goes wrong? -> idris_wrong
+? How do I know that's true? -> idris_true
+= idris_true
+idris (flat): You're about to say, "All right, what am I thinking of?" And Aldovic will say, "Soup."
+aldovic (shock): Soup! ...Oh. Oh, I don't like that at all.
+-> idris_wrong
+= idris_wrong
+idris (soft): A number of things. We've got most of them down to a manageable size. I'll tell you about the last one next time. It never works if I do it all at once.
+? What about the parcels? -> idris_look
+? See you tomorrow, then. -> idris_tuesday
+= idris_look
+idris (keen): I've seen all of them opened. Let me save you the shaking.
+! other look
+aldovic (happy): They're all on the map now, with labels! Curse, gift, event. That's cheating. That's lovely.
+= idris_tuesday
+idris (sad): That would be nice.
+= idris_warn
+idris (wary): Now, the last thing. One of these nights there'll be somebody standing on the road. Tall. In a mask. Very polite.
+idris (gloom): He asks people for things. Souta's magic, Noriko's sword. He always gives them back. And then he asks you.
+? What does he want from me? -> idris_want
+? Have you met him? -> idris_met
+= idris_met
+idris (tired): Ten times. I've tried running, hiding and being rude. He waits. He's extremely good at waiting.
+-> idris_want
+= idris_want
+idris (sad): He doesn't look at you at all. He looks at the light beside your ear.
+aldovic (scared): At me? But I'm the last thing on the shelf. Nobody wants the last thing on the shelf.
+idris (soft): Take this. It stopped when I did, but there's one good second left in it. One a day.
+! trinket watch
+! flag warned
+aldovic (touched): ...Thank you. I'm going to be very normal about this. I'm just going to stay extremely close to your ear.
+= idris_after
+idris (awe): I don't know what you're going to say.
+? What do you mean? -> idris_wed
+? Good morning? -> idris_wed
+= idris_wed
+idris (touched): This is the first time I've seen this part. It always stops, on that night. And I wake up, and it's Tuesday.
+idris (glad): It's Wednesday. The watch is ticking! Listen, {name}. It's got no idea what it's doing.
+aldovic (touched): Welcome to Wednesday. I'm told it's a lot like Tuesday, but with more of a future.
+! title "Number Twelve"
+! flag idris after
+= idris_friend
+[collected] ~ idris_d idris_e
+~ idris_a idris_b idris_c
+= idris_a
+idris (tired): Bram will tell you that the stew's special. Say yes. This is the only Tuesday on which it has carrots.
+? What about the parcels? -> idris_look
+? Come along with us. -> idris_no
+? Thanks for the tip. -> idris_bye
+= idris_b
+idris (puzzled): Parcels opened: {opened}. It was four, last time. Either you're getting bolder, or I'm telling it wrong.
+? What about the others? -> idris_look
+? Come along with us. -> idris_no
+? I'm getting bolder. -> idris_bye
+= idris_c
+idris (soft): I take the same walk every day. I know which birds go up, and when. I thought I'd hate it. The third heron is very good.
+? What about the parcels? -> idris_look
+? Come along with us. -> idris_no
+? Enjoy the heron. -> idris_bye
+= idris_d
+idris (happy): I walked into a door this morning. I had no idea that it was there! It was wonderful.
+? What about the parcels? -> idris_look
+? Mind how you go. -> idris_bye
+= idris_e
+idris (awe): I said something to Maren, and I didn't know what she'd say back. I'd forgotten that. It's terrifying. I went straight in again.
+? What about the parcels? -> idris_look
+? Good for you. -> idris_bye
+= idris_no
+idris (sad): We've tried that. It rains if I do. Thank you, though. You always ask.
+= idris_bye
+idris (glad): There it goes. Look. Over the reeds. There.
+
+= collector
+[collected] -> counter
+[met collector] -> collector_again
+collector (flat): Number 4,021,999. Skill: other.
+aldovic (scared): {name}. It's the mask. It's the actual mask.
+collector (soft): Good evening. Please excuse the hour. I'm only here about the light.
+? It's not for sale. -> collector_no
+? Who are you? -> collector_who
+= collector_again
+collector (soft): Good evening. Your number has come up again. One may always queue a second time.
+aldovic (wary): I've thought about it since last time, very calmly, on top of a lamp post. It's still no.
+? Still not for sale. -> collector_round
+? Can't we talk about this? -> collector_talk
+= collector_talk
+collector (puzzled): We are talking about it. This is the part where I hold out my hand.
+-> collector_round
+= collector_round
+collector (flat): Then kindly remain in line.
+! other night
+= collector_who
+collector (puzzled): Nobody has asked that before. There was no box for it on the form.
+-> collector_no
+= collector_no
+collector (soft): Nothing has to be sold. I ask to see a thing, I look at it, and I give it back. I've seen everything that was on that shelf. Only this one is missing.
+collector (flat): The last item. It went one number too early.
+aldovic (wary): I'm not an item. I'm a colleague.
+? You can't have Aldovic. -> collector_fight
+? Don't ask me. Ask Aldovic. -> collector_ask
+= collector_ask
+aldovic (keen): Thank you. And I say no! Politely! But with everything I've got!
+-> collector_fight
+= collector_fight
+! other intro collector
+collector (flat): Then I'll have to insist. Kindly remain in line.
+! other night
+= collected
+aldovic (puzzled): It's come off. And underneath it, that's... that's just somebody.
+collector (sad): Number 4,022,000. That's me. I was standing right behind you.
+collector (sad): You took the last thing on the shelf. And then they closed the counter. I was still holding the pen.
+? You never got anything? -> collected_b
+? I'm sorry. -> collected_b
+= collected_b
+collector (gloom): Everybody got something. I got a number. So I borrowed. A spell, a sword, an evening. I only wanted to know what it's like when something answers.
+aldovic (soft): ...You could just have asked me something.
+collector (puzzled): Is that allowed? I'm not the one who signed for you.
+? Go on. Ask. -> collected_ask
+? It's allowed. -> collected_ask
+= collected_ask
+collector (shy): ...How was your day?
+aldovic (touched): Oh! Dreadful. I was stolen. And now it's really quite nice. How was yours?
+collector (touched): Long. ...Thank you. That's what it's like, then.
+aldovic (glad): You know, you're awfully good at queues. And there's a whole valley full of people with returns, and nowhere to take them.
+? Lanternrest could use a counter. -> collected_end
+? There's room in the village. -> collected_end
+= collected_end
+collector (awe): A counter? With me on the... on the inside?
+! other dawn
+= counter
+[!counter seen] -> counter_first
+[other:evening,!support] -> support
+~ counter_a counter_b counter_c
+= counter_first
+collector (proud): Next, please! ...Oh, it's you. You don't need a number. I've kept one for you all the same.
+collector (soft): And this is off my coat. "Reduced." I wore it for a long time. I'm told that I'm full price now.
+! trinket sticker
+! flag counter seen
+collector (glad): So. This is Returns. How may I help?
+[other:cursed,gold>=40] ? Take back a curse. (40) -> counter_curse
+[!other:ordered,gold>=60] ? Order a parcel. (60) -> counter_order
+? How are you? -> counter_how
+? Just looking. -> counter_bye
+= counter_a
+collector (glad): Welcome to Returns. How may I help?
+[other:cursed,gold>=40] ? Take back a curse. (40) -> counter_curse
+[!other:ordered,gold>=60] ? Order a parcel. (60) -> counter_order
+? How are you? -> counter_how
+? Just looking. -> counter_bye
+= counter_b
+collector (happy): Next, please! I do love saying that from this side.
+[other:cursed,gold>=40] ? Take back a curse. (40) -> counter_curse
+[!other:ordered,gold>=60] ? Order a parcel. (60) -> counter_order
+? How are you? -> counter_how
+? Just looking. -> counter_bye
+= counter_c
+collector (soft): There's nobody else in the queue. I've checked. There used to be. It was me.
+[other:cursed,gold>=40] ? Take back a curse. (40) -> counter_curse
+[!other:ordered,gold>=60] ? Order a parcel. (60) -> counter_order
+? How are you? -> counter_how
+? Just looking. -> counter_bye
+= counter_curse
+collector (keen): One curse, used, returned. Sign here. It doesn't matter what you write. I just like it when people sign.
+! other uncurse
+= counter_order
+collector (proud): One parcel. It comes down as soon as you're far enough from the village for it not to land on anybody. Contents unknown. I'm told that's the charm of it.
+! other order
+= counter_how
+~ counter_how_a counter_how_b counter_how_c
+= counter_how_a
+collector (happy): Somebody brought back a curse today, and then stayed to talk. The talking was the good part.
+= counter_how_b
+collector (soft): Noriko's sent me a chair. I've been sitting in it. I gather that's the whole idea.
+= counter_how_c
+collector (shy): I ask Aldovic something whenever you walk past. I always get an answer. I haven't run out yet.
+aldovic (glad): Today it was whether ducks have favourites. They do.
+= counter_bye
+collector (glad): Thank you for waiting.
+
+= support
+souta (happy): You came! Everybody, look who came! Sit down! Not there, that's still a bit on fire.
+noriko (glad): It's our first meeting. Souta made a sign for it. The sign exploded.
+aldovic (puzzled): A meeting of what?
+noriko (soft): Of people who were only crossing the road. We couldn't agree on a name. The sword wanted "Legion".
+sword (tired): IT IS A GOOD NAME.
+idris (glad): I've brought bread. I don't know what kind. I just walked in and pointed at one!
+collector (shy): I've brought numbers. One for each of you. They're all number one.
+souta (soft): Can I say something? I was really scared, at the start. I thought I was supposed to be brave straight away. Because of the books.
+idris (soft): It was eleven days before I said a word to anybody.
+noriko (tired): I cried on a spreadsheet. I'd drawn it in the sand.
+? And now? -> support_now
+? I was scared, too. -> support_too
+= support_too
+aldovic (touched): You never said. I knew, though. I was right beside your ear.
+-> support_now
+= support_now
+noriko (happy): Now there's soup on Tuesdays. And on Wednesdays!
+sword (shy): I HAVE DECIDED THAT ALL OF YOU ARE ADEQUATE.
+collector (touched): Everybody got something. In the end.
+aldovic (soft): Same time tomorrow? I like saying that. Tomorrow.
+! flag support
+! other snacks
+
+# ============================================================ The end
+
+= ask
+aldovic: I've checked it four ways. We can't outspend him. He's holding infinite mana, and we have... let me see... snacks.
+aldovic: But he's never once asked anybody for anything. And you do it all the time.
+= king_end
+king (puzzled): ...Is it morning?
+? Almost. -> king_almost
+? It's been four hundred years. -> king_years
+= king_years
+king (sad): So long? I only closed my eyes for a moment. That is what I kept telling them.
+-> king_shelf
+= king_almost
+king (soft): Good. I always meant to see another one.
+-> king_shelf
+= king_shelf
+king (sad): You're from there too. The other place. I can hear it in how tired you are.
+king (sad): They asked what I wanted. I had watched one world stop. So I said: one that doesn't. And all the power it takes to keep it so.
+king (sad): It turns out that is only a very long night, with nobody in it. What did you ask for?
+? Someone to ask. -> king_a
+? The last thing on the shelf. -> king_b
+= king_b
+aldovic: It's true. I was next to the gift cards.
+king (soft): The last thing on the shelf. And it took you further than everything I had.
+-> king_bye
+= king_a
+king (touched): ...Oh. That's better. That's so much better. I wish I had thought of that.
+-> king_bye
+= king_bye
+king (soft): Take the crown. No, don't. It's heavy, and it doesn't do anything.
+king (soft): Little light. Look after this one.
+aldovic: That's the plan. It was always the plan.
+king (soft): Then I think I'll get up now.
+! end
+= after
+aldovic: Look. That's not the same sunrise. I've compared it with all the others, and this one's new.
+aldovic: You did that. We did that. I mostly talked.
+? You did more than talk. -> after_a
+? What now? -> after_b
+= after_a
+aldovic: ...Thank you. I'm going to keep that one.
+-> after_c
+= after_b
+aldovic: Now? Tomorrow, apparently. It's never been done before. I'm very excited.
+-> after_c
+= after_c
+aldovic: The dreams he left lying around will take a while to clear up, so there's still work, if you want it. Rifts, bounties, and a wolf by the lake I don't like to think about.
+aldovic: Or we could go and see what Bram calls breakfast. No hurry, {name}. That's sort of the point.
+! free
