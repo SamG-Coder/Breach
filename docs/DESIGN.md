@@ -212,13 +212,17 @@ it. Clause 5 lights up by itself. 17:58. The desk falls over. Everybody runs for
 
 **`sat` (4 min, 2).** Five looks in one minute at how the world heard it. "We are thrilled to present an ending
 that has always been there." A tram to the office on a free day, the roof, sunrise, an old man on a folding
-chair with a lamp beside him. He switches it off. The register, section 8. Credits over the week's pictures:
-*Players who have stayed until morning*, and a number that is no longer 0.
+chair with a lamp beside him. He switches it off. The register, section 8. Three doors open, the first within the
+first minute: *somebody has your letter* (a pin on the phone, on a piece of map that is blank); *the drafts* (the
+Registrar's bottom drawer, "not to be shown"); and, after the credits, *Monday*: the desk does not wobble any more,
+and on it lies a new folder, which is wet and smells of the sea. Credits over the week's pictures: *Players who have
+stayed until morning*, and a number that is no longer 0.
 
 **`free` (open).** Next week. Days of one minute if you want them, nights without a limit: bounties, tears in
 the sky with things coming out, duels with Kind Regards, *Halvard's drafts* (three older versions of the
 Lamplighter from the Registrar's drawer, in ink and without a face, each with other clauses and his pencil in
-the margin: "too cruel", "he would never say this"). Hal himself does not come back. The sun rises over the
+the margin: "too cruel", "he would never say this"; when all three are settled, your missing letter comes back by post,
+and somebody has underlined it). Hal himself does not come back. The sun rises over the
 Avenue. Its lamps are dark, and one may light one a night.
 
 **Between the days: the turn of the page.** Every night ends the same way, in under forty seconds and all of it
@@ -476,9 +480,23 @@ The build is tested against these (`game/pace.rs`, a player who plays it all and
 - In control within 20 seconds of "New game". First blow within 30. First laugh within 2 minutes. Badge photo by
   minute 3. Avatar by minute 9. First fair fight by minute 11. The Lamplighter by minute 20.
 - Main arc 90 to 115 minutes. Days 4 to 6 minutes, together at most 30 percent.
-- At most 45 new things (enemy, place, person, rule, move) before Saturday: 55 percent by Tuesday night, 35 on
-  Wednesday and Thursday, 10 on Friday. Something new or something known that has *changed* every 2.5 minutes,
-  never more than 4 apart. At most one new rule per five minutes, none in phase three.
+- **The forty-five.** Only these get a name on the screen, a card or an explanation. Everything else simply happens,
+  or waits for `free`. Whoever wants to add one takes one out.
+
+  | | |
+  |---|---|
+  | Mon, day (6) | the clip and the office; Dom; Nell; Tam; *the desk*; *slots* |
+  | Mon, night (11) | Addie; the avatar's trade; Blots; *the parry*; *composure and breach*; the Toll Keeper; *the oath and the call*; Old Hal; SERVED; Threshold with Mother Quince; *skills at log-off* |
+  | Tue (9) | *the nod*; Joss and the forge; the queue and its number; Big Quiet; Paperwood and its Creases; *the weapon's own answer*; Dogear; *arts*; Kind Regards |
+  | Wed (6) | Halvard; the noodle bar; wickwatcher; the empty Avenue; Wicklings; *Wickfire* |
+  | Thu (9) | *Countersign and vows*; the roof and the plan; Oona and *binding*; the Archive; Ushers; the Registrar; the oath of the Avenue; the Unmaker of Maps; Vantage in person |
+  | Fri (4) | the file under the desk; the folding away of the world; the crowd and its lights; *staying* |
+
+  Happens without a word: weak side and coin, notches, sentences, feints, blows known by heart, enemies who hit each
+  other, the held breath, the eye, the handles (their glint and one margin note), borrowing (Addie offers it once),
+  the last one out. Gwen, Osman, Bea, Sol, Pym and Bartleby have a name in the talk and no card.
+- Something new, or something known that has *changed*, every 2.5 minutes, never more than 4 apart. At most one new rule
+  (in italics above) per five minutes, none in phase three.
 - Fights: Toll Keeper 2, Lamplighter 1.5, Dogear 2.5, Kind Regards 1.5, Wicklings 1.5, ten parries 1.5,
   Registrar 3.5, Friday 14 to 16: as long as all others together. Ordinary fights 20 to 45 seconds.
 - Six to seven minutes without an enemy on both sides of Friday's fight.
