@@ -105,32 +105,20 @@ pub enum Manner {
     Musing,
     /// Hands behind the back, bending forward a little, head to one side.
     Curious,
-    /// Creatures, see [`crate::monsters::moves`]: on its toes, hands ready to take something; a pole in
-    /// one fist and the other on a hip; livery with one halberd, and between two of them.
-    Thief,
-    Shouter,
-    Livery,
-    Doorway,
 }
 
 impl Manner {
     pub fn of(who: Who) -> Manner {
         match who {
-            Who::Maren => Manner::Musing,
-            Who::Sylwen => Manner::Folded,
-            Who::Weaver => Manner::Curious,
-            Who::Bram => Manner::Akimbo,
-            Who::Mikka => Manner::OneHip,
-            Who::Potter => Manner::Crossed,
-            Who::Elder | Who::Farmer => Manner::Behind,
-            Who::Dagna | Who::Pip => Manner::Shouldered,
-            Who::Tobb => Manner::Post,
-            Who::Idris => Manner::Folded,
-            Who::Collector => Manner::Behind,
-            Who::Wickling => Manner::Thief,
-            Who::Snuffer => Manner::Shouter,
-            Who::Usher => Manner::Livery,
-            Who::HeadUsher => Manner::Doorway,
+            Who::Nell | Who::Wick => Manner::Folded,
+            Who::Dom => Manner::Akimbo,
+            Who::Tam => Manner::Curious,
+            Who::Halvard | Who::Regards => Manner::Behind,
+            Who::Gwen | Who::Joss => Manner::OneHip,
+            Who::Osman => Manner::Crossed,
+            Who::Bea | Who::Oona => Manner::Musing,
+            Who::Quince => Manner::Folded,
+            Who::Pym | Who::Usher | Who::HeadUsher => Manner::Post,
             _ => Manner::Easy,
         }
     }
@@ -152,9 +140,6 @@ pub fn drag(rig: &Rig, p: &mut Pose, len: f32, walk: f32) {
 
 /// Standing about in one's own way.
 pub fn bearing(rig: &Rig, m: Manner, time: f32) -> Pose {
-    if matches!(m, Manner::Thief | Manner::Shouter | Manner::Livery | Manner::Doorway) {
-        return crate::monsters::moves::bearing(rig, m, time);
-    }
     let mut p = idle(time, 0.0, 0.0);
     let r = &rig.rest;
     let at = |b: u8| r[b as usize];
@@ -181,7 +166,7 @@ pub fn bearing(rig: &Rig, m: Manner, time: f32) -> Pose {
         p.sole = [v(0.0, 0.34, 0.0), v(0.0, 0.34, 0.0)];
     };
     match m {
-        Manner::Easy | Manner::Thief | Manner::Shouter | Manner::Livery | Manner::Doorway => {}
+        Manner::Easy => {}
         Manner::Folded => {
             put(&mut p, L, v(0.058, hip + 0.028, -wz - 0.055), v(-0.30, 0.75, -0.55), v(0.85, 0.0, 0.7));
             put(&mut p, R, v(0.052, hip + 0.046, -wz - 0.078), v(-0.30, 0.75, -0.55), v(0.85, 0.0, 0.7));
@@ -542,19 +527,9 @@ pub enum Move {
     /// Dodges with the eyes on somebody: straight back, and to the right.
     Back,
     Aside,
-    /// Creatures, see [`crate::monsters::moves`]: takes a flame with both hands; brings a bell down on
-    /// one; shouts at the others.
-    Snatch,
-    Smother,
-    Scold,
-    /// Livery: shows the way out, takes somebody there, bars the way with two halberds, is put away.
-    Exit,
-    Escort,
-    Bar,
-    Neat,
 }
 
-pub const MOVES: [(Move, &str); 44] = [
+pub const MOVES: [(Move, &str); 37] = [
     (Move::Slash1, "slash1"),
     (Move::Slash2, "slash2"),
     (Move::Slash3, "slash3"),
@@ -592,13 +567,6 @@ pub const MOVES: [(Move, &str); 44] = [
     (Move::Touch, "touch"),
     (Move::Back, "backstep"),
     (Move::Aside, "aside"),
-    (Move::Snatch, "snatch"),
-    (Move::Smother, "smother"),
-    (Move::Scold, "scold"),
-    (Move::Exit, "exit"),
-    (Move::Escort, "escort"),
-    (Move::Bar, "bar"),
-    (Move::Neat, "neat"),
 ];
 
 /// Every move, worked out once.
@@ -622,7 +590,6 @@ fn clip(m: Move) -> Clip {
     let s = Pose::stand();
     let el = |x: f32| (v(-0.7, -0.4, 0.6), v(0.9, x, 0.4));
     match m {
-        Move::Snatch | Move::Smother | Move::Scold | Move::Exit | Move::Escort | Move::Bar | Move::Neat => crate::monsters::moves::clip(m),
         // Down from the right shoulder to the left hip.
         Move::Slash1 => {
             let wind = g.body(v(0.03, -0.10, 0.06), v(0.02, -0.50, 0.04), v(-0.04, -0.52, 0.06)).right(v(0.52, 0.42, 0.14), v(0.30, 0.62, 0.72)).left(v(-0.30, -0.10, -0.62), v(0.3, 0.3, -0.9)).feet((-0.15, -0.16), (0.17, 0.30));

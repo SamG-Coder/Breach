@@ -1,0 +1,42 @@
+# Wednesday, by day. The low.
+
+= wed_day tallowgate
+tallowgate: BREACH is down for maintenance! We are thrilled about it.
+tallowgate: Also: the Avenue closes on Friday at midnight. Nobody was using the end of it.
+
+= wed_day halvard lamp
+halvard: Mind the cable. Fourteen floors, and the lamp is always on the other one.
+halvard: I turn them off, evenings. Row by row. But always leave one on.
+? Who for? -> wed_day halvard who
+? I'll remember. -> wed_day halvard who
+
+= wed_day halvard who
+halvard (soft): Whoever's last.
+! flag knows halvard
+! name Halvard
+! thread stay
+! cue lamp
+
+= wed_day halvard
+halvard: It'll come back on. It always does. I only keep it company.
+
+= wed_day dom
+dom (tired): No screens, no heating, no lift. Quarter end is unaffected. I asked.
+
+= wed_day nell
+nell: *A note, lit from below: This is quite nice actually. Don't tell anyone.*
+
+= wed_day tam
+tam (happy): It's like camping! With paperwork!
+
+= wed_day break nell
+nell (shy): Count with the rain. It's a bit uneven. So are they.
+! perk beat
+
+= wed_day break tam
+tam: They're only a bit crushed. Crushed is a flavour.
+! perk draught
+
+= wed_day break halvard
+halvard: Steady. My wife used to hold it. She read, up there. Said the light was best.
+! perk lamp
