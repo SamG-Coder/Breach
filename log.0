@@ -1,18 +1,24 @@
-warning: method `moving` is never used
-   --> crates/core/src/world.rs:261:12
+warning: function `arm_lamp` is never used
+   --> crates/core/src/sets/office_bits.rs:753:15
     |
-249 | impl Placer<'_> {
-    | --------------- method in this implementation
-...
-261 |     pub fn moving(&mut self, name: &'static str, m: Mesh, far: f32) -> u16 {
-    |            ^^^^^^
+753 | pub(super) fn arm_lamp(b: &mut Builder, at: Vec3, yaw: f32, c: u32) -> Vec3 {
+    |               ^^^^^^^^
     |
     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
+warning: function `bulb` is never used
+   --> crates/core/src/sets/office_desks.rs:172:4
+    |
+172 | fn bulb(lit: &mut Builder, xf: Mat4, at: Vec3, yaw: f32) {
+    |    ^^^^
+
+built   51.389809ms: 103 models, 48 placed, 429058 triangles
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/m9-paper_birch_a.png
-wrote .work/out/m11-paper_birch_c.png
-wrote .work/out/m52-fallen_birch.png
-wrote .work/out/m45-pages.png
-wrote .work/out/m50-sealcap.png
-wrote .work/out/m48-drift.png
+wrote .work/out/of_f0.png
+wrote .work/out/of_f1.png
+wrote .work/out/of_f2.png
+wrote .work/out/of_f3.png
+wrote .work/out/of_f4.png
+wrote .work/out/of_f5.png
+wrote .work/out/of_f6.png
+wrote .work/out/of_f7.png
