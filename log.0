@@ -1,39 +1,8 @@
-
-running 52 tests
-......... 9/52
-doll::tests::figures_are_sound --- FAILED
-...... 16/52
-game::pace::the_week_can_be_played --- FAILED
-. 18/52
-game::talk::tests::every_road_leads_somewhere --- FAILED
-.................................
-failures:
-
----- doll::tests::figures_are_sound stdout ----
-
-thread '<unnamed>' (2566) panicked at crates/core/src/doll.rs:766:29:
-Gear(CraneWing): 12 corners in a sketch, 6 before
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
-thread 'doll::tests::figures_are_sound' (2559) panicked at crates/core/src/doll.rs:744:9:
-a scoped thread panicked
-
----- game::pace::the_week_can_be_played stdout ----
-
-thread 'game::pace::the_week_can_be_played' (2582) panicked at crates/core/src/game/pace.rs:224:9:
-stuck in tue_night at dogear: Dogear (at None, we are at [-340.2, 19.5, -251.9] in Swing(1), 1 foes, up None, talk None)
-
----- game::talk::tests::every_road_leads_somewhere stdout ----
-
-thread 'game::talk::tests::every_road_leads_somewhere' (2586) panicked at crates/core/src/game/talk.rs:1175:25:
-sat halvard roof: too long to be said: I wrote her a street once, so that she'd find home. They told me nobody ever got to the end of it.
-
-
-failures:
-    doll::tests::figures_are_sound
-    game::pace::the_week_can_be_played
-    game::talk::tests::every_road_leads_somewhere
-
-test result: FAILED. 49 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.83s
-
-error: test failed, to rerun pass `-p breach-core --lib`
+built   42.596671ms: 96 models, 47 placed, 0 lamps
+gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
+wrote .work/out/st_a0.png
+wrote .work/out/st_a1.png
+wrote .work/out/st_a2.png
+wrote .work/out/st_a3.png
+wrote .work/out/st_a4.png
+wrote .work/out/st_a5.png
