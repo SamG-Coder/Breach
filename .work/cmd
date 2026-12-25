@@ -1,1 +1,1 @@
-shot land .work/out/lf%.png view=-336.989,364.659,-0.983,-0.07,3.4 hour=16.8 size=960,540 fast=1 warm=4
+shot hal .work/out/a-%.png act=stand,ready cam=first,quarter,back,face man=0,-10.5 size=520,520 n=1 fast=1 warm=4

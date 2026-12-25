@@ -5,7 +5,7 @@ use crate::gpu::*;
 use crate::shaders as src;
 use breach_core::foliage::LeafAtlas;
 use breach_core::mesh::layer;
-use breach_core::terrain::{Terrain, BIOME, GRID, LAND};
+use breach_core::terrain::{Terrain, BIOME, GRID};
 use wgpu::*;
 
 const CS: ShaderStages = ShaderStages::COMPUTE;
@@ -195,11 +195,6 @@ pub fn materials(g: &Gpu, terrain: &Terrain, leaves: &LeafAtlas, tex_size: u32) 
     let b = BIOME as u32;
     let biome = g.texture(Tex::new("biome", b, b, RGBA8, TextureUsages::COPY_DST));
     g.upload(&biome, 0, 0, b, b, 4, bytemuck::cast_slice(&terrain.biome));
-    let l = LAND as u32;
-    let land = g.texture(Tex { layers: 2, ..Tex::new("land", l, l, RGBA8, TextureUsages::COPY_DST) });
-    for (i, map) in terrain.land.iter().enumerate() {
-        g.upload(&land, 0, i as u32, l, l, 4, bytemuck::cast_slice(map));
-    }
 
     g.bind(
         "materials",
@@ -212,7 +207,6 @@ pub fn materials(g: &Gpu, terrain: &Terrain, leaves: &LeafAtlas, tex_size: u32) 
             B::TexRaw(&view(&height)),
             B::Tex(&view(&normal)),
             B::Tex(&view(&biome)),
-            B::TexArray(&view_array(&land)),
         ],
     )
 }
