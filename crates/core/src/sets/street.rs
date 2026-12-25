@@ -563,13 +563,13 @@ fn soup(w: &World, air: &Air, wet: f32, dusk: f32, eye: Vec3, list: &mut DrawLis
     // Steam, lit by the lamps it rises past.
     let lit = v(1.0, 0.84, 0.64) * 0.78;
     for (i, p) in bar::POTS.into_iter().enumerate() {
-        rain::steam(list, here(p), 1.05, 0.26, lit, t, i as i32);
+        rain::steam(list, here(p), (1.05, 0.26), 0.40, lit, t, i as i32);
     }
     for (i, x) in bar::STOOLS.into_iter().enumerate() {
-        rain::steam(list, here(v(x + 0.02, bar::COUNTER.2 + 0.09, -1.20)), 0.46, 0.080, lit * 1.05, t, 7 + i as i32);
+        rain::steam(list, here(v(x + 0.02, bar::COUNTER.2 + 0.09, -1.20)), (0.40, 0.062), 0.30, lit, t, 7 + i as i32);
     }
     // Out of the pipe it goes up into the dark, and the sign lights it from below.
-    rain::steam(list, here(v(-1.34, 5.32, -2.62)), 2.3, 0.46, v(0.34, 0.29, 0.32).lerp(v(0.92, 0.90, 0.88), 1.0 - dusk), t, 21);
+    rain::steam(list, here(v(-1.34, 5.32, -2.62)), (2.3, 0.46), 0.45, v(0.34, 0.29, 0.32).lerp(v(0.92, 0.90, 0.88), 1.0 - dusk), t, 21);
     if wet <= 0.0 {
         return;
     }

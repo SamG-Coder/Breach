@@ -105,7 +105,7 @@ const DAY: [Hour; 8] = [
     Hour { at: 8.33, sun: v3(-0.80, 0.43, -0.42), key: v3(6.6, 5.6, 4.1), glass: v3(1.72, 1.86, 1.96), above: v3(0.33, 0.37, 0.42), below: v3(0.44, 0.36, 0.27), haze: v3(0.92, 0.99, 1.04), clouds: 0.45, lamps: 0.0 },
     Hour { at: 13.0, sun: v3(-0.30, 0.90, 0.32), key: v3(6.8, 6.3, 5.5), glass: v3(2.00, 2.20, 2.34), above: v3(0.38, 0.42, 0.47), below: v3(0.46, 0.40, 0.32), haze: v3(0.94, 1.03, 1.10), clouds: 0.45, lamps: 0.0 },
     // Five past six on a Friday.
-    Hour { at: 18.08, sun: v3(0.34, 0.215, 0.92), key: v3(6.4, 3.65, 1.55), glass: v3(1.42, 1.02, 0.70), above: v3(0.27, 0.25, 0.32), below: v3(0.42, 0.28, 0.17), haze: v3(1.12, 0.78, 0.50), clouds: 0.45, lamps: 0.30 },
+    Hour { at: 18.08, sun: v3(0.34, 0.215, 0.92), key: v3(6.4, 3.80, 1.75), glass: v3(1.34, 1.04, 0.80), above: v3(0.26, 0.26, 0.34), below: v3(0.36, 0.265, 0.20), haze: v3(1.06, 0.78, 0.56), clouds: 0.45, lamps: 0.30 },
     Hour { at: 19.3, sun: v3(0.38, -0.050, 0.92), key: v3(0.0, 0.0, 0.0), glass: v3(0.30, 0.25, 0.42), above: v3(0.12, 0.115, 0.17), below: v3(0.14, 0.12, 0.12), haze: v3(0.36, 0.27, 0.42), clouds: 0.45, lamps: 0.9 },
     Hour { at: 21.5, sun: v3(0.40, -0.60, 0.60), key: v3(0.0, 0.0, 0.0), glass: v3(0.045, 0.060, 0.12), above: v3(0.085, 0.085, 0.12), below: v3(0.11, 0.095, 0.085), haze: v3(0.035, 0.045, 0.095), clouds: 0.45, lamps: 1.0 },
     Hour { at: 28.6, sun: v3(-0.60, -0.45, -0.60), key: v3(0.0, 0.0, 0.0), glass: v3(0.045, 0.060, 0.12), above: v3(0.085, 0.085, 0.12), below: v3(0.11, 0.095, 0.085), haze: v3(0.035, 0.045, 0.095), clouds: 0.35, lamps: 1.0 },
@@ -174,7 +174,7 @@ pub fn env(_eye: Vec3, air: &Air) -> Env {
         dust: 0.0,
         // The street is wet when it rains; the river always is.
         wetness: wet.max(0.02),
-        fog_density: lerp(0.0032, 0.0085, wet),
+        fog_density: lerp(0.0026, 0.0085, wet),
         fog_falloff: 0.0,
         fog_color: h.haze,
         ..Env::default()

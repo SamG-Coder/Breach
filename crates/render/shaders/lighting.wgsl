@@ -117,9 +117,15 @@ fn scan_glow(pos: vec3f) -> vec3f {
   let dark = max(frame.ambient.w, frame.sun_dir.w);
   let cool = mix(select(vec3f(0.86, 0.95, 1.13), vec3f(0.74, 1.02, 1.00), leaf), vec3f(0.97, 0.98, 1.03), dark);
 
+  // The sky over the street, if this is not in the room but beyond its window.
+  let open = beyond(pos);
+  let street = lum(open) > 0.0;
+
   // ---- Sun or moon
   let l = frame.light_dir.xyz;
   var lc = frame.light_col.rgb;
+  // Whoever sits in a room does not go blind when the sun comes out over there.
+  if (street) { lc *= 0.60; }
   var lit = 0.0;
   var sh = 0.0;
   if (lum(lc) > 1e-4) {
@@ -163,8 +169,6 @@ fn scan_glow(pos: vec3f) -> vec3f {
   }
 
   // ---- Windows by day. Out in the street it is the sky itself.
-  let open = beyond(pos);
-  let street = lum(open) > 0.0;
   if (street) { c += diff * open * (0.62 + 0.38 * n.y) * mix(ao3, vec3f(1.0), 0.35); }
   for (var i = 0; i < i32(frame.room.y) && !street; i++) {
     let w = pane(i);

@@ -809,9 +809,10 @@ fn shopfront(p: &mut Pair, w: f32, s: &Shop, r: &mut Rng) {
     let near = door - e * 0.66;
     let (x0, x1) = if s.right { (-w + 0.36, near) } else { (near, w - 0.36) };
     let (mid, len) = ((x0 + x1) * 0.5, x1 - x0);
-    let b = &mut p.b;
     // The room, seen from the street.
     let room = |c: u32, k: f32| shown(c, s.lit * k);
+    let mut b = Builder::new();
+    b.ao = 0.40;
     let l = w - 0.2;
     b.with(room(0xe6d3ad, 1.0));
     b.quad(v(-l, 0.0, -deep), v(l, 0.0, -deep), v(l, head, -deep), v(-l, head, -deep));
@@ -824,7 +825,17 @@ fn shopfront(p: &mut Pair, w: f32, s: &Shop, r: &mut Rng) {
     b.quad(v(-l, 0.02, 0.0), v(l, 0.02, 0.0), v(l, 0.02, -deep), v(-l, 0.02, -deep));
     b.with(room(0xb08a5e, 0.8));
     b.quad(v(x0, sill, 0.0), v(x1, sill, 0.0), v(x1, sill, -0.62), v(x0, sill, -0.62));
-    goods(b, s.goods, (x0, x1), s.lit, r);
+    goods(&mut b, s.goods, (x0, x1), s.lit, r);
+    let mut inside = b.finish();
+    // Without a lamp in it, it is darker in there than out here.
+    let dim = (0.40 + s.lit * 1.8).min(1.0).sqrt();
+    for q in &mut inside.verts {
+        for c in &mut q.color[..3] {
+            *c = (*c as f32 * dim) as u8;
+        }
+    }
+    p.b.mesh.append(&inside, Mat4::IDENTITY);
+    let b = &mut p.b;
     // Its frame.
     b.with(paint(s.paint));
     for q in [-1.0f32, 1.0] {

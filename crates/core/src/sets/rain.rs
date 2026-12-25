@@ -40,30 +40,36 @@ impl Glass {
 /// (as a share of the height), `seed` keeps two panes from being the same.
 pub(super) fn drops(list: &mut DrawList, g: &Glass, time: f32, hard: f32, pull: f32, seed: i32) {
     let rnd = |i: i32, k: u32| hash01(i, seed, 100 + k);
-    let area = g.wide * g.high;
-    for i in 0..(area * (44.0 + 70.0 * hard)) as i32 {
-        let c = rnd(i, 3);
-        g.bead(list, g.at((rnd(i, 1) * 2.0 - 1.0) * 0.98, (rnd(i, 2) * 2.0 - 1.0) * 0.97), 0.0019 + 0.0054 * c.powi(4), 0.15 + 0.5 * rnd(i, 7));
+    // From across the room one only sees the big ones.
+    let near = smoothstep(8.5, 2.5, g.mid.distance(list.view.pos));
+    let n = (g.wide * g.high * (60.0 + 90.0 * hard)) as i32;
+    for i in 0..n {
+        let c = 1.0 - i as f32 / n as f32;
+        if c < 1.0 - lerp(0.25, 1.0, near) {
+            break;
+        }
+        g.bead(list, g.at((rnd(i, 1) * 2.0 - 1.0) * 0.98, (rnd(i, 2) * 2.0 - 1.0) * 0.97), 0.0021 + 0.0056 * c.powi(5), 0.10 + 0.55 * rnd(i, 7));
     }
     // Now and then one has grown heavy. It waits, it slides, it waits.
-    for i in 0..(g.wide * (4.0 + 6.0 * hard)) as i32 {
+    for i in 0..(g.wide * lerp(0.5, 1.0, near) * (3.0 + 5.0 * hard)) as i32 {
         let c = rnd(i, 4);
-        let life = time * lerp(0.10, 0.24, c) * (0.6 + 0.8 * hard) + rnd(i, 5) * 9.0;
+        let life = time * lerp(0.08, 0.20, c) * (0.6 + 0.8 * hard) + rnd(i, 5) * 9.0;
         let start = hash01(i + life.floor() as i32 * 31, seed, 108) * 2.0 - 1.0;
         let q = life.fract() * 5.0;
         let down = (q.floor() + smoothstep(0.35, 1.0, q.fract())) / 5.0;
         let way = |f: f32| {
             let f = f.max(0.0);
-            (start * 0.96 + (pull * f * g.high + 0.014 * (f * 23.0 + c * 9.0).sin()) * 2.0 / g.wide, 1.0 - 2.0 * f)
+            (start * 0.96 + (pull * f * g.high + 0.008 * (f * 17.0 + c * 9.0).sin()) * 2.0 / g.wide, 1.0 - 2.0 * f)
         };
         let (x, y) = way(down);
         if x.abs() > 0.98 {
             continue;
         }
-        g.bead(list, g.at(x, y), 0.0052 + 0.0026 * c, 0.75);
-        // The way it came is wet for a while, and breaks up into beads further up.
-        for k in 0..5 {
-            let (f0, f1) = (down - 0.055 * k as f32, down - 0.055 * (k + 1) as f32);
+        g.bead(list, g.at(x, y), 0.0056 + 0.0030 * c, 0.75);
+        // The way it came is wet for a while, a hand's breadth of it, and closes further up.
+        let long = lerp(0.07, 0.15, rnd(i, 8));
+        for k in 0..3 {
+            let (f0, f1) = (down - long * 0.33 * k as f32, down - long * 0.33 * (k + 1) as f32);
             if f0 <= 0.0 {
                 break;
             }
@@ -71,20 +77,20 @@ pub(super) fn drops(list: &mut DrawList, g: &Glass, time: f32, hard: f32, pull: 
             let (p, q) = (g.at(p.0, p.1), g.at(q.0, q.1));
             list.particles.push(Particle {
                 pos: ((p + q) * 0.5).into(),
-                size: 0.0030 + 0.0010 * c,
+                size: (0.0052 + 0.0016 * c) * (1.0 - 0.22 * k as f32),
                 vel: (q - p).into(),
-                stretch: 0.62,
-                color: (g.light * 1.5).into(),
-                opacity: 0.50 * (1.0 - 0.18 * k as f32),
+                stretch: 0.72,
+                color: (g.light * 1.35).into(),
+                opacity: [0.42, 0.30, 0.15][k],
                 kind: part::GLOW,
                 ..Default::default()
             });
         }
-        for k in 1..8 {
-            let back = down - 0.24 - 0.035 * k as f32;
+        for k in 0..3 {
+            let back = down - long - 0.03 - (0.05 + 0.06 * rnd(i, 9 + k as u32)) * (k + 1) as f32;
             if back > 0.0 {
                 let (x, y) = way(back);
-                g.bead(list, g.at(x, y), 0.0030 * (1.0 - 0.07 * k as f32), 0.35);
+                g.bead(list, g.at(x, y), 0.0024 + 0.0018 * rnd(i, 12 + k as u32), 0.30);
             }
         }
     }
@@ -92,24 +98,26 @@ pub(super) fn drops(list: &mut DrawList, g: &Glass, time: f32, hard: f32, pull: 
 
 /// Breath on a cold pane: it gathers along the lower edge and in the corners.
 pub(super) fn mist(list: &mut DrawList, g: &Glass, color: Vec3, seed: i32) {
-    for i in 0..(g.wide * 15.0) as i32 {
+    let n = (g.wide * 34.0) as i32;
+    for i in 0..n {
         let (a, b) = (hash01(i, seed, 120), hash01(i, seed, 121));
-        let corner = i % 3 == 0;
-        let x = if corner { if a > 0.5 { 0.94 } else { -0.94 } } else { a * 2.0 - 1.0 };
+        // Even along the edge, and higher towards both ends.
+        let x = ((i as f32 + a) / n as f32) * 2.0 - 1.0;
+        let up = b * lerp(0.42, 0.95, x.abs().powi(3));
         list.particles.push(Particle {
-            pos: g.at(x, -1.0 + 0.50 * b * if corner { 2.4 } else { 1.0 }).into(),
-            size: g.high * lerp(0.12, 0.24, hash01(i, seed, 122)),
-            color: (color * lerp(0.75, 1.0, b)).into(),
-            opacity: 0.42,
+            pos: g.at(x * 0.99, -1.04 + up).into(),
+            size: g.high * lerp(0.17, 0.30, hash01(i, seed, 122)),
+            color: (color * lerp(0.80, 1.0, b)).into(),
+            opacity: 0.17,
             kind: part::GLOW,
             ..Default::default()
         });
     }
 }
 
-/// Steam from something hot, `high` metres of it. It curls, opens and is gone. `color` is how it looks in
-/// the light it rises through.
-pub(super) fn steam(list: &mut DrawList, from: Vec3, high: f32, wide: f32, color: Vec3, time: f32, seed: i32) {
+/// Steam from something hot, `high` metres of it and so `thick`. It curls, opens and is gone. `color` is how
+/// it looks in the light it rises through.
+pub(super) fn steam(list: &mut DrawList, from: Vec3, (high, wide): (f32, f32), thick: f32, color: Vec3, time: f32, seed: i32) {
     // Haze takes its light from the sky, and there is none under a roof.
     let sky = (list.env.ambient + list.env.key_color * 0.032).max(Vec3::splat(0.02));
     let n = 11;
@@ -121,7 +129,7 @@ pub(super) fn steam(list: &mut DrawList, from: Vec3, high: f32, wide: f32, color
             pos: (from + Vec3::new(sway, high * t, sway * 0.7)).into(),
             size: wide * lerp(0.45, 1.25, t.sqrt()),
             color: (color / sky).into(),
-            opacity: 0.55 * smoothstep(0.0, 0.14, t) * smoothstep(1.0, 0.30, t),
+            opacity: thick * smoothstep(0.0, 0.14, t) * smoothstep(1.0, 0.30, t),
             kind: part::SMOKE,
             rot: h * 6.0 + t * 0.9,
             age: t,
