@@ -1,1 +1,1 @@
-cg test pace
+shot hal .work/out/b-%.png act=dark cam=first,quarter,back,face man=0,-10.5 dark=1 lamps=0 size=520,520 n=1 fast=1 warm=4
