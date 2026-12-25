@@ -32,7 +32,31 @@ export const make = (cls, html = '', tag = 'div') => {
 };
 export const upper = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 export const roman = (n) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] ?? String(n);
-export const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const quietly = matchMedia('(prefers-reduced-motion: reduce)');
+/** Less motion, whether the system asks for it or the settings do. */
+export const calm = {
+  get matches() {
+    return quietly.matches || document.documentElement.classList.contains('still');
+  },
+};
+/**
+ * Every style sheet says what it does for people whose system asks for less motion. Whoever asks in the settings gets
+ * the very same rules, so nobody has to write them twice.
+ */
+export function settle(on) {
+  document.getElementById('settled')?.remove();
+  if (!on || quietly.matches) return;
+  const el = document.createElement('style');
+  el.id = 'settled';
+  for (const s of document.styleSheets) {
+    try {
+      for (const r of s.cssRules) if (r instanceof CSSMediaRule && /prefers-reduced-motion/.test(r.conditionText)) el.append([...r.cssRules].map((x) => x.cssText).join('\n'));
+    } catch {
+      // A sheet from somewhere else keeps its rules to itself.
+    }
+  }
+  document.head.append(el);
+}
 
 /** What the keys do in a window, for its last line: [key, button, word]. */
 export const feet = (...list) => `<span class="feet">${list.map(([k, p, t]) => (t ? `<span>${fixed(k, p)} ${t}</span>` : `<span class="one">${fixed(k, p)}</span>`)).join('')}</span>`;

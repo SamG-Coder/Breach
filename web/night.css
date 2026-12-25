@@ -221,7 +221,7 @@ body:has(.promises.on) .perks { top: calc(4.4rem + var(--st)); }
 .night .card h3 { font: 700 1.16rem/1.25 var(--f-cond); font-stretch: 76%; letter-spacing: 0.02em; color: #fff; }
 .night .card p { font: 500 1.08rem/1.34 var(--f-cond); font-stretch: 82%; color: rgb(var(--paper) / 0.92); text-wrap: pretty; }
 .card .pic svg.i { width: 2rem; height: 2rem; color: rgb(var(--amber)); }
-.night .k-rule .in { grid-auto-flow: row; gap: 0.2rem; padding: 0.95rem 1.7rem 1.05rem 1.3rem; }
+.night .k-rule .in { grid-auto-flow: row; gap: 0.2rem; padding: 0.95rem 3.6rem 1.05rem 1.3rem; }
 .night .k-rule h3 { font-size: 1.3rem; text-transform: uppercase; letter-spacing: 0.05em; color: rgb(var(--amber)); }
 .night .k-rule p { font-size: 1.16rem; }
 .night .k-level .in { grid-auto-flow: row; gap: 0.35rem; padding: 1rem 2rem 1rem 1.3rem; }

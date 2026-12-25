@@ -126,4 +126,3 @@
 @media (prefers-reduced-motion: reduce) {
   .paper- .holds > *, #screens .terms.runs { animation: appear 0.12s both; }
 }
-html.still .paper- .holds > *, html.still #screens .terms.runs { animation: appear 0.12s both; }

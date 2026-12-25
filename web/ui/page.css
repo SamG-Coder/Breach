@@ -26,5 +26,3 @@
   .w-page.leave .sheet { animation: goes 0.12s both; }
   .w-page.leave .sheet::after { display: none; }
 }
-html.still .w-page.leave .sheet { animation: goes 0.12s both; }
-html.still .w-page.leave .sheet::after { display: none; }

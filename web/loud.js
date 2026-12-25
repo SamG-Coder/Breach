@@ -165,7 +165,7 @@ export class Loud {
     const old = this.states.querySelector(`[data-k="${CSS.escape(e.k)}"]`);
     if (e.off) return away(old, 500);
     old?.remove();
-    const el = make(`state${e.first ? ' first' : ''}`, `<i></i><div class="peek">${slab(9, 78, 70, { twigs: 1 })}<h3>${esc(e.t)}</h3><p>${lean(e.x ?? '')}</p></div>`);
+    const el = make(`state${e.first ? ' first' : ''}`, `<i></i><div class="peek">${slab(9, 93, 87, { twigs: 1 })}<h3>${esc(e.t)}</h3><p>${lean(e.x ?? '')}</p></div>`);
     el.dataset.k = e.k;
     this.states.append(el);
     this.app.sound.play('tick', 0.8);

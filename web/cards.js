@@ -59,7 +59,7 @@ export class Cards {
     const c = (this.now = this.queue.shift());
     this.left = SECS[c.k] ?? 1.5 + (c.t.length + c.x.length) * 0.032;
     // By day it is a typed label, by night a splinter of the glass; which of them is a matter of style sheets.
-    const el = make(`card k-${c.k}`, `${slab(20 + (this.n++ % 7), 82, 74, { twigs: 1 })}<div class="in">${this.draw(c)}</div>`);
+    const el = make(`card k-${c.k}`, `${slab(20 + (this.n++ % 7), 93, 87, { twigs: 1 })}<div class="in">${this.draw(c)}</div>`);
     this.el.replaceChildren(el);
     this.app.sound.play(this.app.skin === 'day' ? 'paper' : 'glint_soft', 0.45);
   }
