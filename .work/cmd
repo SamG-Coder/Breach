@@ -1,1 +1,1 @@
-shot office .work/out/rf_b%.png what=wash,edge,dawn,sunrise,grey,down,west,north,south,upgame fast=1 warm=4
+cg test -- terrain:: world::tests shaders pack::tests foliage --nocapture

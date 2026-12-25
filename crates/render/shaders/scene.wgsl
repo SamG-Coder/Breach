@@ -65,7 +65,7 @@ fn sway(p: vec3f, root: vec3f, w: f32, phase: f32, leaf: bool, t: f32) -> vec3f 
 // way to them. It hangs the way it grew, and its free edge stands forward, so that every spray
 // lies over the one below. All four corners come in at the place where it sits.
 struct Spray { off: vec3f, n: vec3f, size: f32 };
-fn is_spray(m: vec4u) -> bool { let l = m.x & 31u; return l >= 16u && l < 28u && m.w > 0u; }
+fn is_spray(m: vec4u) -> bool { let l = m.x & 31u; return l >= 16u && l < 27u && m.w > 0u; }
 fn spray(v: VIn, rot: vec4f, scale: f32, eye: vec3f, n: vec3f, roll: f32) -> Spray {
   let size = f32(v.mat.w) * (4.0 / 255.0) * scale;
   let hang = qrot(rot, oct_dec(vec2f(v.mat.yz) / 255.0));
@@ -82,7 +82,7 @@ fn spray(v: VIn, rot: vec4f, scale: f32, eye: vec3f, n: vec3f, roll: f32) -> Spr
 @vertex fn vs_static(v: VIn) -> VOut {
   let i = insts[v.inst];
   let base = i.ps.xyz + qrot(i.rot, v.pos * i.ps.w);
-  let leaf = (v.mat.x & 31u) >= 16u && (v.mat.x & 31u) < 28u;
+  let leaf = (v.mat.x & 31u) >= 16u && (v.mat.x & 31u) < 27u;
   var w = sway(base, i.ps.xyz, v.normal.w * i.ps.w, i.par.z, leaf, frame.cam.w);
   var wp = sway(base, i.ps.xyz, v.normal.w * i.ps.w, i.par.z, leaf, frame.cam.w - frame.jitter.w);
   var o: VOut;
@@ -231,7 +231,7 @@ fn cut(px: vec2f, fade: f32) -> bool {
   if (cut(v.pos.xy, v.par.x)) { discard; }
   // Nothing hangs in front of the lens: leaves thin out early, the rest up close.
   let away = distance(v.wpos, frame.cam.xyz);
-  let leafy = layer >= 16 && layer < 28;
+  let leafy = layer >= 16 && layer < 27;
   if (leafy) { rough = 0.9; metal = 0.0; emis = 0.0; }
   var near = smoothstep(0.20, 0.75, away);
   if (leafy || (mdl == 1u && layer == 31)) {
@@ -254,18 +254,23 @@ fn cut(px: vec2f, fade: f32) -> bool {
 
   if (mdl == 5u) {
     // Boulders: from three sides, so nothing stretches and all of them have the same grain.
+    // With the layer for gravel it is a cliff, cut like a cake: `strata` knows its colours, and the
+    // coordinates say how red it is and how much of it is slate.
+    let cake = layer == 4;
+    let grain = select(layer, 3, cake);
     let q = v.wpos * 0.115;
     var w = max(abs(n) - 0.30, vec3f(0.0));
     w *= w;
     w /= w.x + w.y + w.z;
-    let a = lay_grad(layer, q.zy, gx.zy, gy.zy);
-    let b = lay_grad(layer, q.xz + 0.37, gx.xz, gy.xz);
-    let c = lay_grad(layer, q.xy + 0.71, gx.xy, gy.xy);
+    let a = lay_grad(grain, q.zy, gx.zy, gy.zy);
+    let b = lay_grad(grain, q.xz + 0.37, gx.xz, gy.xz);
+    let c = lay_grad(grain, q.xy + 0.71, gx.xy, gy.xy);
     t.alb = a.alb * w.x + b.alb * w.y + c.alb * w.z;
     t.r = a.r * w.x + b.r * w.y + c.r * w.z;
     t.ao = a.ao * w.x + b.ao * w.y + c.ao * w.z;
     // Planes first, grain second.
     if (layer == 3) { t.alb = mix(t.alb, vec3f(0.400, 0.380, 0.410), 0.45); }
+    if (cake) { t.alb = strata(v.wpos, v.uv.x, v.uv.y) * mix(vec3f(1.0), t.alb / 0.42, 0.55 * smoothstep(420.0, 60.0, distance(v.wpos, frame.cam.xyz))); }
     nt = normalize(n + vec3f(0.0, a.n.yx) * w.x + vec3f(b.n.x, 0.0, b.n.y) * w.y + vec3f(c.n, 0.0) * w.z);
     if (metal > 0.0) {
       // Moss: on top, and in tongues down the sides. What counts is how deep below the top it is.
@@ -321,7 +326,7 @@ fn cut(px: vec2f, fade: f32) -> bool {
     n = nt;
     rough = sat(rough * (0.55 + 0.6 * t.r));
     ao *= t.ao;
-  } else if (layer < 28) {
+  } else if (layer < 27) {
     if (la.a < 0.42) { discard; }
     alb *= la.rgb * la.rgb;
     n = nl;
@@ -329,6 +334,27 @@ fn cut(px: vec2f, fade: f32) -> bool {
     ao *= ln.w;
   }
 
+  if (layer == 27) {
+    // A splinter of the other sky: dark glass, stars deep in it, light along its edges. Every face bends
+    // the view its own way, so that each shows another piece of that sky.
+    let rim = v.uv.x;
+    let px = max(fwidth(rim), 1e-5);
+    let night = frame.sun_dir.w;
+    let to = normalize(v.wpos - frame.cam.xyz);
+    let q = normalize(to - n * 0.42) * 34.0 + n * 9.0;
+    let star = step(0.982, hash12(floor(q.xy) + floor(q.z) * vec2f(37.0, 17.0))) * smoothstep(0.20, 0.10, distance(fract(q), vec3f(0.5)));
+    let pale = mix(vec3f(0.62, 0.82, 0.94), vec3f(0.110, 0.260, 0.560), smoothstep(0.02, 0.40, rim) * 0.75 + 0.25 * sat(dot(-to, n)));
+    var c = mix(pale * 0.72, vec3f(0.008, 0.014, 0.050), night) + star * vec3f(0.90, 0.95, 1.0);
+    c += vec3f(0.55, 0.75, 0.90) * step(0.55, n.y) * mix(0.10, 0.02, night);
+    let hue = mix(vec3f(0.212, 0.791, 1.0), vec3f(0.392, 0.262, 1.0), smoothstep(-1.0, 5.0, sin(v.wpos.y * 0.7 + v.uv.y * 1.9) * 2.0 + 1.2));
+    c += hue * mix(0.04, 0.16, night) * exp(-rim / 0.10);
+    c = mix(c, mix(hue, vec3f(1.0), 0.35) * mix(1.05, 1.9, night), sat(0.5 + (max(0.016, px * 0.95) - rim) / px));
+    c *= on_screen();
+    let e = max(max(c.r, max(c.g, c.b)), 1.0);
+    alb = c / e;
+    emis = e;
+    metal = 0.0;
+  }
   if (layer == 30) { emis *= mix(0.10, 1.0, frame.sun_dir.w); }
   if (layer == 29) {
     // A window by day is a piece of sky with two strokes of light across it.
@@ -396,6 +422,7 @@ fn cut(px: vec2f, fade: f32) -> bool {
   if (v.par.w > 1.5) {
     let f = 1.0 - sat(dot(n, normalize(frame.cam.xyz - v.wpos)));
     let c = mix(v.glow.rgb * 0.62, mix(v.glow.rgb, vec3f(1.0), 0.45) * 1.3, step(0.62, f)) * on_screen();
+    c *= on_screen();
     let e = max(max(c.r, max(c.g, c.b)), 1.0);
     alb = c / e;
     emis = e;
@@ -438,7 +465,7 @@ fn cut(px: vec2f, fade: f32) -> bool {
   }
   o.normal = vec4f(oct_enc(n), trans, m / 3.0);
   // Marks on the ground must not climb walls and pillars, so those count as bodies too.
-  let wall = (layer < 16 || layer >= 28) && normalize(v.normal).y < 0.45;
+  let wall = (layer < 16 || layer >= 27) && normalize(v.normal).y < 0.45;
   o.mat = vec4f(max(rough, 0.05), metal, sqrt(sat(emis / 32.0)), max(v.ext.y, select(0.0, 0.016, wall)));
   o.vel = velocity(v.cur, v.prev);
   return o;
@@ -594,7 +621,7 @@ struct SOut {
   let i = insts[v.inst];
   let base = i.ps.xyz + qrot(i.rot, v.pos * i.ps.w);
   let layer = i32(v.mat.x & 31u);
-  var w = sway(base, i.ps.xyz, v.normal.w * i.ps.w, i.par.z, layer >= 16 && layer < 28, frame.cam.w);
+  var w = sway(base, i.ps.xyz, v.normal.w * i.ps.w, i.par.z, layer >= 16 && layer < 27, frame.cam.w);
   if (is_spray(v.mat)) {
     // Set back a little, or every spray would lie in the shade of its own edge.
     let s = spray(v, i.rot, i.ps.w, frame.light_dir.xyz, vec3f(0.0, 1.0, 0.0), 0.0);
@@ -608,5 +635,5 @@ struct SOut {
 }
 @fragment fn fs_leaf_shadow(v: SOut) {
   let a = textureSample(leaf_albedo, samp_clamp, v.uv, clamp(v.layer - 16, 0, 14)).a;
-  if (v.layer < 28 && a < 0.42) { discard; }
+  if (v.layer < 27 && a < 0.42) { discard; }
 }
