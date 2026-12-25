@@ -1,0 +1,5 @@
+captain  125.023096ms: 49656 triangles
+souta    180.970085ms: 86598 triangles
+gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
+wrote .work/out/far10.png
+wrote .work/out/far11.png
