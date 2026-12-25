@@ -1,19 +1,18 @@
-Person(Quiet) 276.735261ms: 157996 triangles, 63 joints
-Gear(Knocker) 3.672372ms: 6468 triangles, 1 joints
-Gear(Door) 2.946857ms: 5092 triangles, 1 joints
-Person(Nell) 113.940936ms: 56104 triangles, 96 joints
-Person(Regards) 292.294061ms: 109626 triangles, 75 joints
-Gear(Pen) 1.387433ms: 2234 triangles, 1 joints
-Person(Wick) 242.892972ms: 139140 triangles, 170 joints
-Gear(Candlestaff) 2.764286ms: 4702 triangles, 1 joints
-Person(Vantage) 267.169965ms: 125900 triangles, 115 joints
-Gear(Vantage) 3.222812ms: 5886 triangles, 1 joints
+built   362.050776ms: 67 models, 22 placed
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/q00.png
-wrote .work/out/q01.png
-wrote .work/out/q02.png
-wrote .work/out/q03.png
-wrote .work/out/q04.png
-wrote .work/out/q05.png
-wrote .work/out/q06.png
-wrote .work/out/q07.png
+1 lights, 11 moving
+wrote .work/out/cat0.png
+1 lights, 11 moving
+wrote .work/out/cat1.png
+1 lights, 11 moving
+wrote .work/out/cat2.png
+1 lights, 11 moving
+wrote .work/out/cat3.png
+1 lights, 11 moving
+wrote .work/out/cat4.png
+1 lights, 11 moving
+wrote .work/out/cat5.png
+1 lights, 11 moving
+wrote .work/out/cat6.png
+1 lights, 11 moving
+wrote .work/out/cat7.png
