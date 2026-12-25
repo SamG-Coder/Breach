@@ -4,7 +4,7 @@
 use super::faces::blend;
 use super::frames::Frame;
 use super::person::Person;
-use super::wear::{self, Tails, Top};
+use super::wear::{self, neck, Leg, Tails, Top};
 use crate::body::*;
 use crate::math::*;
 use crate::mesh::*;
@@ -16,9 +16,9 @@ use glam::{Quat, Vec2, Vec3};
 pub fn dress(b: &mut Body, p: &Person, look: u8, skirt: bool, dye: u32, trainers: bool) {
     let dyed = cloth(dye);
     // Below the belt nobody at the firm takes risks.
-    let low = cloth([0x343a48, 0x5b5148, 0x3b4150, 0x9c8a6c, 0x2f3138, 0x46597c][look as usize]);
+    let low = cloth([0x4b5365, 0x7a6a58, 0x4e5669, 0xb09c78, 0x474a56, 0x5b7199][look as usize]);
     let low = if skirt && look != 5 { low.tint(1.05) } else { low };
-    let pants = wear::legs(b, if skirt { 0.003 } else { 0.014 });
+    let pants = wear::legs(b, if skirt { Leg { g: 0.003, knee: 0.052, hem: 0.040, end: 0.0 } } else { Leg::STRAIGHT });
     let on = match look {
         0 => shirt(b, p, dyed, &pants),
         1 => cardigan(b, p, dyed, &pants),
@@ -32,8 +32,7 @@ pub fn dress(b: &mut Body, p: &Person, look: u8, skirt: bool, dye: u32, trainers
         // Tights, and a skirt one can run for a tram in.
         let tights = cloth(blend(p.tone.lit, 0x23242c, 0.86));
         b.wear_folded(&pants, 0.0155, 0.04, Some(&|p| folds(p) * 0.25), &|_, _| tights);
-        let over = if matches!(look, 1 | 2 | 3 | 5) { 0.000 } else { 0.004 };
-        wear::tails(b, &p.frame, Tails { flare: 0.075, over, trim: Some((low.tint(0.6), 0.0030)), stiff: 4.6, ..Tails::new(0.0, 1.0, 0.44, low) });
+        wear::tails(b, &p.frame, Tails { flare: 0.022, over: 0.000, trim: Some((low.tint(0.6), 0.0030)), stiff: 4.6, ..Tails::new(0.0, 1.0, 0.46, low) });
     } else {
         b.wear_folded(&pants, 0.0135, 0.04, Some(&folds), &|_, _| low);
         b.trousers(&pants, low);
@@ -47,10 +46,6 @@ pub fn dress(b: &mut Body, p: &Person, look: u8, skirt: bool, dye: u32, trainers
     }
 }
 
-/// How wide a collar has to be for this neck.
-fn neck(b: &Body, more: f32) -> Vec2 {
-    Vec2::splat((0.040 + 0.014 * b.build.bulk + more).max(0.049))
-}
 /// The front of a shirt: a line and its buttons, down to the belt.
 fn buttons(b: &mut Body, f: &Field, m: Mat, from: f32, n: usize) {
     let h = b.j(HIPS).y;
@@ -143,7 +138,7 @@ fn cardigan(b: &mut Body, p: &Person, wool: Mat, pants: &Field) -> Field {
         let t = i as f32 / 3.0;
         wear::knob(b, &whole, v3(lerp(0.046, 0.060, t), lerp(h.y + 0.075, h.y + 0.235, t), -0.4), 0.0095, Mat::hex(0x5a4030, layer::NONE, 0.4));
     }
-    let hem = Tails { flare: 0.012, over: 0.016, trim: Some((wool.tint(0.72), 0.0055)), cords: [vec![Cord::level(wool.tint(0.62), 0.0030, 0.76)], Cord::folds(wool.tint(0.45), 0.0026, 7)].concat(), ..Tails::new(0.542, 1.458, 0.72, wool) };
+    let hem = Tails { flare: 0.020, over: 0.019, trim: Some((wool.tint(0.72), 0.0055)), cords: [vec![Cord::level(wool.tint(0.62), 0.0030, 0.80)], Cord::folds(wool.tint(0.45), 0.0026, 5)].concat(), ..Tails::new(0.532, 1.468, 0.815, wool) };
     wear::tails(b, k, hem);
     for x in [-1.0f32, 1.0] {
         b.stud(&whole, v3(x * 0.120, h.y + 0.070, -0.32), |m| {
@@ -199,7 +194,7 @@ fn blazer(b: &mut Body, p: &Person, suit: Mat, pants: &Field) -> Field {
         m.tri3(v3(-0.020, 0.003, 0.0046), v3(0.006, 0.003, 0.0046), v3(-0.010, 0.024, 0.0040));
         m.tri3(v3(-0.004, 0.003, 0.0042), v3(0.020, 0.003, 0.0042), v3(0.010, 0.020, 0.0036));
     });
-    wear::tails(b, k, Tails { flare: 0.006, over: 0.012, ..Tails::new(0.518, 1.482, 0.755, suit) });
+    wear::tails(b, k, Tails { flare: 0.022, over: 0.018, cords: Cord::folds(suit.tint(0.42), 0.0026, 4), ..Tails::new(0.512, 1.488, 0.850, suit) });
     wear::arms(b, p.tone.lit, -1.0, 0.24);
     front
 }
@@ -229,7 +224,7 @@ fn polo(b: &mut Body, p: &Person, dyed: Mat, pants: &Field) -> Field {
     b.placket(&f, dyed, (n.y - 0.050, n.y - 0.170), 2, Mat::hex(0xe6e2d8, layer::NONE, 0.4));
     b.flaps(&f, neck(b, 0.0), 0.032, 0.030, 0.050, 0.26, dyed.tint(0.86));
     wear::arms(b, p.tone.lit, 0.42, 0.28);
-    wear::tails(b, k, Tails { flare: 0.000, over: 0.004, trim: Some((dyed.tint(0.7), 0.0030)), ..Tails::new(0.0, 1.0, 0.835, dyed) });
+    wear::tails(b, k, Tails { flare: 0.024, over: 0.011, trim: Some((dyed.tint(0.7), 0.0030)), cords: Cord::folds(dyed.tint(0.42), 0.0026, 5), ..Tails::new(0.0, 1.0, 0.905, dyed) });
     // The firm, very small, on the heart.
     b.stud(&f, v3(-0.080, n.y - 0.150, -0.4), |m| {
         m.with(trim);
@@ -271,7 +266,6 @@ fn hoodie(b: &mut Body, p: &Person, dyed: Mat, pants: &Field) -> Field {
     let zip = steel(0xb4bccb, 0.35);
     let soft = wear::top(b, k, &Top { g: 0.014, sleeve: 0.98, cuff: 0.004, ..Top::default() });
     let mut coat = wear::top(b, k, &Top { g: 0.032, sleeve: 0.86, cuff: 0.014, ..Top::default() });
-    let whole = coat.clone();
     let (n, h) = (b.j(NECK), b.j(HIPS));
     let deep = 0.05 * k.belly;
     let open = Solid::Limb { a: v3(0.0, h.y - 0.05, -0.180 - deep), b: v3(0.0, n.y + 0.040, -0.078), ra: 0.050, rb: 0.090 };
@@ -295,7 +289,7 @@ fn hoodie(b: &mut Body, p: &Person, dyed: Mat, pants: &Field) -> Field {
         wear::line(b, &coat, v3(x * 0.108, h.y + 0.100, -0.32), v3(x * 0.136, h.y + 0.028, -0.32), Vec3::ZERO, 0.0140, dyed.tint(0.70));
     }
     b.cuffs(&coat, &[(0.80, 0.0260)], dyed.tint(0.78));
-    let hem = Tails { flare: -0.006, over: 0.018, trim: Some((dyed.tint(0.6), 0.0046)), cords: [vec![Cord::level(dyed.tint(0.55), 0.0030, 0.70)], Cord::folds(dyed.tint(0.45), 0.0026, 6)].concat(), ..Tails::new(0.560, 1.440, 0.775, dyed) };
+    let hem = Tails { flare: 0.012, over: 0.022, trim: Some((dyed.tint(0.6), 0.0046)), cords: vec![Cord::level(dyed.tint(0.55), 0.0030, 0.66)], ..Tails::new(0.545, 1.455, 0.880, dyed) };
     wear::tails(b, k, hem);
     wear::arms(b, p.tone.lit, -1.0, 0.30);
     soft
@@ -336,15 +330,13 @@ fn badge(b: &mut Body, on: &Field, p: &Person) {
 pub fn nobody(b: &mut Body, p: &Person, low: Mat, dyed: Mat, tie_c: Mat) {
     let k: &Frame = &p.frame;
     let white = cloth(blend(0xf3f0ea, blend_mat(dyed), 0.12));
-    let mut pants = wear::legs(b, 0.016);
     // Rolled up to the middle of the shin, one side further than the other.
-    for s in 0..2 {
-        let cut = b.j(FOOT[s]).lerp(b.j(SHIN[s]), [0.42, 0.56][s]);
-        pants.carve_block(v3(cut.x, cut.y - 0.30, 0.0), v3(0.12, 0.30, 0.4), Quat::from_rotation_x(0.06), 0.003);
-    }
+    let mut pants = wear::legs(b, Leg { end: 0.40, ..Leg::STRAIGHT });
+    let cut = b.j(FOOT[R]).lerp(b.j(SHIN[R]), 0.56);
+    pants.carve_block(v3(cut.x + 0.06, cut.y - 0.20, 0.0), v3(0.12, 0.20, 0.4), Quat::IDENTITY, 0.003);
     let mut f = wear::top(b, k, &Top { g: 0.017, sleeve: 0.16, cuff: 0.012, ..Top::default() });
     let whole = f.clone();
-    let (n, h) = (b.j(NECK), b.j(HIPS));
+    let n = b.j(NECK);
     let undone = Solid::Limb { a: v3(0.0, n.y - 0.135, -0.160), b: v3(0.0, n.y + 0.040, -0.050), ra: 0.004, rb: 0.070 };
     f.push(undone, CHEST, 0.004, true);
     let mut chest = Field::default();
@@ -356,8 +348,8 @@ pub fn nobody(b: &mut Body, p: &Person, low: Mat, dyed: Mat, tie_c: Mat) {
     b.wear_folded(&pants, 0.0128, 0.04, Some(&folds), &|_, _| low);
     b.trousers(&pants, low);
     for s in 0..2 {
-        let q = b.j(FOOT[s]).lerp(b.j(SHIN[s]), [0.47, 0.61][s]);
-        b.band(&pants, &ring(q, q.y, Vec2::splat(0.095), 0.0, 1.0, 22), 0.040, 0.0070, 0.0010, low.tint(1.25));
+        let (n, a) = (b.j(SHIN[s]), b.j(FOOT[s]));
+        wear::cuff(b, &pants, n, a, 1.0 - if s == R { 0.61 } else { 0.45 }, 0.040, 0.0070, low.tint(1.25));
     }
     b.wear(&chest, 0.0095, 0.02, &|_, _| skin(p.tone.lit));
     b.wear_folded(&f, 0.0120, 0.04, Some(&folds), &|_, _| white);
@@ -373,10 +365,9 @@ pub fn nobody(b: &mut Body, p: &Person, low: Mat, dyed: Mat, tie_c: Mat) {
         b.band(&whole, &line[9..], 0.044, 0.0042, 0.0056, tie_c);
     }
     // Tucked in on one side only.
-    wear::tails(b, k, Tails { flare: 0.024, over: 0.006, trim: Some((white.tint(0.78), 0.0030)), cords: Cord::folds(white.tint(0.62), 0.0026, 7), ..Tails::new(-0.18, 0.56, 0.735, white) });
+    wear::tails(b, k, Tails { flare: 0.030, over: 0.008, trim: Some((white.tint(0.78), 0.0030)), cords: Cord::folds(white.tint(0.62), 0.0026, 4), cut: |u| 0.45 * (u * 2.0 - 1.0).abs().powi(3), ..Tails::new(0.02, 0.53, 0.830, white) });
     let hips = wear::waist(&whole, &pants);
     wear::belt(b, &hips, 0.032, 0.030, leather(0x4a3226), Some(steel(0xb9bcc4, 0.3)));
-    let _ = h;
     wear::arms(b, p.tone.lit, 0.0, 0.30);
     wear::barefoot(b, p.tone.lit, 0.80);
 }

@@ -67,14 +67,55 @@ pub fn top(b: &Body, k: &Frame, t: &Top) -> Field {
         }
     }
     let h = b.j(HIPS);
-    f.carve_block(v3(0.0, h.y - 0.200, 0.0), v3(0.19 * b.build.hips.max(b.build.bulk), 0.17, 0.4), Quat::IDENTITY, 0.004);
+    f.carve_block(v3(0.0, h.y + 0.024 - 0.200, 0.0), v3(0.20 * b.build.hips.max(b.build.bulk), 0.200, 0.4), Quat::IDENTITY, 0.003);
     f
 }
+/// How wide a collar has to be for this neck.
+pub fn neck(b: &Body, more: f32) -> Vec2 {
+    Vec2::splat((0.040 + 0.014 * b.build.bulk + more).max(0.049))
+}
 
-/// Both legs of a pair of trousers.
-pub fn legs(b: &Body, g: f32) -> Field {
+/// How trousers are cut.
+#[derive(Clone, Copy)]
+pub struct Leg {
+    /// How far they stand off the thighs.
+    pub g: f32,
+    /// How wide at the knee and at the lower end, for a leg of ordinary bulk.
+    pub knee: f32,
+    pub hem: f32,
+    /// Where that is: 0 at the ankle, 1 at the knee.
+    pub end: f32,
+}
+
+impl Leg {
+    /// Pressed on Sunday evening.
+    pub const STRAIGHT: Leg = Leg { g: 0.013, knee: 0.070, hem: 0.064, end: 0.0 };
+    /// For running, climbing and boots.
+    pub const CLOSE: Leg = Leg { g: 0.007, knee: 0.058, hem: 0.045, end: 0.0 };
+}
+
+pub fn legs(b: &Body, l: Leg) -> Field {
     let mut f = Field::default();
-    b.legs(&mut f, g);
+    let g = l.g;
+    let k = b.build.bulk;
+    let hips = b.j(HIPS);
+    f.ball(HIPS, hips + v3(0.0, -0.03, 0.006), v3(0.130 * b.build.hips.max(k * 0.92) + g, 0.092 + g, 0.104 * k + g), 0.05);
+    for s in 0..2 {
+        let (t, n, a) = (b.j(THIGH[s]), b.j(SHIN[s]), b.j(FOOT[s]));
+        let low = a.lerp(n, l.end);
+        f.limb(THIGH[s], t + v3(0.0, -0.01, 0.0), n, 0.084 * k + g, l.knee * k, 0.05);
+        f.ball(THIGH[s], t + v3(0.0, -0.02, 0.040), v3(0.074, 0.082, 0.070) * k + g, 0.05);
+        f.limb(SHIN[s], n, low, l.knee * k, l.hem * k, 0.05);
+        if l.knee < 0.062 {
+            // Close ones show the calf and the cap of the knee.
+            f.ball(SHIN[s], n + v3(0.0, 0.0, -0.010), Vec3::splat(0.050 * k + g * 0.6), 0.04);
+            f.ball(SHIN[s], n.lerp(a, 0.30) + v3(0.0, 0.0, 0.018), v3(0.045, 0.105, 0.045) * k + g * 0.6, 0.05);
+        }
+        if l.end > 0.0 || l.hem > 0.052 {
+            // A straight end, whatever a capsule thinks of it.
+            f.carve_block(v3(low.x, low.y - 0.2 - 0.004, 0.0), v3(0.13, 0.2, 0.4), Quat::IDENTITY, 0.003);
+        }
+    }
     f
 }
 
@@ -114,15 +155,15 @@ pub fn shoes(b: &mut Body, upper: Mat, sole: Mat) {
 /// Hands and as much of the arms as comes out of the sleeves: from the elbow on, or a part `up` of
 /// the way to the shoulder.
 pub fn arms(b: &mut Body, skin_c: u32, up: f32, curl: f32) {
-    arms_as(b, up, [curl; 2], &|_, _| skin(skin_c));
+    arms_as(b, [up; 2], curl, &|_, _| skin(skin_c));
 }
-/// The same in whatever colour a place has.
-pub fn arms_as(b: &mut Body, up: f32, curl: [f32; 2], paint: Paint) {
+/// The same for each arm by itself, in whatever colour a place has.
+pub fn arms_as(b: &mut Body, up: [f32; 2], curl: f32, paint: Paint) {
     let mut f = Field::default();
     let k = b.build.bulk;
-    for s in 0..2 {
-        b.hand(&mut f, s, curl[s], 0.0, 0);
-        b.hand(&mut f, s, curl[s], 0.0, 1);
+    for (s, up) in up.into_iter().enumerate() {
+        b.hand(&mut f, s, curl, 0.0, 0);
+        b.hand(&mut f, s, curl, 0.0, 1);
         let (a, e, w) = (b.j(ARM[s]), b.j(FORE[s]), b.j(HAND[s]));
         if up > 0.0 {
             f.ball(ARM[s], a.lerp(e, 0.12), v3(0.054, 0.062, 0.055) * k, 0.03);
@@ -178,10 +219,16 @@ pub fn guards(b: &mut Body, bones: ([u8; 2], [u8; 2]), at: (f32, f32), r: (f32, 
     b.wear(&f, 0.0098, 0.015, &|_, _| m);
     for s in 0..2 {
         let (e, w) = (b.j(bones.0[s]), b.j(bones.1[s]));
-        for t in [at.0 + 0.03, at.1 - 0.03] {
-            b.band(&f, &around(e, w, t, 0.10), 0.0110, 0.0034, 0.0004, edge);
+        for t in [at.0 + 0.035, at.1 - 0.035] {
+            cuff(b, &f, e, w, t, 0.0110, 0.0034, edge);
         }
     }
+}
+
+/// One turn of cloth or leather round a limb.
+#[allow(clippy::too_many_arguments)]
+pub fn cuff(b: &mut Body, on: &Field, from: Vec3, to: Vec3, t: f32, w: f32, thick: f32, m: Mat) {
+    b.band(on, &around(from, to, t, 0.075 * b.build.bulk.max(0.8)), w, thick, 0.0008, m);
 }
 
 /// A coat with the hips of whatever is under it: what a belt goes round.
@@ -206,6 +253,7 @@ pub struct Tails {
     pub span: (f32, f32),
     /// How high the hem hangs, as a part of the height of the hips.
     pub hem: f32,
+    /// How much further out it is at the knee than a plain skirt.
     pub flare: f32,
     /// How far it lies over what is under it.
     pub over: f32,
@@ -214,6 +262,8 @@ pub struct Tails {
     pub trim: Option<(Mat, f32)>,
     /// How deep the hem is torn, in metres.
     pub rag: f32,
+    /// How much shorter it is at a place from its beginning to its end, as a part of its length.
+    pub cut: fn(f32) -> f32,
     pub stiff: f32,
     pub cords: Vec<Cord>,
 }
@@ -221,36 +271,124 @@ pub struct Tails {
 impl Tails {
     pub fn new(from: f32, to: f32, hem: f32, m: Mat) -> Tails {
         let n = (9.0 * (to - from)).ceil() as usize;
-        Tails { span: (from, to), hem, flare: 0.03, over: 0.010, m, inside: m.tint(0.5), trim: Some((m.tint(0.6), 0.0032)), rag: 0.0, stiff: 4.0, cords: Cord::folds(m.tint(0.42), 0.0030, n) }
+        Tails { span: (from, to), hem, flare: 0.0, over: 0.008, m, inside: m.tint(0.5), trim: Some((m.tint(0.6), 0.0032)), rag: 0.0, cut: |_| 0.0, stiff: 4.0, cords: Cord::folds(m.tint(0.42), 0.0030, n) }
     }
 }
 
+/// All of them follow one line from the belt to the knees and beyond, whatever their length: so a
+/// coat lies over a skirt, and a short coat is no short skirt.
 pub fn tails(b: &mut Body, k: &Frame, t: Tails) {
-    let q = b.build.hips.max(b.build.bulk);
+    let c = b.j(HIPS);
+    let u = &b.build;
+    let (y0, hem) = (c.y + 0.026, c.y * t.hem);
+    let long = y0 - hem;
+    let knee = y0 - b.j(SHIN[0]).y;
+    let r0 = Vec2::new(0.136 * u.hips.max(u.bulk * 0.92) + 0.018, 0.104 * u.bulk + 0.026 + 0.026 * k.belly);
+    let r1 = Vec2::new(0.176, 0.158 + 0.016 * k.belly) * u.hips.max(u.bulk).sqrt();
     let span = t.span.1 - t.span.0;
     let wrap = span > 0.99;
-    let hip = b.j(HIPS).y;
-    b.skirt(&Skirt {
-        from: t.span.0,
-        to: t.span.1,
-        top: 0.026,
-        hem: hip * t.hem,
-        r0: Vec2::new(0.136 * b.build.hips.max(b.build.bulk * 0.92) + 0.018, 0.104 * b.build.bulk + 0.026 + 0.026 * k.belly) + t.over,
-        r1: Vec2::new(0.178 + t.flare, 0.160 + t.flare + 0.016 * k.belly) * q.sqrt() + t.over * 1.6,
-        folds: 1.2,
-        cols: (30.0 * span) as usize + 4,
-        strings: (11.0 * span).ceil() as usize + if wrap { 0 } else { 1 },
-        links: if t.hem < 0.45 { 4 } else { 3 },
-        wrap,
-        clear: t.over * 2.6,
-        stiff: t.stiff,
-        wind: 0.40,
-        outside: t.m,
-        inside: t.inside,
-        trim: t.trim,
-        rag: t.rag,
-        cords: t.cords,
-    });
+    let strings = (11.0 * span).ceil() as usize + if wrap { 0 } else { 1 };
+    let strings: Vec<f32> = (0..strings).map(|i| if wrap { i as f32 / strings as f32 } else { (i as f32 + 0.35) / (strings as f32 - 0.3) }).collect();
+    let cols = ((30.0 * span) as usize + 4) * 2;
+    let full = (long / knee).min(1.0);
+    b.sheet(
+        &Sheet {
+            parent: HIPS,
+            cols,
+            rows: 12,
+            strings: &strings,
+            links: if long < 0.16 { 2 } else if long < 0.46 { 3 } else { 4 },
+            wrap,
+            hold: 0.06,
+            stiff: t.stiff,
+            drag: 3.0,
+            gravity: 0.8,
+            wind: 0.40,
+            keep: Keep::Legs(t.over * 2.4),
+            outside: t.m,
+            inside: t.inside,
+            trim: t.trim,
+            size: Vec2::new(span * TAU * r1.x, long),
+            flip: true,
+            cords: &t.cords,
+            ..Sheet::default()
+        },
+        &|u, v| {
+            let a = lerp(t.span.0, t.span.1, u) * TAU;
+            let d = v * long * (1.0 - (t.cut)(u));
+            let s = d / knee;
+            // Gathered under the belt, full right below it; and behind there is more under it.
+            let seat = 0.022 * smoothstep(-0.45, 0.40, a.cos()) * smoothstep(-0.01, 0.034, d) * (1.0 - smoothstep(0.14, 0.40, d));
+            let r = r0 + (r1 - r0) * s.min(0.7 + 0.3 * s) + t.flare * s + t.over * (1.0 + 0.6 * s) + seat - 0.013 * (1.0 - smoothstep(0.0, 0.110, d));
+            let r = r * (1.0 + v * full * ((a * 8.0).sin() + 0.35 * (a * 16.0 + 0.8).sin()) * 0.058);
+            v3(c.x + a.sin() * r.x, y0 - d + t.rag * torn(u, cols / 4) * v, c.z + a.cos() * r.y)
+        },
+    );
+}
+
+/// Cloth that hangs from a line between two points: half a cape, the ends of a sash, a flag.
+pub struct Hung<'a> {
+    pub parent: u8,
+    pub from: Vec3,
+    pub to: Vec3,
+    /// Away from the body.
+    pub out: Vec3,
+    pub len: f32,
+    /// How many times as wide it is at its foot, how far it stands off there, how many waves it
+    /// lies in.
+    pub wide: f32,
+    pub off: f32,
+    pub waves: f32,
+    /// How much shorter it is at a place from one edge to the other, as a part of its length.
+    pub cut: &'a dyn Fn(f32) -> f32,
+    pub strings: usize,
+    pub links: usize,
+    pub m: Mat,
+    pub inside: Mat,
+    pub trim: Option<(Mat, f32)>,
+    pub cords: Vec<Cord>,
+    pub wind: f32,
+    pub keep: Keep,
+}
+
+impl Hung<'_> {
+    pub fn new(parent: u8, from: Vec3, to: Vec3, out: Vec3, len: f32, m: Mat) -> Hung<'static> {
+        Hung { parent, from, to, out: out.normalize(), len, wide: 1.2, off: 0.03, waves: 1.6, cut: &|_| 0.0, strings: 2, links: 4, m, inside: m.tint(0.55), trim: Some((m.tint(0.6), 0.0026)), cords: vec![], wind: 0.7, keep: Keep::Legs(0.02) }
+    }
+}
+
+pub fn hung(b: &mut Body, h: Hung) {
+    let strings: Vec<f32> = if h.strings < 2 { vec![0.5] } else { (0..h.strings).map(|i| (i as f32 + 0.3) / (h.strings as f32 - 0.4)).collect() };
+    let (mid, side) = ((h.from + h.to) * 0.5, h.to - h.from);
+    let w = side.length();
+    b.sheet(
+        &Sheet {
+            parent: h.parent,
+            cols: (w * h.wide / 0.016).ceil().clamp(6.0, 40.0) as usize,
+            rows: h.links * 4 + 2,
+            strings: &strings,
+            links: h.links,
+            hold: 0.10,
+            stiff: 1.6,
+            drag: 2.0,
+            gravity: 0.8,
+            wind: h.wind,
+            swing: 1.0,
+            keep: h.keep,
+            outside: h.m,
+            inside: h.inside,
+            trim: h.trim,
+            size: Vec2::new(w * h.wide, h.len),
+            flip: side.cross(Vec3::NEG_Y).dot(h.out) < 0.0,
+            cords: &h.cords,
+            ..Sheet::default()
+        },
+        &|u, v| {
+            let x = u - 0.5;
+            let d = h.len * v * (1.0 - (h.cut)(u));
+            mid + side * x * lerp(1.0, h.wide, v.powf(0.8)) - Vec3::Y * d + h.out * (h.off * smoothstep(0.0, 0.35, v) + 0.13 * w / h.waves.max(1.0) * smoothstep(0.0, 0.5, v) * (x * h.waves * TAU).cos())
+        },
+    );
 }
 
 /// Cloth over the shoulders, from an angle round the neck to another (in turns, 0 behind, a quarter
