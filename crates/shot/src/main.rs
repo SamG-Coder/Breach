@@ -12,6 +12,8 @@ use breach_core::world::{crypt, crypt_env, Clock, LampKind, World};
 use breach_core::{anim, body, cast, gesture, math::*, sets, terrain::*};
 use breach_render::{Gpu, Quality, Renderer};
 
+mod folk;
+
 fn save(path: &str, w: u32, h: u32, rgba: &[u8]) {
     let f = std::io::BufWriter::new(std::fs::File::create(path).expect("create png"));
     let mut e = png::Encoder::new(f, w, h);
@@ -837,6 +839,7 @@ fn main() {
         }
         Some("land") => land(&args),
         Some("who") => who(&args),
+        Some("folk") => folk::folk(&args),
         Some("reel") => reel(&args),
         Some("props") => props(&args),
         Some("place") => set(&args),

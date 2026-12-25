@@ -1,7 +1,8 @@
 //! What hands, shoulders and heads do while people talk: laid over however someone stands.
 
+use crate::cast::Who;
 use crate::math::*;
-use crate::rig::{bone::*, Pose, Rig, SIDE};
+use crate::rig::{bone::*, Pose, Rig, L, R, SIDE};
 use glam::Vec3;
 
 fn v(x: f32, y: f32, z: f32) -> Vec3 {
@@ -40,9 +41,21 @@ pub enum Gesture {
     Tilt,
     /// Up to what one wears on it, and down again without it.
     Crown,
+    /// The right hand goes to the headphones, beside the ear, and the head comes to meet it.
+    Phones,
+    /// The left hand puts the right cuff straight, at the height of the belt.
+    Cuff,
+    /// Both hands on the strap of a bag.
+    Strap,
+    /// Only the head: yes, and all the time in the world. The eyes close with it.
+    Slow,
 }
 
-pub const GESTURES: [(Gesture, &str); 15] = [
+pub const GESTURES: [(Gesture, &str); 19] = [
+    (Gesture::Phones, "phones"),
+    (Gesture::Cuff, "cuff"),
+    (Gesture::Strap, "strap"),
+    (Gesture::Slow, "slow"),
     (Gesture::Crown, "crown"),
     (Gesture::Open, "open"),
     (Gesture::Both, "both"),
@@ -110,6 +123,7 @@ impl Say {
         let least = match what {
             Gesture::Nod | Gesture::Shake => 0.95,
             Gesture::Recoil => 1.2,
+            Gesture::Slow => 2.2,
             _ => 1.35,
         };
         // It starts a breath before the voice does, and it is not held for ever.
@@ -239,8 +253,55 @@ impl Say {
                 p.head += v(0.10, -x * 0.04, x * 0.06) * k;
             }
             Tilt => p.head += v(0.02, -x * 0.06, x * 0.155) * k,
+            Phones => {
+                let hs = rig.head;
+                reach(p, R, v(0.1020 * hs + 0.020, head + 0.093 * hs - 0.070, 0.007 * hs - 0.016), v(0.0, -0.20, 1.0), v(1.0, -0.95, -0.30), k);
+                p.head += v(0.115, -0.345, -0.030) * k;
+            }
+            Cuff => {
+                let y = at(HIPS).y + 0.070;
+                if two {
+                    reach(p, R, v(0.030, y, -front - 0.082), v(-0.10, 0.90, -0.40), v(0.90, -0.10, 0.55), k);
+                }
+                reach(p, L, v(0.050, y + 0.034, -front - 0.112), v(0.0, 0.25, 0.97), v(0.90, -0.10, 0.45), k);
+                p.head += v(0.0, 0.170, 0.0) * k;
+            }
+            Strap => {
+                reach(p, R, v(0.116, chest + 0.044, -front - 0.040), v(0.0, 1.0, -0.20), v(0.85, -0.72, 0.28), k);
+                if two {
+                    reach(p, L, v(0.088, chest - 0.062, -front - 0.044), v(0.0, 1.0, -0.20), v(0.85, -0.70, 0.30), k);
+                }
+                p.head += v(0.0, 0.0, 0.205) * k;
+            }
+            Slow => {
+                let down = smoothstep(0.0, 0.75, t) * smoothstep(2.0, 1.15, t);
+                p.head.x += 0.270 * down;
+                p.torso.x += 0.035 * down;
+                p.lids = p.lids.max(0.95 * smoothstep(0.25, 0.70, t) * smoothstep(1.75, 1.25, t));
+            }
         }
     }
+}
+
+/// The one standing picture of somebody that is on a page by day, and again by night under another
+/// name: the head turned by the same angle, the hands in the same spot (`docs/PICTURE.md`, 6). Three
+/// people have one. For Nell, wear the headphones with it: `Human::worn` 1.
+pub fn pair(rig: &Rig, who: Who) -> Option<Pose> {
+    // Forward, to the left, and over to one shoulder, in degrees; and how far the mouth is open.
+    let (what, turn, mouth) = match who {
+        Who::Nell | Who::Quiet => (Gesture::Phones, v(7.0, -20.0, 0.0), 0.0),
+        Who::Dom | Who::Regards => (Gesture::Cuff, v(0.0, 10.0, 0.0), 0.0),
+        Who::Tam | Who::Wick => (Gesture::Strap, v(0.0, 0.0, 12.0), 0.45),
+        _ => return None,
+    };
+    let mut p = Pose::stand();
+    p.foot = [v(-0.120, 0.105, -0.040), v(0.110, 0.105, 0.020)];
+    p.sole = [v(0.0, 0.30, 0.0), v(0.0, 0.16, 0.0)];
+    Say { what, t: 1.0, len: 2.0 }.over(rig, &mut p, R, true);
+    p.torso = Vec3::ZERO;
+    p.head = turn * (PI / 180.0);
+    p.mouth = mouth;
+    Some(p)
 }
 
 /// Two nods, the second one smaller.
