@@ -1,5 +1,5 @@
-captain  100.502788ms: 49656 triangles
-souta    147.181157ms: 86598 triangles
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/far30.png
-wrote .work/out/far31.png
+error: unexpected argument 'ante::' found
+
+Usage: cargo test [OPTIONS] [TESTNAME] [-- [ARGS]...]
+
+For more information, try '--help'.
