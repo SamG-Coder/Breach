@@ -1,15 +1,16 @@
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 116 filtered out; finished in 0.00s
-
-
-running 1 test
-.
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.07s
-
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
-
+Person(Vantage) 215.742624ms: 132092 triangles, 119 joints
+Gear(Vantage) 2.356779ms: 5886 triangles, 1 joints
+Gear(Stub) 508.934µs: 1166 triangles, 1 joints
+Person(Regards) 235.081063ms: 110402 triangles, 75 joints
+Gear(Pen) 1.007163ms: 2234 triangles, 1 joints
+Person(Passer1) 66.946365ms: 49510 triangles, 145 joints
+Person(Quince) 199.954747ms: 101222 triangles, 108 joints
+gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
+wrote .work/out/v00.png
+wrote .work/out/v01.png
+wrote .work/out/v02.png
+wrote .work/out/v03.png
+wrote .work/out/v04.png
+wrote .work/out/v05.png
+wrote .work/out/v06.png
+wrote .work/out/v07.png
