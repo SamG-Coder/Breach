@@ -105,58 +105,12 @@ pub enum Manner {
     Musing,
     /// Hands behind the back, bending forward a little, head to one side.
     Curious,
-    // ---- By day
-    /// A little stooped, one hand in the pocket. Now and then he forgets himself, and for a few
-    /// seconds stands as straight as somebody else does at night.
-    Weary,
-    /// One arm holds the other, and the head goes in between the shoulders.
-    Closed,
-    /// On the balls of the feet, one hand at the strap of the bag, the other already talking.
-    Bouncy,
-    /// Feet apart, two big hands folded over the buckle, and nothing else at all.
-    Rest,
-    /// A crutch in the left hand, the weight on the right leg.
-    Crutch,
-    /// A hand at the strap of a bag.
-    Strap,
-    /// Something hot, held before the chest.
-    Mug,
-    /// A tray between both hands.
-    Tray,
-    /// A folded ladder upright at one's side.
-    Ladder,
-    /// Both hands on the rails of a ladder somebody else is standing on.
-    Steady,
+    /// Only Hal: the pole upright beside him, and after hours the coat over his arm.
+    Lamplighter,
+    OffDuty,
 }
 
-/// By name, for scripts and tools.
-pub const MANNERS: [(Manner, &str); 20] = [
-    (Manner::Easy, "easy"),
-    (Manner::Folded, "folded"),
-    (Manner::Crossed, "crossed"),
-    (Manner::Akimbo, "akimbo"),
-    (Manner::OneHip, "onehip"),
-    (Manner::Behind, "behind"),
-    (Manner::Shouldered, "shouldered"),
-    (Manner::Post, "post"),
-    (Manner::Musing, "musing"),
-    (Manner::Curious, "curious"),
-    (Manner::Weary, "weary"),
-    (Manner::Closed, "closed"),
-    (Manner::Bouncy, "bouncy"),
-    (Manner::Rest, "rest"),
-    (Manner::Crutch, "crutch"),
-    (Manner::Strap, "strap"),
-    (Manner::Mug, "mug"),
-    (Manner::Tray, "tray"),
-    (Manner::Ladder, "ladder"),
-    (Manner::Steady, "steady"),
-];
-
 impl Manner {
-    pub fn named(name: &str) -> Option<Manner> {
-        MANNERS.iter().find(|m| m.1 == name).map(|m| m.0)
-    }
     pub fn of(who: Who) -> Manner {
         match who {
             Who::Maren => Manner::Musing,
@@ -170,14 +124,8 @@ impl Manner {
             Who::Tobb => Manner::Post,
             Who::Idris => Manner::Folded,
             Who::Collector => Manner::Behind,
-            Who::Nell => Manner::Closed,
-            Who::Dom => Manner::Weary,
-            Who::Tam => Manner::Bouncy,
-            Who::Halvard => Manner::Rest,
-            Who::Gwen => Manner::OneHip,
-            Who::Osman => Manner::Strap,
-            Who::Bea => Manner::Crutch,
-            Who::Sol => Manner::Crossed,
+            Who::Hal => Manner::Lamplighter,
+            Who::HalHome => Manner::OffDuty,
             _ => Manner::Easy,
         }
     }
@@ -199,6 +147,12 @@ pub fn drag(rig: &Rig, p: &mut Pose, len: f32, walk: f32) {
 
 /// Standing about in one's own way.
 pub fn bearing(rig: &Rig, m: Manner, time: f32) -> Pose {
+    use crate::people::hal_moves::{idle as hal, Stance as Of};
+    match m {
+        Manner::Lamplighter => return hal(Of::Stand, time).pose,
+        Manner::OffDuty => return hal(Of::Home, time).pose,
+        _ => {}
+    }
     let mut p = idle(time, 0.0, 0.0);
     let r = &rig.rest;
     let at = |b: u8| r[b as usize];
@@ -216,7 +170,6 @@ pub fn bearing(rig: &Rig, m: Manner, time: f32) -> Pose {
         p.elbow[s] = m(elbow);
     };
     let fist = |p: &mut Pose, s: usize| put(p, s, v(wx + 0.052, hip + 0.075, 0.030), v(-0.1, 0.5, 0.85), v(0.80, 0.0, 1.0));
-    let pocket = |p: &mut Pose, s: usize| put(p, s, v(wx * 0.86, hip + 0.030, -0.050), v(-0.35, -0.50, -0.80), v(0.62, 0.0, 1.0));
     let wide = |p: &mut Pose| {
         p.hips.x *= 0.3;
         p.lean.z *= 0.3;
@@ -279,92 +232,7 @@ pub fn bearing(rig: &Rig, m: Manner, time: f32) -> Pose {
             // As high as it takes for the butt to stand on the ground.
             put(&mut p, R, v(at(bone::ARM[R]).x + 0.115, 0.985, -0.215), v(0.0, 1.0, -0.03), v(0.65, -0.70, 0.45));
         }
-        Manner::Weary => {
-            let x = (time / 27.0).fract();
-            let straight = smoothstep(0.80, 0.86, x) * smoothstep(0.985, 0.93, x);
-            let tired = 1.0 - straight;
-            pocket(&mut p, L);
-            // The back is round, and the head has to look up again to look ahead.
-            p.torso.x += 0.180 * tired - 0.030 * straight;
-            p.head.x += -0.115 * tired - 0.020 * straight;
-            p.hips.z -= 0.014 * tired;
-            p.hips.y -= 0.006 * tired;
-            for q in [&mut p.lean.z, &mut p.torso.z, &mut p.torso.y, &mut p.head.z] {
-                *q *= lerp(1.0, 0.25, straight);
-            }
-            p.hand[R] += v(-0.012, 0.0, -0.075) * tired;
-        }
-        Manner::Closed => {
-            // Two fingers keep the beat of something only she can hear.
-            let beat = (0.5 + 0.5 * (time * 7.5).sin()).powi(6);
-            p.hand[L] = v(-0.050, -0.950, -0.080);
-            p.elbow[L] = v(-0.35, 0.0, 1.0);
-            put(&mut p, R, v(-0.028, chest - 0.070 + 0.003 * beat, -wz - 0.034), v(0.0, 1.0, -0.15), v(0.80, -0.65, -0.05));
-            p.hips.x *= 0.5;
-            p.lean.z *= 0.5;
-            p.torso.x += 0.060;
-            p.head += v(0.085, 0.0, 0.020);
-            p.foot = [v(-0.098, 0.105, -0.030), v(0.098, 0.105, 0.012)];
-            p.sole = [v(0.0, -0.05, 0.0), v(0.0, 0.02, 0.0)];
-        }
-        Manner::Bouncy => {
-            let (hop, sway) = ((time * 5.1).sin().max(0.0), (time * 2.05).sin());
-            put(&mut p, L, v(0.088, chest - 0.062, -wz - 0.030), v(0.0, 1.0, -0.20), v(0.85, -0.70, 0.30));
-            put(&mut p, R, v(at(bone::ARM[R]).x + 0.072 + 0.012 * sway, chest - 0.055 + 0.022 * (time * 3.3).sin(), -0.215), v(0.70, 0.60, -0.25), v(0.62, -0.60, 0.50));
-            p.hips += v(0.014 * sway, 0.012 * hop, 0.0);
-            p.lean.z += 0.030 * sway;
-            p.torso += v(-0.010, 0.10 * (time * 1.27).sin(), -0.035 * sway);
-            p.head += v(-0.030 * hop, 0.10 * (time * 0.83).sin(), 0.060 * (time * 1.61).sin());
-            for s in 0..2 {
-                p.foot[s].y += 0.016 * hop;
-                p.sole[s] += v(0.16, 0.0, 0.13) * hop;
-            }
-        }
-        Manner::Rest => {
-            wide(&mut p);
-            let z = -wz - 0.078;
-            put(&mut p, L, v(0.070, hip + 0.066, z), v(-0.30, 0.75, -0.55), v(0.85, 0.0, 0.70));
-            put(&mut p, R, v(0.062, hip + 0.090, z - 0.028), v(-0.30, 0.75, -0.55), v(0.85, 0.0, 0.70));
-            p.torso.x -= 0.015;
-            p.head += v(0.020, 0.0, 0.030);
-        }
-        Manner::Crutch => {
-            p.lean.z *= 0.45;
-            p.torso.z *= 0.45;
-            p.torso.y *= 0.3;
-            // As high as it takes for its foot to stand on the ground.
-            put(&mut p, L, v(at(bone::ARM[R]).x + 0.074, 0.966 + 0.086, -0.082), v(0.0, 0.0, -1.0), v(0.30, 0.0, 1.0));
-            p.torso.x -= 0.015;
-        }
-        Manner::Strap => {
-            put(&mut p, L, v(0.112, chest + 0.064, -wz - 0.040), v(-0.10, 1.0, -0.25), v(0.80, -0.75, 0.25));
-            p.torso.x -= 0.025;
-        }
-        Manner::Mug => {
-            pocket(&mut p, L);
-            put(&mut p, R, v(0.112, chest - 0.066, -wz - 0.125), v(-0.10, 1.0, -0.08), v(0.75, -0.55, 0.45));
-            p.torso.x += 0.090;
-            p.head.x -= 0.040;
-        }
-        Manner::Tray => {
-            wide(&mut p);
-            for s in 0..2 {
-                put(&mut p, s, v(0.208, hip + 0.170, -0.310), v(0.0, 1.0, 0.0), v(0.55, -0.35, 1.0));
-            }
-        }
-        Manner::Ladder => {
-            wide(&mut p);
-            // As high as its rail is long.
-            put(&mut p, R, v(at(bone::ARM[R]).x + 0.150, 1.300, -0.190), v(0.0, 1.0, 0.0), v(0.65, -0.70, 0.45));
-        }
-        Manner::Steady => {
-            wide(&mut p);
-            for s in 0..2 {
-                put(&mut p, s, v(0.205, at(bone::ARM[s]).y - 0.040, -0.390), v(0.0, 1.0, 0.0), v(0.60, -0.60, 0.40));
-            }
-            p.torso.x -= 0.050;
-            p.head.x -= 0.400;
-        }
+        Manner::Lamplighter | Manner::OffDuty => {}
     }
     p
 }

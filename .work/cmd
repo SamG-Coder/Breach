@@ -1,1 +1,1 @@
-shot folk .work/out/pair3.png pose=pair who=nell,dom,tam see=front,full,whole tile=330,470 fast=1 + .work/out/row3.png row=1 see=full,behind tile=1500,600 fast=1 warm=4
+cg test hal

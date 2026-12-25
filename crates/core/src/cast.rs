@@ -332,19 +332,9 @@ pub enum Gear {
     CraneTail,
     /// Addie unfolded: one page, creased.
     Sheet,
-    /// Nell's headphones. Worn, not held: see `doll::kept`.
-    Headphones,
-    /// Bea's forearm crutch, for the left hand.
-    Crutch,
-    /// The key to number 14, on Nell's desk.
-    Keyring,
-    /// Dom's grey coat on a hook, with one black glove in the pocket.
-    Coat,
-    /// Halvard's stepladder, folded.
-    Ladder,
 }
 
-pub const GEAR: &[Gear] = &[Gear::Rusty, Gear::Guild, Gear::Starfall, Gear::Wooden, Gear::Spear, Gear::Club, Gear::Cleaver, Gear::Knight, Gear::King, Gear::Hammer, Gear::Staff, Gear::Umbrella, Gear::Phone, Gear::Clipboard, Gear::Stamp, Gear::Holy, Gear::Opener, Gear::Mask, Gear::Long0, Gear::Long1, Gear::Long2, Gear::Twin0, Gear::Twin1, Gear::Twin2, Gear::Gavel0, Gear::Gavel1, Gear::Gavel2, Gear::Pike0, Gear::Pike1, Gear::Pike2, Gear::Vantage, Gear::Pen, Gear::Door, Gear::Knocker, Gear::Candlestaff, Gear::Lamppole, Gear::Snuff, Gear::Halberd, Gear::Lantern, Gear::Torch, Gear::Mug, Gear::Tray, Gear::Broom, Gear::OfficeStamp, Gear::Note, Gear::Chopsticks, Gear::Visor, Gear::Card, Gear::CraneBody, Gear::CraneWing, Gear::CraneNeck, Gear::CraneTail, Gear::Sheet, Gear::Headphones, Gear::Crutch, Gear::Keyring, Gear::Coat, Gear::Ladder];
+pub const GEAR: &[Gear] = &[Gear::Rusty, Gear::Guild, Gear::Starfall, Gear::Wooden, Gear::Spear, Gear::Club, Gear::Cleaver, Gear::Knight, Gear::King, Gear::Hammer, Gear::Staff, Gear::Umbrella, Gear::Phone, Gear::Clipboard, Gear::Stamp, Gear::Holy, Gear::Opener, Gear::Mask, Gear::Long0, Gear::Long1, Gear::Long2, Gear::Twin0, Gear::Twin1, Gear::Twin2, Gear::Gavel0, Gear::Gavel1, Gear::Gavel2, Gear::Pike0, Gear::Pike1, Gear::Pike2, Gear::Vantage, Gear::Pen, Gear::Door, Gear::Knocker, Gear::Candlestaff, Gear::Lamppole, Gear::Snuff, Gear::Halberd, Gear::Lantern, Gear::Torch, Gear::Mug, Gear::Tray, Gear::Broom, Gear::OfficeStamp, Gear::Note, Gear::Chopsticks, Gear::Visor, Gear::Card, Gear::CraneBody, Gear::CraneWing, Gear::CraneNeck, Gear::CraneTail, Gear::Sheet];
 
 /// What the villagers have with them.
 pub fn carries(who: Who) -> Option<Gear> {
@@ -354,6 +344,7 @@ pub fn carries(who: Who) -> Option<Gear> {
         Who::Tobb => Gear::Spear,
         Who::Pip => Gear::Wooden,
         Who::Noriko => Gear::Holy,
+        Who::Hal => Gear::Lamppole,
         _ => return None,
     })
 }
@@ -393,7 +384,7 @@ pub fn reach(g: Gear) -> f32 {
         Gear::Door => 0.60,
         Gear::Knocker => 0.72,
         Gear::Candlestaff => 0.90,
-        Gear::Lamppole => 1.55,
+        Gear::Lamppole => crate::people::hal_things::UP,
         Gear::Snuff => 1.10,
         Gear::Halberd => 1.45,
         Gear::Lantern => 0.30,
@@ -411,7 +402,6 @@ pub fn reach(g: Gear) -> f32 {
         Gear::CraneNeck => 0.30,
         Gear::CraneTail => 0.30,
         Gear::Sheet => 0.30,
-        Gear::Headphones | Gear::Crutch | Gear::Keyring | Gear::Coat | Gear::Ladder => 0.30,
     }
 }
 
@@ -1687,6 +1677,8 @@ pub enum Who {
     Pym,
     /// Five metres of patience: a long dark coat, brass buttons, small lanterns on the brim of his hat, and the face of somebody one knows.
     Hal,
+    /// The same when his shift is over: shirtsleeves, and the coat over his arm.
+    HalHome,
     /// An imp with a candle for a head, which steals light.
     Wickling,
     /// The one that shouts at the others and carries the snuffer.
@@ -1758,6 +1750,7 @@ pub const ALL: &[(Who, &str)] = &[
     (Who::Quince, "quince"),
     (Who::Pym, "pym"),
     (Who::Hal, "hal"),
+    (Who::HalHome, "halhome"),
     (Who::Wickling, "wickling"),
     (Who::Snuffer, "snuffer"),
     (Who::Usher, "usher"),
@@ -1823,6 +1816,7 @@ fn dress(who: Who) -> Body {
         Who::Quince => crate::people::town::quince(),
         Who::Pym => crate::people::town::pym(),
         Who::Hal => crate::people::hal::hal(),
+        Who::HalHome => crate::people::hal::hal_home(),
         Who::Wickling => crate::monsters::folk::wickling(),
         Who::Snuffer => crate::monsters::folk::snuffer(),
         Who::Usher => crate::monsters::folk::usher(),
