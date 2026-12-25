@@ -1,72 +1,62 @@
 //! The game: one struct that owns everything and moves it forward.
-//!
-//! What happens in which order is the business of the stretches (`stretch/`, `flow.rs`), what outlives
-//! them that of the week (`week.rs`). Here is only what is always there: time, light, and the picture.
 
-pub mod addie;
-pub mod book;
+#[cfg(test)]
+mod bout;
+#[cfg(test)]
+mod quest;
+pub mod assay;
 pub mod cam;
 pub mod chart;
-pub mod cine;
+pub mod aldovic;
 pub mod command;
 pub mod data;
+pub mod diary;
+pub mod fate;
 pub mod film;
-pub mod flow;
 pub mod foe;
 pub mod folk;
+pub mod guests;
 pub mod hero;
 pub mod hud;
 pub mod input;
 pub mod json;
 pub mod nav;
-pub mod overtime;
-#[cfg(test)]
-mod pace;
-pub mod party;
+pub mod others;
+pub mod past;
+pub mod places;
+pub mod resonance;
 pub mod save;
+pub mod shop;
 pub mod shots;
-pub mod skills;
 pub mod spell;
-pub mod staging;
-pub mod stretch;
+pub mod story;
 pub mod talk;
-pub mod voice;
-pub mod week;
-pub mod windows;
 
-use crate::cast::Who;
 use crate::doll::Stage;
-use crate::fx::{Elem, Fx, EMBER, STAMP};
+use crate::fx::{Elem, Fx, SYSTEM};
 use crate::math::*;
 use crate::scene::{DrawList, Env, Inst, View};
-use crate::sets::{self, Air, Zone};
+use crate::city;
+use crate::world::{crypt_env, in_crypt, LampKind, World};
 pub use crate::world::Spot;
-use crate::world::{LampKind, World};
-use addie::Addie;
-use cam::{Cam, Stand};
-use cine::{Cine, Fade};
+use cam::Cam;
+use aldovic::Aldovic;
 use data::*;
-use flow::{Goal, Offer, Stretch, Turn};
 use foe::{Foe, Nest};
 use folk::Folk;
 use glam::{Vec2, Vec3, Vec4};
 use hero::{Act, Hero, Sheet};
-pub use flow::Day;
-pub use input::{Btn, Input, ARTS, BTNS};
-use overtime::Overtime;
-use party::Party;
+pub use input::{Btn, Input, BTNS};
 use shots::{Fall, Shot, Wave};
 use std::collections::HashMap;
+use story::Story;
 use talk::Talk;
-use voice::Voice;
-use week::Week;
-use windows::Windows;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum By {
     Hero,
-    Addie,
-    Friend,
+    Echo,
+    Aldovic,
     Foe,
 }
 
@@ -74,7 +64,6 @@ pub enum By {
 #[derive(Clone, Copy, Debug)]
 pub struct Hit {
     pub dmg: f32,
-    /// What it does to composure.
     pub poise: f32,
     pub from: Vec3,
     pub at: Vec3,
@@ -83,27 +72,27 @@ pub struct Hit {
     /// How hard it feels; 0 for damage over time.
     pub weight: f32,
     pub by: By,
-    /// An art, not the blade itself.
     pub magic: bool,
 }
 
-/// Things a stretch may be waiting for.
+/// Things worth a remark, or that a quest may be waiting for.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Note {
-    /// Feet at the edge of deep water, or of the map.
     Water,
     Edge,
-    /// A blow has been answered: by stepping aside late, or with the blade.
     Dodge,
     Parry,
     Hurt,
+    Caught,
+    Died,
+    Weak,
+    Warded,
     Seen(Breed),
-    /// We have hit it, and this is what is left of its health, 0 to 1.
-    Struck(Breed, f32),
     Kill(Breed),
-    /// A friend is down.
-    Down(Breed),
     WindUp { id: u32, breed: Breed, call: &'static str, parry: bool, mark: bool, eta: f32 },
+    Remnant(Breed),
+    EchoLost(Breed),
+    Bound(Breed, bool),
     Cast(usize),
     Level(u32),
 }
@@ -113,75 +102,57 @@ pub struct Game {
     pub stage: Stage,
     pub hero: Hero,
     pub sheet: Sheet,
-    pub week: Week,
-    /// The present stretch of the week. Not here while it is being called.
-    pub stretch: Option<Box<dyn Stretch>>,
-    /// What it wants now, and what there is to press E for.
-    pub goal: Goal,
-    pub offers: Vec<Offer>,
-    turn: Option<Turn>,
-    /// Where it was when it was last written down.
-    kept: String,
-    notes: Vec<Note>,
-    cues: Vec<String>,
     pub foes: Vec<Foe>,
     pub nests: Vec<Nest>,
     pub folk: Vec<Folk>,
-    pub party: Party,
     pub shots: Vec<Shot>,
     pub falls: Vec<Fall>,
     pub waves: Vec<Wave>,
+    pub echoes: Vec<u32>,
+    /// What is left of someone strong: where, who, level, seconds left.
+    pub remnant: Option<(Vec3, Breed, u32, f32)>,
     pub fx: Fx,
     pub cam: Cam,
-    pub addie: Addie,
-    /// What is said in passing.
-    pub voice: Voice,
+    pub aldovic: Aldovic,
+    pub story: Story,
     /// The conversation going on.
     pub talk: Option<Talk>,
-    pub cine: Option<Cine>,
-    pub fade: Option<Fade>,
-    /// The window the game wants open, how many there have been, and what is in them.
-    pub up: Option<windows::Up>,
-    pub upn: u32,
-    pub win: Windows,
-    /// A camera that a stretch has set up, for as long as it wants.
-    pub view: Option<Stand>,
-    pub over: Overtime,
+    /// Somebody's counter, and what goes over it.
+    pub stall: Option<shop::Stall>,
     pub nav: nav::Nav,
+    /// Where glowcaps grow.
+    pub herbs: Vec<Vec3>,
+    /// Parcels, and what came out of them.
+    pub fate: fate::Fate,
+    /// Those who came here before him, and the one behind him.
+    pub others: others::Others,
+    /// Other players, as far as somebody tells of them.
+    pub guests: Vec<guests::Guest>,
     pub input: Input,
     pub rng: Rng,
     /// Time in the world, which can run slow, and outside of it.
     pub time: f32,
     pub real: f32,
     pub hour: f32,
-    /// Whether the hours go by of themselves.
-    pub clock: bool,
-    /// Where the hour is being moved to, and how long that still takes.
-    drift: Option<(f32, f32)>,
-    /// Storm and power, for the places by day.
-    pub air: Air,
-    /// How brightly each lamp of the Avenue burns, 0 to 1.
-    pub wicks: Vec<f32>,
-    /// Somebody else is being played: the clip on a phone.
-    pub role: Option<Who>,
     pub aspect: f32,
     /// Menus stop the world.
     pub paused: bool,
+    /// The player is typing to Aldovic.
+    pub chat: bool,
     /// Fights stay inside this circle.
     pub arena: Option<(Vec3, f32)>,
-    /// The great ones are locked on to without being asked.
+    /// He keeps his eyes on the great ones without being told to.
     pub keep_eyes: bool,
-    /// What one looks at when idle.
+    /// What the hero looks at when idle.
     pub gaze: Option<Vec3>,
-    /// Pause between attacks, and damage taken: how hard it is.
+    /// Pause between attacks, stretched on easier settings.
     pub mercy: f32,
+    /// Damage taken, for the difficulty setting.
     pub harm: f32,
-    /// How wide the windows of parries and nods are; 1 as they are meant.
-    pub generous: f32,
     charge: f32,
     dodged: bool,
-    /// Lying there, for so many seconds, and what of.
-    pub dead: Option<Dead>,
+    thought: f32,
+    dead_t: f32,
     next_id: u32,
     slow: (f32, f32),
     stop: f32,
@@ -189,32 +160,36 @@ pub struct Game {
     burst: (Vec3, Vec3, f32),
     /// How long its first and its second drawing stay.
     stills: (f32, f32),
-    /// The same for the one cut that turns the whole picture black: where, and when.
-    black: (Vec3, f32),
-    /// Whether whoever plays wants to see those.
+    /// Whether the player wants to see those.
     pub flashes: bool,
-    /// Whether numbers jump out of hits.
-    pub numbers: bool,
     /// The colour of danger: red, blue or yellow.
     pub peril: usize,
-    /// How long lines stay, and how bright the picture is, both 1 as they are meant.
+    /// How long Aldovic's lines stay, and how bright the picture is, both 1 as they are meant.
     pub patience: f32,
     pub light: f32,
     /// Seconds for which the world holds back, so that somebody can find the right key.
     pub lull: f32,
-    /// Seconds without any interface.
-    pub hush: f32,
+    /// Points spent since the System was opened. They can be taken back.
+    pub fresh: [u32; 5],
+    /// The same for the one cut that turns the whole picture black: where, and when.
+    black: (Vec3, f32),
+    /// The hero and Aldovic in step.
+    pub reso: resonance::Resonance,
     said: HashMap<String, f32>,
     events: Vec<String>,
     /// A ring of light running over the ground: from where, how old, colour.
     pub scan: Option<(Vec3, f32, Vec3)>,
+    focus: f32,
     clouds: f32,
-    /// How much of the picture is drawn in ink, for stills.
-    pub ink: f32,
+    /// How many of the hall's fires burn, and how bright the rest of it is.
+    pub fires: f32,
+    pub gloom: f32,
+    /// How far the Echoes have withdrawn, because a scene is on.
+    pub aside: f32,
     /// Nobody is playing yet; the camera flies about by itself.
     pub title_on: bool,
     title_t: f32,
-    /// Part of the world we are in, and the one that may be next.
+    /// Part of the world the hero is in, and the one that may be next.
     pub region: &'static str,
     region_next: &'static str,
     region_t: f32,
@@ -223,43 +198,22 @@ pub struct Game {
     meter: f32,
 }
 
-/// Ten seconds on the ground.
-pub struct Dead {
-    /// "Sat on by a Blot".
-    pub why: String,
-    pub t: f32,
-}
-/// How long one lies there if nobody presses anything.
-pub const DEAD: f32 = 10.0;
-
 impl Game {
     pub fn new(world: World, stage: Stage) -> Game {
         let sheet = Sheet::default();
-        let start = world.spot("landfall");
+        let start = world.spot("start");
         let hero = Hero::new(&stage, &sheet, start.pos, start.yaw);
-        let wicks = vec![1.0; world.avenue.len()];
-        Game {
+        let mut g = Game {
             cam: Cam::new(start.pos + Vec3::Y * 1.5, start.yaw),
-            addie: Addie::new(start.pos + Vec3::Y * 1.8),
-            voice: Voice::default(),
-            nav: nav::Nav::new(&world),
-            week: Week::default(),
-            stretch: None,
-            goal: Goal::default(),
-            offers: vec![],
-            turn: None,
-            kept: String::new(),
-            notes: vec![],
-            cues: vec![],
+            aldovic: Aldovic::new(start.pos + Vec3::Y * 1.8),
+            story: Story::default(),
             talk: None,
-            cine: None,
-            fade: None,
-            up: None,
-            upn: 0,
-            win: Windows::default(),
-            view: None,
-            over: Overtime::default(),
-            party: Party::default(),
+            stall: None,
+            nav: nav::Nav::new(&world),
+            herbs: places::herb_spots(&world),
+            fate: fate::Fate::new(&world),
+            others: others::Others::new(&world),
+            guests: vec![],
             folk: vec![],
             nests: vec![],
             hero,
@@ -270,130 +224,57 @@ impl Game {
             shots: vec![],
             falls: vec![],
             waves: vec![],
+            echoes: vec![],
+            remnant: None,
             fx: Fx::default(),
             input: Input::default(),
-            rng: Rng::new(4113),
+            rng: Rng::new(4242),
             time: 0.0,
             real: 0.0,
-            hour: 9.0,
-            clock: false,
-            drift: None,
-            air: Air::default(),
-            wicks,
-            role: None,
+            hour: 8.5,
             aspect: 16.0 / 9.0,
             paused: false,
+            chat: false,
             arena: None,
             keep_eyes: true,
             gaze: None,
             mercy: 1.0,
             harm: 1.0,
-            generous: 1.0,
             charge: 0.0,
             dodged: false,
-            dead: None,
+            thought: 0.0,
+            dead_t: 0.0,
             next_id: 0,
             slow: (1.0, 0.0),
             stop: 0.0,
             burst: (Vec3::ZERO, Vec3::ONE, -9.0),
             stills: (0.042, 0.042),
-            black: (Vec3::ZERO, -9.0),
             flashes: true,
-            numbers: false,
             peril: 0,
             patience: 1.0,
             light: 1.0,
             lull: 0.0,
-            hush: 0.0,
+            fresh: [0; 5],
+            black: (Vec3::ZERO, -9.0),
+            reso: resonance::Resonance::default(),
             said: HashMap::new(),
             events: vec![],
             scan: None,
+            focus: 0.0,
             clouds: 0.45,
-            ink: 0.0,
+            fires: 0.0,
+            gloom: 0.0,
+            aside: 0.0,
             title_on: false,
             title_t: 0.0,
             region: "",
             region_next: "",
             region_t: 0.0,
-            hum: hud::Hum::default(),
+            hum: [0.0; 8],
             meter: 1.0,
-        }
-    }
-
-    /// Nobody about, nothing going on: before a stretch puts everybody in their places.
-    pub fn clear_stage(&mut self) {
-        self.foes.clear();
-        self.nests.clear();
-        self.folk.clear();
-        self.party.clear();
-        self.shots.clear();
-        self.falls.clear();
-        self.waves.clear();
-        self.arena = None;
-        self.talk = None;
-        self.cine = None;
-        self.fade = None;
-        self.up = None;
-        self.win = Windows::default();
-        self.view = None;
-        self.gaze = None;
-        self.dead = None;
-        self.lull = 0.0;
-        self.slow = (1.0, 0.0);
-        self.notes.clear();
-        self.cues.clear();
-        self.voice.hush();
-        let full = self.over.full;
-        self.over = Overtime::default();
-        self.over.full = full;
-        self.clock = false;
-        self.drift = None;
-        self.air = Air::default();
-        self.role = None;
-        self.ink = 0.0;
-        self.wicks.fill(1.0);
-        self.addie.gone = true;
-        self.fx.clear();
-        let h = &mut self.hero;
-        h.go(Act::Free, 0.0);
-        (h.holds, h.off, h.face, h.say, h.hang, h.armed, h.buffer) = (None, None, None, None, false, 0.0, None);
-        self.rest();
-    }
-    /// Everything is well again.
-    pub fn rest(&mut self) {
-        let h = &mut self.hero;
-        (h.hp, h.sp, h.assist, h.cools) = (self.sheet.max_hp(), self.sheet.max_sp(), 0.0, [0.0; 4]);
-    }
-
-    // ------------------------------------------------------------ Who one is
-
-    /// A place where nobody fights: everything by day, and the antechamber.
-    pub fn calm(&self) -> bool {
-        let z = sets::zone(self.hero.pos);
-        z.real() || z == Zone::Ante
-    }
-    /// The body that belongs to the place: the real one by day, the other one at night.
-    pub fn dress(&mut self) {
-        let who = self.role.unwrap_or(if sets::zone(self.hero.pos).real() { Who::You } else { Who::Avatar });
-        if self.hero.who != who {
-            self.hero.who = who;
-            self.hero.body.kind = crate::beast::Kind::Person(who);
-            self.hero.body.settle(&self.stage);
-        }
-    }
-    /// One of the two bodies that may change has got another skeleton.
-    pub fn refit(&mut self, who: Who, r: crate::rig::Rig) {
-        self.stage.refit(crate::beast::Kind::Person(who), r);
-        if self.hero.who == who {
-            self.hero.body.settle(&self.stage);
-        }
-    }
-    pub fn weapon(&self) -> &'static Weapon {
-        weapon_of(self.week.disc, self.sheet.tier)
-    }
-    pub fn atk(&self) -> f32 {
-        let s = &self.sheet;
-        self.weapon().atk + 2.5 * s.plus as f32 + 1.5 * s.strength() + s.lvl as f32
+        };
+        g.settle_world();
+        g
     }
 
     // ------------------------------------------------------------ Talking to the page
@@ -429,22 +310,27 @@ impl Game {
             j.str("e", "toast").str("k", kind).str("t", title).str("x", text);
         });
     }
-    /// Now is the moment to teach this.
-    pub fn learn(&mut self, what: &str) {
+    /// One of the System's blue windows.
+    pub fn window(&mut self, title: &str, lines: &[String]) {
         self.emit(|j| {
-            j.str("e", "learn").str("k", what);
+            j.str("e", "window").str("t", title).strs("l", lines);
         });
+        self.fx.ui("system");
     }
-    /// A number that jumps out of a hit, for those who want that.
-    fn number(&mut self, at: Vec3, text: String, kind: &'static str) {
-        if self.numbers {
-            self.fx.pop(at, text, kind);
+
+    /// Aldovic says this, but not again before `every` seconds have passed.
+    pub fn say_once(&mut self, key: &str, every: f32, text: &str) {
+        let now = self.real;
+        if self.said.get(key).is_some_and(|t| now - t < every) {
+            return;
         }
+        self.said.insert(key.to_string(), now);
+        self.say(text);
     }
 
     // ------------------------------------------------------------ Time
 
-    /// The world slows down for a while; whoever plays less so.
+    /// The world slows down for a while; the hero less so.
     pub fn slow(&mut self, scale: f32, secs: f32) {
         self.slow = (scale, secs);
     }
@@ -469,24 +355,16 @@ impl Game {
         }
         self.stop(secs + 0.10);
     }
-    /// The hour on the clock, now or in so many seconds.
-    pub fn set_hour(&mut self, h: f32) {
-        (self.hour, self.drift) = (h.rem_euclid(24.0), None);
-    }
-    pub fn drift_to(&mut self, h: f32, secs: f32) {
-        self.drift = Some((h, secs.max(0.01)));
-    }
-    /// How fast the world goes, and how fast whoever plays.
     fn rates(&self) -> (f32, f32) {
         if let Some(r) = self.held() {
             return r;
         }
+        // A drawing keeps still.
+        if self.story.past.as_ref().is_some_and(|p| p.still.is_some()) {
+            return (0.0, 0.0);
+        }
         if self.stop > 0.0 {
             return (0.03, 0.03);
-        }
-        // While somebody reads an oath in the air, everything else has to wait.
-        if self.is_up("oath") {
-            return (0.10, 0.10);
         }
         let (mut w, mut h) = (1.0, 1.0);
         if self.lull > 0.0 {
@@ -499,15 +377,19 @@ impl Game {
             w *= k;
             h *= k.sqrt();
         }
+        if self.hero.thinking {
+            w *= 0.10;
+            h *= 0.45;
+        }
+        if self.chat && self.danger() {
+            w *= 0.06;
+            h *= 0.06;
+        }
         (w, h)
     }
     /// Someone nearby means harm.
     pub fn danger(&self) -> bool {
         self.foes.iter().any(|f| f.hostile() && f.aware && f.pos.distance(self.hero.pos) < 30.0)
-    }
-    /// Nobody is in charge of the hero right now.
-    pub fn quiet(&self) -> bool {
-        self.title_on || self.talk.is_some() || self.cine.is_some() || self.up.is_some() || self.turn.is_some() || self.fade.as_ref().is_some_and(|f| f.then.is_some())
     }
 
     pub fn update(&mut self, real: f32, input: Input) {
@@ -535,50 +417,53 @@ impl Game {
         self.stop = (self.stop - real).max(0.0);
         self.slow.1 = (self.slow.1 - real).max(0.0);
         self.lull = (self.lull - real).max(0.0);
-        self.hush = (self.hush - real).max(0.0);
         let (dw, dh) = (real * w, real * h);
         self.time += dw;
-        self.week.secs += if self.title_on { 0.0 } else { real };
-        if self.clock {
+        if !self.story.hold_clock {
             self.hour = (self.hour + dw / 60.0) % 24.0;
         }
-        if let Some((to, left)) = &mut self.drift {
-            self.hour += (*to - self.hour) * (real / *left).min(1.0);
-            *left -= real;
-            if *left <= 0.0 {
-                self.set_hour(self.hour);
-            }
+        if self.hero.thinking {
+            self.thought += dw * 10.0;
         }
+        self.focus = damp(self.focus, self.hero.thinking as u8 as f32, 9.0, real);
         if let Some(s) = &mut self.scan {
             s.1 += real;
             if s.1 > 3.0 {
                 self.scan = None;
             }
         }
-        self.dress();
-        self.step_windows(real);
+        if let Some(r) = &mut self.remnant {
+            r.3 -= dw;
+            if r.3 <= 0.0 {
+                self.remnant = None;
+            }
+        }
+        if self.chat {
+            self.input.clear();
+        }
+        if self.story.past.is_some() && self.talk.is_none() {
+            // Nobody carries a sword home from the shop.
+            self.input.only(&[Btn::Use, Btn::Jump], &[Btn::Dodge, Btn::Run]);
+        }
         if self.quiet() {
             self.step_talk(real);
-            if self.cine.is_some() && (self.input.take(Btn::Jump) || self.input.take(Btn::Use)) {
+            self.step_stall(real);
+            if self.story.cine.is_some() && (self.input.take(Btn::Jump) || self.input.take(Btn::Use)) {
                 self.skip();
             }
             self.input.clear();
         }
         self.keys();
         self.step_hero(dh, real);
-        self.step_overtime(dh, real);
+        self.step_resonance(dh, real);
         self.step_foes(dw);
         self.step_shots(dw);
         self.step_folk(dw);
-        self.step_party(dw);
-        self.step_addie(real);
-        self.step_voice(real);
-        self.step_cine(real);
-        self.step_dead(real);
-        self.step_turn(real);
-        if !self.title_on {
-            self.step_stretch(dw, real);
-        }
+        self.step_story(dw, real);
+        self.step_fate(dw);
+        self.step_others(dw);
+        self.step_guests(real);
+        self.step_aldovic(real);
         self.step_region(real);
         if self.title_on {
             let before = self.title_shot().0;
@@ -587,63 +472,43 @@ impl Game {
             self.hour = hour;
             self.cam.cut |= shot != before;
         }
-        self.meter = damp(self.meter, if self.hero.act == Act::Lie { 0.55 } else { 1.0 }, 1.4, real);
+        self.aside = if self.story.cine.is_some() { 1.0 } else { damp(self.aside, if self.quiet() { 1.0 } else { 0.0 }, 4.0, real) };
+        self.meter = damp(self.meter, if self.hero.act == Act::Lie { 0.42 } else { 1.0 }, 1.4, real);
         let wind = self.wind();
         self.fx.step(lerp(dw, dh, 0.5), wind);
     }
 
-    /// Keys that do not depend on what the hero is doing.
+    /// Keys that work at any time.
     fn keys(&mut self) {
-        if self.quiet() || self.over.looking().is_some() || self.dead.is_some() || matches!(self.hero.act, Act::Led | Act::Lie) {
+        if self.quiet() || self.story.past.is_some() || self.reso.looking().is_some() || matches!(self.hero.act, Act::Dead | Act::Lie | Act::Led) {
             return;
         }
-        if self.input.take(Btn::Overtime) {
-            self.go_overtime();
+        self.resonance_key();
+        if self.input.take(Btn::Assist) {
+            self.assist();
         }
-        if self.input.take(Btn::Addie) {
-            self.ask_addie();
+        if self.input.take(Btn::Echo) {
+            self.echo_key();
         }
-        if self.input.take(Btn::Use) {
-            self.use_it();
+        if self.input.take(Btn::Focus) && self.story.thinking {
+            if self.others.taken {
+                self.fx.ui("deny");
+            } else if self.hero.thinking {
+                self.stop_thinking();
+            } else if self.hero.focus > 0.12 {
+                self.hero.thinking = true;
+                self.thought = 0.0;
+                self.fx.ui("focus_on");
+                for f in &mut self.foes {
+                    // Never where the hero already stands.
+                    let to = wrap_angle(dir_yaw(flat(self.hero.pos - f.pos)) - f.yaw);
+                    f.weak = wrap_angle(to + self.rng.range(0.9, 2.2) * if self.rng.chance(0.5) { 1.0 } else { -1.0 });
+                }
+            } else {
+                self.fx.ui("deny");
+                self.say_once("no budget", 15.0, "I'm out of thinking budget. Give me a moment, or land a few hits, that helps.");
+            }
         }
-    }
-
-    // ------------------------------------------------------------ Falling, and getting up again
-
-    /// Health is at nothing.
-    fn goes_down(&mut self) {
-        if self.with_stretch(|s, g| s.beaten(g)).unwrap_or(false) {
-            return;
-        }
-        self.hero.go(Act::Dead, 0.10);
-        self.hero.lock = None;
-        self.slow(0.25, 1.6);
-        self.fx.ui("death");
-        let by = self.hero.by.map_or("", |b| b.info().name);
-        let why = match self.hero.by {
-            Some(Breed::Blot | Breed::RedBlot | Breed::GoldBlot) => format!("Sat on by a {by}"),
-            Some(Breed::Usher | Breed::HeadUsher) => "Shown out".into(),
-            Some(_) => format!("Beaten by {by}"),
-            None => "Gravity, mostly".into(),
-        };
-        self.dead = Some(Dead { why, t: 0.0 });
-    }
-    fn step_dead(&mut self, real: f32) {
-        let Some(d) = &mut self.dead else { return };
-        d.t += real;
-        if d.t >= DEAD {
-            self.up_again();
-        }
-    }
-    /// From the beginning of the present step, with everything whole.
-    pub fn up_again(&mut self) {
-        if self.dead.take().is_none() {
-            return;
-        }
-        let i = self.week.part;
-        let at = self.stretch.as_ref().map_or(String::new(), |s| s.keep());
-        self.begin_part(i, &at);
-        self.hero.safe = 2.0;
     }
 
     // ------------------------------------------------------------ Rewards
@@ -652,105 +517,103 @@ impl Game {
         if n == 0 {
             return;
         }
+        let n = (n as f32 * self.insight()).round() as u32;
+        self.count(fate::Lot::Head, n as f32);
         self.sheet.xp += n;
         self.emit(|j| {
             j.str("e", "xp").int("n", n);
         });
-        while self.sheet.lvl < TOP && self.sheet.xp >= xp_for(self.sheet.lvl) {
+        while self.sheet.xp >= xp_for(self.sheet.lvl) {
             self.sheet.xp -= xp_for(self.sheet.lvl);
-            self.level_up();
+            let before = rank(self.sheet.lvl);
+            self.sheet.lvl += 1;
+            self.sheet.points += 3;
+            self.hero.hp = self.sheet.max_hp();
+            self.hero.mp = self.sheet.max_mp();
+            self.hero.focus = 1.0;
+            self.hero.glee = 3.0;
+            let p = self.hero.pos;
+            self.fx.pillar(p, SYSTEM * 0.8, 0.9, 7.0, 1.6);
+            self.fx.ring(p + Vec3::Y * 0.3, SYSTEM * 0.5, 0.5, 3.0, 0.6);
+            self.push_back(p, 3.5, 6.0);
+            let (lvl, now) = (self.sheet.lvl, rank(self.sheet.lvl));
+            self.emit(|j| {
+                j.str("e", "level").int("n", lvl).str("rank", now).yes("up", now != before);
+            });
+            self.fx.ui("level");
+            self.note(Note::Level(lvl));
         }
     }
-    fn level_up(&mut self) {
-        self.sheet.lvl += 1;
-        self.sheet.points += POINTS;
-        self.hero.hp = self.sheet.max_hp();
-        self.hero.glee = 3.0;
-        let p = self.hero.pos;
-        self.fx.ring(p + Vec3::Y * 0.3, STAMP * 0.5, 0.5, 3.0, 0.6);
-        self.fx.flakes(p + Vec3::Y, Vec3::Y, EMBER * 0.5, 22, 3.0, 0.06);
-        let lvl = self.sheet.lvl;
-        self.emit(|j| {
-            j.str("e", "level").int("n", lvl);
-        });
-        self.fx.ui("level");
-        self.note(Note::Level(lvl));
-    }
-    pub fn gain_coin(&mut self, n: u32) {
+    pub fn gain_gold(&mut self, n: u32) {
         if n > 0 {
-            self.sheet.coin += n;
+            let n = (n as f32 * self.payout()).round() as u32;
+            self.sheet.gold += n;
             self.emit(|j| {
-                j.str("e", "coin").int("n", n);
+                j.str("e", "gold").int("n", n);
             });
         }
     }
-    /// Money of the day.
-    pub fn gain_pay(&mut self, n: u32) {
-        if n > 0 {
-            self.week.pay += n;
-            self.emit(|j| {
-                j.str("e", "pay").int("n", n);
-            });
-        }
-    }
-    pub fn gain(&mut self, t: Thing, n: u32) {
-        self.sheet.things[t as usize] += n;
+    pub fn gain(&mut self, i: Item, n: u32) {
+        self.sheet.items[i as usize] += n;
+        let count = if n > 1 { format!("{} x{n}", i.name()) } else { i.name().to_string() };
         self.emit(|j| {
-            j.str("e", "thing").str("k", t.key()).str("t", t.name()).int("n", n);
+            j.str("e", "item").str("k", i.key()).str("t", &count);
         });
-    }
-    /// Something under one's name.
-    pub fn title(&mut self, t: &str) {
-        if !self.sheet.titles.iter().any(|x| x == t) {
-            self.sheet.titles.push(t.to_string());
-            self.toast("title", "Title", t);
-        }
-    }
-    /// Tells the stretch.
-    pub fn note(&mut self, n: Note) {
-        self.notes.push(n);
-    }
-    /// The living great one that has noticed us.
-    pub fn boss(&self) -> Option<usize> {
-        self.foes.iter().position(|f| f.info().boss && f.alive() && !f.ours && f.aware)
     }
 
     // ------------------------------------------------------------ Light and weather
 
     /// Towards the sun, for the hour of the day.
     pub fn sun(&self) -> Vec3 {
-        sun_at(self.hour)
+        sun_at(self.sky_hour())
     }
     pub fn night(&self) -> f32 {
         smoothstep(0.12, -0.05, self.sun().y)
     }
     pub fn wind(&self) -> Vec3 {
-        match sets::zone(self.hero.pos) {
-            Zone::Marches => {
-                let g = 0.75 + 0.45 * noise2(self.time * 0.23, 0.0, 61) + 0.25 * noise2(self.time * 0.9, 3.0, 62);
-                let a = 0.42 + 0.35 * noise2(self.time * 0.05, 9.0, 63);
-                let k = if self.title_on { 2.4 } else { 1.0 };
-                Vec3::new(a.cos(), 0.0, a.sin()) * (1.35 * g).max(0.1) * k
-            }
-            // Under the open sky of the city it comes in gusts, along the street.
-            Zone::Street | Zone::Roof => Vec3::new(0.35, 0.0, 0.94) * (0.8 + 0.5 * noise2(self.time * 0.4, 1.0, 64)) * (1.0 + self.air.storm),
-            _ => Vec3::new(0.02, 0.0, 0.10),
+        if in_crypt(self.hero.pos) {
+            return Vec3::new(0.0, 0.0, 0.25);
         }
+        if city::away(self.hero.pos) {
+            // Between the houses it comes in gusts, along the street; in the office there is none.
+            let k = if city::at_desk(self.hero.pos) { 0.12 } else { 0.8 + 0.5 * noise2(self.time * 0.4, 1.0, 64) };
+            return Vec3::new(0.35, 0.0, 0.94) * k;
+        }
+        let g = 0.75 + 0.45 * noise2(self.time * 0.23, 0.0, 61) + 0.25 * noise2(self.time * 0.9, 3.0, 62);
+        let a = 0.42 + 0.35 * noise2(self.time * 0.05, 9.0, 63);
+        let k = if self.title_on { 2.4 } else { 1.0 };
+        Vec3::new(a.cos(), 0.0, a.sin()) * (1.35 * g).max(0.1) * k
+    }
+    /// Is the camera in the throne hall?
+    pub fn hall(&self) -> bool {
+        let p = self.cam.view.pos - crate::world::CRYPT;
+        in_crypt(self.cam.view.pos) && p.z < -90.0
     }
     fn env(&self) -> Env {
-        let eye = self.cam.view.pos;
-        let air = Air { hour: self.hour, time: self.time, ..self.air };
-        let mut e = sets::env(eye, &air).unwrap_or_else(|| {
+        let inside = in_crypt(self.cam.view.pos);
+        let mut e = if inside {
+            let mut e = crypt_env(self.cam.view.pos, &self.clock());
+            let dark = 1.0 - self.gloom;
+            e.ambient *= dark;
+            e.fog_color *= dark;
+            e
+        } else if city::away(self.cam.view.pos) {
+            city::env(self.cam.view.pos)
+        } else {
             let sun = self.sun();
             Env { sun, moon: Vec3::new(-sun.x, (-sun.y).max(0.25), 0.55).normalize(), clouds: self.clouds, ..Env::default() }
-        });
+        };
         let w = self.wind();
         e.wind = Vec2::new(w.x, w.z) * 0.8;
         e.exposure *= self.meter;
         e.light = self.light;
+        e.focus = self.focus;
         e.hurt = self.hero.hurt;
         e.lens = self.cam.lens;
-        e.ink = e.ink.max(self.ink);
+        if let Some(p) = &self.story.past {
+            p.light(&mut e);
+        }
+        e.ink = e.ink.max(self.ink());
         e.hero = (self.hero.pos + Vec3::Y * 1.05).extend(self.cam.window());
         let age = self.real - self.burst.2;
         e.impact = self.burst.0.extend(if age < self.stills.0 { 1.0 } else if age < self.stills.0 + self.stills.1 { 2.0 } else { 0.0 });
@@ -758,16 +621,13 @@ impl Game {
         let age = (self.real - self.black.1) / 0.36;
         if (0.0..1.0).contains(&age) {
             e.impact = self.black.0.extend(3.0 + 0.999 * age);
-            e.impact_color = EMBER;
+            e.impact_color = crate::fx::EMBER;
         }
         let hp = self.hero.hp / self.sheet.max_hp();
-        e.low_health = if self.calm() { 0.0 } else { smoothstep(0.34, 0.12, hp) * if self.hero.act == Act::Dead { 1.6 } else { 1.0 } };
+        e.low_health = smoothstep(0.34, 0.12, hp) * if self.hero.act == Act::Dead { 1.6 } else { 1.0 };
         if let Some((p, t, c)) = self.scan {
             e.scan = Vec4::new(p.x, p.y, p.z, t * 34.0);
             e.scan_color = c.extend(smoothstep(0.0, 0.1, t) * smoothstep(3.0, 1.6, t));
-        }
-        if let (Some(s), false) = (&self.stretch, self.title_on) {
-            s.light(self, &mut e);
         }
         e
     }
@@ -782,24 +642,25 @@ impl Game {
         list.time = self.time;
         list.dt = dt;
         list.cut = std::mem::take(&mut self.cam.cut);
-        if self.over.looking().is_some() && !self.quiet() {
+        if self.reso.looking().is_some() && !self.quiet() {
             return self.draw_close(list);
         }
         self.draw_lamps(list);
-        self.draw_avenue(list);
         self.draw_things(list);
-        if !self.hero.hidden && !self.title_on {
+        // Across a counter we look through his eyes.
+        if self.story.show_hero && self.stall.is_none() {
             self.hero.body.draw(&self.stage, 1, &self.hero.look, list);
             list.push.push(self.hero.pos.extend(0.55));
             self.draw_ghosts(list);
         }
         self.draw_foes(list);
         self.draw_folk(list);
+        self.draw_others(list);
+        self.draw_guests(list);
         self.draw_shots(list);
-        self.draw_addie(list);
-        if let (Some(s), false) = (&self.stretch, self.title_on) {
-            s.draw(self, list);
-        }
+        self.draw_aldovic(list);
+        self.draw_past(list);
+        self.draw_fate(list);
         self.fx.draw(list);
         // A bracket under whoever is locked on.
         if let Some(f) = self.hero.lock.and_then(|id| self.foes.iter().find(|f| f.id == id)) {
@@ -813,30 +674,6 @@ impl Game {
                 strength: 0.9,
                 ..Default::default()
             });
-        }
-    }
-
-    /// The lamps of the Avenue, as brightly as somebody lets them burn. None by day.
-    fn draw_avenue(&self, list: &mut DrawList) {
-        let (eye, dark) = (list.view.pos, self.night());
-        let mut lit: Vec<(f32, Vec3, f32)> = self
-            .world
-            .avenue
-            .iter()
-            .zip(&self.wicks)
-            .map(|(p, k)| (p.pos + Vec3::Y * p.height, k * dark))
-            .filter(|l| l.1 > 0.01)
-            .map(|(p, k)| (p.distance(eye), p, k))
-            .filter(|l| l.0 < 520.0)
-            .collect();
-        lit.sort_by(|a, b| a.0.total_cmp(&b.0));
-        for (i, (d, p, k)) in lit.into_iter().enumerate() {
-            let flick = 0.92 + 0.08 * noise2(self.time * 6.0, p.x, 43);
-            // Far away a lamp is a dot of light and lights nothing.
-            if i < 16 && d < 130.0 {
-                list.lights.push(crate::scene::Light::new(p, 13.0, Vec3::new(1.0, 0.56, 0.22) * 7.0 * k * flick * smoothstep(130.0, 80.0, d)));
-            }
-            list.particles.push(crate::scene::Particle { pos: p.into(), size: 0.34 * (1.0 + d * 0.012), color: (EMBER * 0.8 * k * flick).into(), kind: crate::scene::part::GLOW, age: 0.3, seed: p.z.fract(), ..Default::default() });
         }
     }
 
@@ -859,14 +696,15 @@ impl Game {
                 LampKind::Night => night,
                 LampKind::Always => 1.0,
                 LampKind::Fire => flick,
-                LampKind::Ghost => 0.7 + 0.3 * flick,
+                LampKind::Ghost => (0.7 + 0.3 * flick) * (1.0 - self.gloom),
+                LampKind::Hall(n) => saturate(self.fires - n as f32) * flick,
             };
             if k <= 0.01 {
                 continue;
             }
             let fade = smoothstep(150.0, 90.0, *d);
             list.lights.push(l.light(k * fade));
-            list.props.extend(self.world.flame(l, if l.kind == LampKind::Ghost { 1.0 } else { k }, eye, self.time));
+            list.props.extend(self.world.flame(l, if l.kind == LampKind::Ghost { 1.0 - self.gloom } else { k }, eye, self.time));
             // Sparks over open fires.
             let Some((base, high)) = l.flame else { continue };
             let ember = if l.kind == LampKind::Fire { Vec3::new(4.5, 1.5, 0.3) } else { Vec3::new(0.5, 1.6, 4.5) };
@@ -883,7 +721,7 @@ impl Game {
         }
     }
 
-    /// Smoke, sails and whatever else moves without thinking.
+    /// Smoke, windmill, chests and whatever else moves without thinking.
     fn draw_things(&self, list: &mut DrawList) {
         let eye = list.view.pos;
         let s = self.world.sails_at;
@@ -942,6 +780,7 @@ impl Game {
                 });
             }
         }
+        self.draw_places(list);
     }
 
     pub fn view(&self) -> View {

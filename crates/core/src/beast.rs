@@ -1,4 +1,4 @@
-//! Creatures that do not stand like people: what goes on four legs, what hops, and what is made of stone.
+//! Creatures that do not stand like people: wolves, slimes and the stone golem.
 
 use crate::body::*;
 use crate::cast::Gear;
@@ -518,6 +518,78 @@ fn by_height(y: f32) -> ([u8; 4], [u8; 4]) {
     if t < 1.0 { pack_weights(&[(0, 1.0 - t), (1, t)]) } else { pack_weights(&[(1, 2.0 - t), (2, t - 1.0)]) }
 }
 
+/// It looks like a parcel until somebody bends down to it. Hangs on the joints of a slime.
+pub fn mimic() -> SkinMesh {
+    let v = Vec3::new;
+    let (w, h, d) = (0.36f32, 0.265f32, 0.29f32);
+    let card = cloth(0xc79a63);
+    let mut b = Builder::new();
+    b.with(card).cube(v(0.0, h, 0.0), v(w, h, d), 0.012);
+    b.with(cloth(0xe8d7a8)).cube(v(0.0, h, 0.0), v(0.050, h + 0.004, d + 0.004), 0.0);
+    // The lid stands open like a pair of ears, and one corner has been chewed on.
+    for (s, a) in [(1.0f32, 0.62f32), (-1.0, 0.95)] {
+        b.at(v(s * w, h * 2.0, 0.0), Quat::from_rotation_z(-s * a));
+        b.with(card.tint(1.10)).cube(v(-s * 0.0, 0.110, 0.0), v(0.007, 0.110, d - 0.012), 0.003);
+        b.pop();
+    }
+    b.with(cloth(0x3a2030)).cube(v(0.0, h * 2.0 + 0.001, 0.0), v(w - 0.03, 0.003, d - 0.03), 0.0);
+    // Where it says it is from.
+    b.at(v(-0.215, 0.120, -d - 0.003), Quat::from_rotation_y(PI) * Quat::from_rotation_z(-0.22));
+    b.with(cloth(0xf6f2e6)).cube(Vec3::ZERO, v(0.085, 0.052, 0.002), 0.0);
+    b.with(cloth(0xc02a2a));
+    for i in 0..3 {
+        b.cube(v(-0.004 * i as f32, 0.026 - 0.026 * i as f32, 0.003), v(0.060 - 0.012 * i as f32, 0.0050, 0.001), 0.0);
+    }
+    b.pop();
+    let mut m = b.finish().rigid(0);
+    for x in &mut m.verts {
+        (x.joints, x.weights) = by_height(x.v.pos[1]);
+    }
+    let start = m.verts.len();
+    // Seen from the front, which is at -Z.
+    let front = Quat::from_rotation_y(PI);
+    let mut e = Builder::new();
+    e.at(v(0.0, 0.385, -d - 0.002), front);
+    for s in [-1.0f32, 1.0] {
+        let p = |x: f32, y: f32| Vec2::new(s * x, y);
+        let turn = |mut l: Vec<Vec2>| { if s < 0.0 { l.reverse() } l };
+        e.with(cloth(0x2a1420)).prism(&turn(vec![p(0.050, -0.030), p(0.090, -0.062), p(0.150, -0.056), p(0.190, 0.004), p(0.186, 0.052), p(0.036, -0.012)]), 0.0, 0.004);
+        e.with(Mat::glow(0x58c8ff, 2.3)).prism(&turn(vec![p(0.066, -0.026), p(0.096, -0.048), p(0.142, -0.044), p(0.172, 0.004), p(0.170, 0.030)]), 0.004, 0.006);
+        e.with(cloth(0x10131c)).prism(&turn(vec![p(0.106, -0.040), p(0.124, -0.040), p(0.122, 0.010), p(0.110, 0.006)]), 0.006, 0.0075);
+    }
+    e.pop();
+    m.append(e.finish().rigid(3));
+    // The mouth is as wide as the parcel. Paper has sharp edges.
+    let mut e = Builder::new();
+    e.at(v(0.0, 0.235, -d - 0.002), front);
+    e.with(cloth(0x3b0f1c)).prism(&[Vec2::new(-0.300, 0.030), Vec2::new(-0.240, -0.075), Vec2::new(-0.100, -0.108), Vec2::new(0.100, -0.108), Vec2::new(0.240, -0.075), Vec2::new(0.300, 0.030), Vec2::new(0.180, 0.082), Vec2::new(-0.180, 0.082)], 0.0, 0.004);
+    let edge = |x: f32, up: bool| {
+        let k = (x / 0.300).abs().min(1.0);
+        if up { lerp(0.086, 0.030, k.powi(3)) } else { lerp(-0.110, 0.022, k.powi(3)) }
+    };
+    e.with(Mat { emissive: 0.35, ..cloth(0xfdf3da) });
+    for i in 0..9 {
+        let x = -0.248 + 0.062 * i as f32;
+        let long = 0.066 - 0.024 * (x / 0.25).powi(2) + if i % 2 == 0 { 0.012 } else { 0.0 };
+        let (a, c) = (edge(x - 0.029, true), edge(x + 0.029, true));
+        e.prism(&[Vec2::new(x - 0.029, a), Vec2::new(x + 0.004, a.min(c) - long), Vec2::new(x + 0.029, c)], 0.004, 0.0075);
+    }
+    for i in 0..8 {
+        let x = -0.217 + 0.062 * i as f32;
+        let long = 0.058 - 0.024 * (x / 0.25).powi(2) + if i % 2 == 1 { 0.010 } else { 0.0 };
+        let (a, c) = (edge(x - 0.029, false), edge(x + 0.029, false));
+        e.prism(&[Vec2::new(x - 0.029, a), Vec2::new(x + 0.029, c), Vec2::new(x - 0.004, a.max(c) + long)], 0.004, 0.0075);
+    }
+    e.pop();
+    // A tongue of parcel tape, still sticky.
+    let pts: Vec<Vec3> = (0..=8).map(|i| { let t = i as f32 / 8.0; v(0.045 + 0.05 * t * t, 0.175 - 0.150 * t, -d - 0.008 - 0.095 * (t * PI * 0.8).sin()) }).collect();
+    e.with(cloth(0xe0483f)).tube(&pts, &[0.040, 0.042, 0.043, 0.044, 0.045, 0.045, 0.043, 0.036, 0.014], 8, 0.22, Vec3::Z, true);
+    m.append(e.finish().rigid(4));
+    m.ink();
+    m.pen(start, 0.0);
+    m
+}
+
 /// `gel` is the body colour, `core` the nucleus seen through it.
 pub fn slime(gel: u32, core: u32) -> SkinMesh {
     let v = Vec3::new;
@@ -748,11 +820,17 @@ pub fn golem() -> Body {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Kind {
     Person(crate::cast::Who),
-    /// What goes on four legs of paper, see [`crate::monsters::creases`].
-    Crease(u8),
-    /// What hops, see [`crate::monsters::blots`].
-    Blot(u8),
-    /// What is more of a building than a body, see [`crate::monsters::giants`].
+    /// The pack, the Alpha, Nocturne; then the folded ones, see [`crate::doll::CREASE`].
+    Wolf(u8),
+    /// Jellies, and what hops like one; then the blots, see [`crate::doll::BLOT`].
+    Slime(u8),
+    Golem,
+    /// See [`crate::monsters::giants`].
     Giant(u8),
     Gear(Gear),
 }
+
+/// Colours of jelly: common, forest, fire, gold. After those comes something that only hops like one.
+pub const GELS: [(u32, u32); 5] = [(0x3f9fd8, 0x1b4fa8), (0x6fc05a, 0x2f7a3a), (0xe8843a, 0xb0301e), (0xffcf3a, 0xd98a12), (0xc79a63, 0x7a4a2a)];
+/// The number of the thing in the parcel among them.
+pub const BOX: u8 = 4;
