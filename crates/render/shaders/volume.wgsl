@@ -19,7 +19,7 @@ struct Light { pos: vec4f, col: vec4f };
   // Indoors only the piece of the ray inside the beam counts.
   var t0 = 0.0;
   var t1 = dist;
-  if (indoor && lum(frame.light_col.rgb) > 1e-3) {
+  if (indoor && lum(frame.light_col.rgb) > 1e-3 && frame.window.w > 0.0) {
     let q0 = through(frame.cam.xyz);
     let q1 = through(frame.cam.xyz + dir) - q0;
     let a = max(dot(q1.xy, q1.xy), 1e-7);
@@ -74,7 +74,7 @@ struct Light { pos: vec4f, col: vec4f };
   }
 
   // Halo around each lamp: closed-form scattering for a point light in even fog.
-  let count = i32(frame.tiles.z);
+  let count = select(0, i32(frame.tiles.z), frame.room.z > 0.0);
   for (var i = 0; i < count; i++) {
     let li = lights[i];
     let q = li.pos.xyz - frame.cam.xyz;
@@ -86,7 +86,7 @@ struct Light { pos: vec4f, col: vec4f };
     let a0 = atan(-b / h);
     let a1 = atan((dist - b) / h);
     let win = sq(sat(1.0 - h2 / (rad * rad)));
-    col += li.col.rgb * (a1 - a0) / h * win * select(0.0011, 0.0013, indoor);
+    col += li.col.rgb * (a1 - a0) / h * win * select(0.0011, 0.0013, indoor) * frame.room.z;
   }
   return vec4f(col, 1.0);
 }

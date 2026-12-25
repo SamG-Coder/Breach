@@ -1,1 +1,1 @@
-shot beasts .work/out/f.png cols=4 size=480,320 fast=1 'do=cam=0.7,7.5,3.0,1.1 film=dogear:boat:0.3,1.9,4 film=dogear:star:0.4,1.6,4 film=dogear:blade:0.5,2.4,6 clear cam=0.6,6.0,2.6,1.0 film=dogear:greed:0.4,2.4,4 film=dogear:hang:0.2,2.2,4 film=dogear:beaten:0.3,2.4,4' warm=4
+shot views .work/out/mood%.png at=ante fast=1 size=960,540 warm=6 'v=step=3 who=nell:0,0,0,99 under=dom knob=light:0 | knob=light:1 | knob=light:2 | knob=light:3 | time=22.95 | step=1 knob=light:1 time=20 | knob=light:2 | knob=light:3'

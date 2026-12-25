@@ -7,7 +7,7 @@ use crate::body::grip;
 use crate::cast::{self, Gear, GEAR};
 use crate::math::*;
 use crate::mesh::{SkinMesh, SKETCH};
-use crate::monsters::{blots, creases, dogear, folk, giants};
+use crate::monsters::{blots, creases, giants};
 use crate::rig::{bone, Pose, Rig, Solved, Strings, L, R};
 use crate::scene::{joint, part, Actor, DrawList, Expression, Joint, Library, Particle};
 use crate::world::World;
@@ -362,8 +362,6 @@ pub struct Human {
     pub drawn: bool,
     /// Over the face.
     pub mask: Option<Gear>,
-    /// The flames of somebody made of wax.
-    pub fire: folk::Fire,
     /// What the eyes follow.
     pub look: Option<Vec3>,
     gaze: Vec2,
@@ -396,8 +394,6 @@ impl Human {
             off: None,
             drawn: true,
             mask: None,
-            // One of them has none of his own.
-            fire: if kind == Kind::Person(cast::Who::Snuffer) { folk::Fire { own: 0.0, loot: 0.0 } } else { folk::Fire::default() },
             look: None,
             gaze: Vec2::ZERO,
             speak: 0.0,
@@ -580,9 +576,6 @@ impl Human {
             self.strings.joints(rig, &self.solved, &self.world, &mut list.joints);
         }
         self.swell(rig, &mut list.joints[start as usize..]);
-        if let Kind::Person(who) = self.kind {
-            folk::tend(who, rig, &self.fire, list.time + self.seed * 9.0, &mut list.joints[start as usize..]);
-        }
         let flat = self.pressed();
         if let Some(m) = &flat {
             list.joints[start as usize..].iter_mut().for_each(|j| warp(j, m));
@@ -649,8 +642,6 @@ pub struct Beast {
     gait: Gait,
     tail: Solved,
     tilt: f32,
-    /// How far one made of paper is folded.
-    pub fold: creases::Fold,
     pub world: Mat4,
 }
 
@@ -658,7 +649,7 @@ impl Beast {
     pub fn new(stage: &Stage, coat: u8, size: f32) -> Beast {
         let stance = Stance::default();
         let gait = stage.quad.solve(&stance);
-        Beast { coat, size, stance, from: stance, fade: 1.0, len: 1.0, strings: Strings::default(), tail: stage.quad.tail_solved(&gait, 0.0), gait, tilt: 0.0, fold: creases::Fold::default(), world: Mat4::IDENTITY }
+        Beast { coat, size, stance, from: stance, fade: 1.0, len: 1.0, strings: Strings::default(), tail: stage.quad.tail_solved(&gait, 0.0), gait, tilt: 0.0, world: Mat4::IDENTITY }
     }
     pub fn cross(&mut self, len: f32) {
         self.from = self.stance;
@@ -680,17 +671,6 @@ impl Beast {
         self.tail = stage.quad.tail_solved(&self.gait, self.stance.tail);
         self.strings.step(&stage.tail, &self.tail, &self.world, wind, dt.max(1e-4));
     }
-    /// Takes up a moment out of a [`creases::Act`], without blending.
-    #[allow(clippy::too_many_arguments)]
-    pub fn play(&mut self, stage: &Stage, ground: Option<&World>, p: &creases::Pose, pos: Vec3, yaw: f32, wind: Vec3, dt: f32) {
-        self.fold = p.fold;
-        self.fade = 1.0;
-        self.act(stage, ground, &p.stance, pos, yaw, wind, dt);
-    }
-    /// Where one can hang on to Dogear.
-    pub fn ear(&self, stage: &Stage, time: f32) -> Vec3 {
-        self.world.transform_point3(dogear::handle(&stage.quad, &self.gait, &self.fold, time))
-    }
     pub fn joint(&self, b: usize) -> Vec3 {
         self.world.transform_point3(self.gait.pos[b])
     }
@@ -701,17 +681,10 @@ impl Beast {
     }
     pub fn draw(&self, stage: &Stage, key: u32, look: &Look, list: &mut DrawList) {
         let start = list.joints.len() as u32;
-        let paper = self.coat >= CREASE;
-        if paper {
-            let mut tail = Vec::with_capacity(5);
-            self.strings.joints(&stage.tail, &self.tail, &self.world, &mut tail);
-            creases::joints((self.coat - CREASE) as usize, &stage.quad, &self.gait, &tail, &self.fold, list.time, &self.world, &mut list.joints);
-        } else {
-            stage.quad.joints(&self.gait, &self.world, &mut list.joints);
-            self.strings.joints(&stage.tail, &self.tail, &self.world, &mut list.joints);
-        }
+        stage.quad.joints(&self.gait, &self.world, &mut list.joints);
+        self.strings.joints(&stage.tail, &self.tail, &self.world, &mut list.joints);
         let n = list.joints.len() as u32 - start;
-        list.actors.push(look.actor(key, stage.mesh(Kind::Wolf(self.coat)), (start, n), self.joint(beast::paw::SPINE), if paper { 2.8 } else { 1.6 } * self.size));
+        list.actors.push(look.actor(key, stage.mesh(Kind::Wolf(self.coat)), (start, n), self.joint(beast::paw::SPINE), 1.6 * self.size));
         if look.aura.w > 0.02 {
             use beast::paw::*;
             let j = |b: usize| self.joint(b);
@@ -733,14 +706,12 @@ pub struct Blob {
     pub jelly: Jelly,
     v_squash: f32,
     v_lean: Vec3,
-    /// What one made of ink is up to.
-    pub ink: blots::Ink,
     pub world: Mat4,
 }
 
 impl Blob {
     pub fn new(gel: u8, size: f32) -> Blob {
-        Blob { gel, size, jelly: Jelly::default(), v_squash: 0.0, v_lean: Vec3::ZERO, ink: blots::Ink::default(), world: Mat4::IDENTITY }
+        Blob { gel, size, jelly: Jelly::default(), v_squash: 0.0, v_lean: Vec3::ZERO, world: Mat4::IDENTITY }
     }
     /// How high its top is, for whatever stands on it.
     pub fn tall(&self) -> f32 {
@@ -753,18 +724,6 @@ impl Blob {
     }
     /// `rest` is the height the body settles at, 1 when calm.
     pub fn act(&mut self, rest: f32, blink: f32, mouth: f32, pos: Vec3, yaw: f32, dt: f32) {
-        self.spring(rest, Vec3::ZERO, dt);
-        self.jelly.blink = blink;
-        self.jelly.mouth = mouth;
-        self.world = Mat4::from_scale_rotation_translation(Vec3::splat(self.size), Quat::from_rotation_y(yaw), pos);
-    }
-    /// Takes up a moment out of a [`blots::Act`].
-    pub fn play(&mut self, a: &blots::Act, pos: Vec3, yaw: f32, dt: f32) {
-        self.act(a.rest, a.blink, a.mouth, pos, yaw, 0.0);
-        self.spring(a.rest, a.lean, dt);
-        self.ink = a.ink;
-    }
-    fn spring(&mut self, rest: f32, lean: Vec3, dt: f32) {
         let n = (dt / 0.006).ceil().max(1.0);
         let h = dt / n;
         for _ in 0..n as i32 {
@@ -772,19 +731,18 @@ impl Blob {
             // Cardboard gives less than jelly does.
             let (lo, hi) = if self.gel == crate::beast::BOX { (0.66, 1.35) } else { (0.35, 1.8) };
             self.jelly.squash = (self.jelly.squash + self.v_squash * h).clamp(lo, hi);
-            self.v_lean += ((lean - self.jelly.lean) * 190.0 - self.v_lean * 8.0) * h;
+            self.v_lean += (-self.jelly.lean * 190.0 - self.v_lean * 8.0) * h;
             self.jelly.lean = (self.jelly.lean + self.v_lean * h).clamp_length_max(0.5);
         }
+        self.jelly.blink = blink;
+        self.jelly.mouth = mouth;
+        self.world = Mat4::from_scale_rotation_translation(Vec3::splat(self.size), Quat::from_rotation_y(yaw), pos);
     }
     pub fn draw(&self, stage: &Stage, key: u32, look: &Look, list: &mut DrawList) {
         let start = list.joints.len() as u32;
-        if self.gel >= BLOT {
-            blots::joints((self.gel - BLOT) as usize, &self.jelly, &self.ink, list.time, &self.world, &mut list.joints);
-        } else {
-            self.jelly.joints(&self.world, &mut list.joints);
-        }
+        self.jelly.joints(&self.world, &mut list.joints);
         let c = self.world.transform_point3(Vec3::Y * 0.3);
-        list.actors.push(look.actor(key, stage.mesh(Kind::Slime(self.gel)), (start, list.joints.len() as u32 - start), c, 1.1 * self.size));
+        list.actors.push(look.actor(key, stage.mesh(Kind::Slime(self.gel)), (start, Jelly::JOINTS as u32), c, 1.1 * self.size));
         let roots: Vec<(Vec3, f32, usize)> = (0..9).map(|i| { let a = i as f32 * 2.4; (self.world.transform_point3(Vec3::new(a.cos() * 0.34, 0.06 + 0.05 * i as f32, a.sin() * 0.34)), 0.20, 0) }).collect();
         pour(list, look.aura, key, self.size * 0.8, &roots);
     }
