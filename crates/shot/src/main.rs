@@ -12,6 +12,9 @@ use breach_core::world::{crypt, crypt_env, Clock, LampKind, World};
 use breach_core::{anim, body, cast, gesture, math::*, sets, terrain::*};
 use breach_render::{Gpu, Quality, Renderer};
 
+mod fx;
+mod office;
+
 fn save(path: &str, w: u32, h: u32, rgba: &[u8]) {
     let f = std::io::BufWriter::new(std::fs::File::create(path).expect("create png"));
     let mut e = png::Encoder::new(f, w, h);
@@ -43,23 +46,22 @@ fn map(out: &str, span: f32, center: Vec2) {
             let h = t.height(p.x, p.y);
             let nn = t.normal(p.x, p.y);
             let b = t.biome_at(p.x, p.y);
-            let g = breach_core::marches::ground::at(p);
-            // Stone in its layers under grass, trees, roads and paving.
-            let stone = Vec3::new(0.52, 0.45, 0.36).lerp(Vec3::new(0.56, 0.24, 0.13), g.red).lerp(Vec3::new(0.24, 0.25, 0.29), g.ash) * (0.85 + 0.3 * ((h / 5.3).floor() * 0.618).fract());
-            let mut c = g.grass.lerp(Vec3::new(0.10, 0.17, 0.05).lerp(Vec3::new(0.82, 0.76, 0.58), g.pages), b[1] * 0.75);
-            c = c.lerp(stone, smoothstep(0.12, 0.26, 1.0 - nn.y));
-            c = c.lerp(Vec3::new(0.72, 0.58, 0.38), b[0]).lerp(Vec3::splat(0.62), g.paved);
-            if let Some(y) = t.water(p) {
-                c = if y > SEA { Vec3::splat(0.015) } else { Vec3::new(0.10, 0.34, 0.46).lerp(Vec3::new(0.02, 0.10, 0.20), saturate((y - h) / 16.0)) };
+            let mut c = Vec3::new(0.30, 0.42, 0.16).lerp(Vec3::new(0.10, 0.24, 0.08), b[1]);
+            c = c.lerp(Vec3::new(0.40, 0.37, 0.33), smoothstep(0.16, 0.36, 1.0 - nn.y));
+            c = c.lerp(Vec3::splat(0.9), smoothstep(330.0, 420.0, h) * smoothstep(0.5, 0.3, 1.0 - nn.y));
+            c = c.lerp(Vec3::new(0.62, 0.50, 0.32), b[0]);
+            c = c.lerp(Vec3::new(0.70, 0.64, 0.46), b[2] * 0.8);
+            if h < 0.0 {
+                c = Vec3::new(0.10, 0.30, 0.42).lerp(Vec3::new(0.02, 0.08, 0.16), saturate(-h / 10.0));
             } else {
                 c *= 0.35 + 0.95 * nn.dot(sun).max(0.0);
-                if (h / 10.0).rem_euclid(1.0) < 0.03 {
-                    c *= 0.85;
+                if (h / 20.0).fract() < 0.03 {
+                    c *= 0.8;
                 }
             }
             let o = (j * n + i) * 4;
             for k in 0..3 {
-                img[o + k] = unorm8(c[k].powf(1.0 / 2.1));
+                img[o + k] = unorm8(c[k].powf(1.0 / 2.0));
             }
         }
     }
@@ -189,8 +191,6 @@ fn land(args: &[String]) {
             cut: true,
             ..Default::default()
         };
-        breach_core::marches::air(list.view.pos, &mut list.env);
-        breach_core::marches::stir(&world, &mut list);
         let night = smoothstep(0.12, -0.05, sun_at(hour).y);
         let mut lamps: Vec<_> = world.lamps.iter().filter(|l| night > 0.0 || l.kind != LampKind::Night).collect();
         lamps.sort_by(|a, b| a.pos.distance_squared(list.view.pos).total_cmp(&b.pos.distance_squared(list.view.pos)));
@@ -399,7 +399,12 @@ fn set(args: &[String]) {
     let (zone, _, at) = sets::ZONES.into_iter().find(|z| z.1 == name).expect("no such place");
     let mut lib = Library::default();
     let t0 = std::time::Instant::now();
-    let world = World::only(zone, &mut lib);
+    let mut world = World::only(zone, &mut lib);
+    // `knob=rows:3,desk:1` turns what the place lets a stretch turn.
+    for k in arg(args, "knob").unwrap_or("").split(',').filter(|k| !k.is_empty()) {
+        let (k, v) = k.split_once(':').expect("knob=rows:3");
+        world.knobs.insert(k.replace('_', " ").leak(), v.parse().expect("number"));
+    }
     println!("built   {:?}: {} models, {} placed, {} lamps", t0.elapsed(), lib.models.len(), lib.statics.len(), world.lamps.len());
     if arg(args, "list").is_some() {
         let mut all: Vec<_> = world.spots.iter().collect();
@@ -439,6 +444,7 @@ fn set(args: &[String]) {
         lamps.sort_by(|a, b| a.pos.distance_squared(eye).total_cmp(&b.pos.distance_squared(eye)));
         list.lights = lamps.iter().take(60).map(|l| l.light(1.0)).collect();
         list.props.extend(lamps.iter().take(60).filter_map(|l| world.flame(l, 1.0, eye, 20.0)));
+        sets::draw(&world, eye, &air, &mut list);
         for (i, (who, rig, p)) in people.iter().enumerate() {
             let start = list.joints.len() as u32;
             let pos = at + Vec3::new(p[0], p[1], p[2]);
@@ -844,6 +850,8 @@ fn main() {
         Some("props") => props(&args),
         Some("place") => set(&args),
         Some("play") => play(&args),
+        Some("fx") => fx::run(&args),
+        Some("office") => office::run(&args),
         _ => println!("usage: shot map out.png [span]\n       shot land out%.png view=x,z,yaw,pitch[,up];... hour=9.5 size=1600,900"),
     }
 }
