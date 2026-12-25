@@ -26,7 +26,10 @@ pub(crate) fn build(g: Gear, b: &mut Builder) -> bool {
         Gear::Door => stand_in(Gear::Clipboard, b),
         Gear::Knocker => stand_in(Gear::Club, b),
         Gear::Candlestaff => stand_in(Gear::Staff, b),
-        Gear::Lamppole => stand_in(Gear::Spear, b),
+        Gear::Lamppole => {
+            super::hal_things::pole(b);
+            true
+        }
         Gear::Snuff => stand_in(Gear::Spear, b),
         Gear::Halberd => stand_in(Gear::Spear, b),
         Gear::Lantern => stand_in(Gear::Umbrella, b),
