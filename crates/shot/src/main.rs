@@ -1,7 +1,7 @@
 //! Dev tool: draws maps and frames of the game to PNG files.
 #![cfg(not(target_arch = "wasm32"))]
 
-mod hal;
+mod giants;
 
 use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 use breach_core::beast::{self, Quad, GELS};
@@ -840,10 +840,10 @@ fn main() {
         Some("land") => land(&args),
         Some("who") => who(&args),
         Some("reel") => reel(&args),
+        Some("giants") => giants::giants(&args),
         Some("props") => props(&args),
         Some("place") => set(&args),
         Some("play") => play(&args),
-        Some("hal") => hal::hal(&args),
         _ => println!("usage: shot map out.png [span]\n       shot land out%.png view=x,z,yaw,pitch[,up];... hour=9.5 size=1600,900"),
     }
 }

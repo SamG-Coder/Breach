@@ -1,1 +1,1 @@
-shot hal .work/out/b-%.png act=dark cam=first,quarter,back,face man=0,-10.5 dark=1 lamps=0 size=520,520 n=1 fast=1 warm=4
+shot giants .work/out/k4.png who=toll 'do=stagger@0.13;stagger@0.8;breach@1.5;fall@0.95;wreck@0.4;sit@0.5;sit@2.5;sit@4.4;punch@0.7;punch@1.0;stamp@0.65;stamp@0.82' at=0.35,13,1.8,2.6 size=420,380 cols=4 man=-3.0,3.4 fast=1 warm=4
