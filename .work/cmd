@@ -1,1 +1,1 @@
-shot giants .work/out/k2.png who=toll 'do=rise*12;overhead@0.3-1.5*6;sweep@0.4-3.0*6' at=0.45,14,1.8,2.8 size=330,330 cols=6 man=-1.5,6 fast=1 warm=4
+cg test sets::

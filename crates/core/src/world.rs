@@ -123,7 +123,7 @@ impl Spot {
     }
 }
 
-/// Models the game itself moves around.
+/// Models the game itself moves around. Those of the places are in [`World::moving`], by name.
 #[derive(Clone, Copy, Default)]
 pub struct Movers {
     pub sails: u16,
@@ -153,6 +153,8 @@ pub struct World {
     pub movers: Movers,
     pub sails_at: Spot,
     pub spots: HashMap<&'static str, Spot>,
+    /// Models that a stretch of the week moves about or changes: a drawer, a parcel, the visor.
+    pub moving: HashMap<&'static str, u16>,
     pub chests: Vec<Spot>,
     pub waystones: Vec<(&'static str, Spot)>,
     grid: HashMap<(i32, i32), Vec<u32>>,
@@ -250,6 +252,12 @@ impl Placer<'_> {
     pub fn ground(&self, p: Vec2) -> Vec3 {
         self.w.terrain.at(p)
     }
+    /// A model that a stretch will move about, under a name.
+    pub fn moving(&mut self, name: &'static str, m: Mesh, far: f32) -> u16 {
+        let m = self.model(name, m, far);
+        self.w.moving.insert(name, m);
+        m
+    }
     pub fn put(&mut self, m: u16, p: Vec2, yaw: f32, s: f32) -> Vec3 {
         let g = self.ground(p);
         self.lib.place(m, Inst::new(g, yaw, s));
@@ -299,6 +307,7 @@ impl World {
             movers: Movers::default(),
             sails_at: Spot::default(),
             spots: HashMap::new(),
+            moving: HashMap::new(),
             chests: vec![],
             waystones: vec![],
             grid: HashMap::new(),
