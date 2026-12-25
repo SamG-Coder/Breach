@@ -181,7 +181,7 @@ fn pour(list: &mut DrawList, aura: Vec4, key: u32, size: f32, roots: &[(Vec3, f3
 }
 
 impl Look {
-    fn actor(&self, key: u32, mesh: u16, joints: (u32, u32), center: Vec3, radius: f32) -> Actor {
+    pub(crate) fn actor(&self, key: u32, mesh: u16, joints: (u32, u32), center: Vec3, radius: f32) -> Actor {
         Actor {
             key,
             mesh,
@@ -285,8 +285,9 @@ impl Mood {
             Tam => (0.20, 0.65, 0.25),
             Halvard => return Mood { lids: 0.18, ..Mood::new(0.22, 0.30) },
             Gwen | Osman | Bea | Sol => (0.05, 0.25, 0.05),
-            Quiet => (-0.15, 0.55, 0.0),
-            Regards => return Mood { lids: 0.22, ..Mood::new(-0.05, 0.10) },
+            // Nothing about her is quiet.
+            Quiet => return Mood { gape: 0.42, ..Mood::new(0.05, 0.95) },
+            Regards | RegardsBare => return Mood { lids: 0.22, ..Mood::new(-0.05, 0.10) },
             Wick => (0.30, 0.45, 0.20),
             Vantage => return Mood { lids: 0.14, ..Mood::new(-0.30, 0.05) },
             Passer0 | Passer1 | Passer2 | Passer3 | Passer4 | Passer5 => (0.05, 0.30, 0.05),
@@ -294,6 +295,7 @@ impl Mood {
             Joss => (0.0, 0.60, 0.20),
             Quince => (0.15, 0.45, 0.20),
             Pym => (0.35, 0.10, 0.0),
+            Carter => return Mood { lids: 0.24, ..Mood::new(0.30, -0.05) },
             // He does not look at anybody. He looks for somebody.
             Hal => return Mood { lids: 0.55, ..Mood::new(0.35, 0.05) },
             Wickling | Snuffer => (-0.20, 0.30, 0.0),
