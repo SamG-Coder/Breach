@@ -1,7 +1,8 @@
 //! Buttons, braid, lapels, fringes: what is sewn on when the coat is finished, and whatever dangles
-//! from it afterwards.
+//! from it afterwards. Curls too: somebody has to put them in.
 
 use crate::body::*;
+use crate::head::*;
 use crate::math::*;
 use crate::mesh::*;
 use crate::rig::{bone::*, *};
@@ -166,6 +167,93 @@ pub(crate) fn tassel(m: &mut Builder, at: Vec3, down: Vec3, len: f32, r: f32, ma
         m.tuft(v3(0.0, -r * 1.55, 0.0) + o * r * 0.30, Vec3::NEG_Y + o * 0.22, o, len - r * 1.4 - 0.05 * len * (i % 2) as f32, r * 0.44, 0.0);
     }
     m.pop();
+}
+
+/// Hair that curls, as a cloud: fat snails of it all over a ball, no two alike. They take the light
+/// partly as one mass, or the head would look like a heap of gravel. `keep` says in which directions
+/// there is any.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn curls(m: &mut Builder, k: &Hair, c: Vec3, r: Vec3, n: usize, size: f32, seed: u32, keep: &dyn Fn(Vec3) -> bool) {
+    const BITS: usize = 11;
+    m.with(k.mat(0.0).model(model::STANDARD));
+    m.at(c, Quat::IDENTITY);
+    m.blob(3, |d| d * r * 0.95);
+    m.pop();
+    for i in 0..n {
+        let shake = |q: u32| hash01(i as i32, seed as i32, q) * 2.0 - 1.0;
+        let y = 1.0 - 2.0 * (i as f32 + 0.5) / n as f32;
+        let (s, q) = (i as f32 * 2.399_963).sin_cos();
+        let flat = (1.0 - y * y).max(0.0).sqrt();
+        let d = (v3(q * flat, y, s * flat) + v3(shake(1), shake(2), shake(3)) * 0.10).normalize();
+        if !keep(d) {
+            continue;
+        }
+        let o = (d / r).normalize();
+        let u = Quat::from_axis_angle(o, shake(4) * PI) * o.any_orthonormal_vector();
+        let w = o.cross(u) * if shake(6) > 0.0 { 1.0 } else { -1.0 };
+        let big = size * (1.0 + 0.26 * shake(5));
+        let p = c + d * r * (1.0 + 0.05 * shake(7));
+        let line: Vec<Vec3> = (0..=BITS)
+            .map(|i| {
+                let t = i as f32 / BITS as f32;
+                let (y, x) = (t * 1.45 * TAU).sin_cos();
+                p + (u * x + w * y) * big * lerp(1.0, 0.18, t) + o * big * lerp(-0.40, 0.55, t.sqrt())
+            })
+            .collect();
+        let thick: Vec<f32> = (0..=BITS).map(|i| { let t = i as f32 / BITS as f32; big * 0.50 * smoothstep(-0.12, 0.15, t) * lerp(1.0, 0.74, t) }).collect();
+        let from = m.mesh.verts.len();
+        m.with(k.mat(0.26 + 0.44 * saturate(o.y * 0.6 + 0.45) + 0.16 * shake(8)));
+        m.ao = lerp(0.60, 1.0, smoothstep(-0.9, 0.0, o.y));
+        m.tube(&line, &thick, 6, 1.0, o, true);
+        soften(m, from, 700 + i, &|_| o, 0.52);
+    }
+    m.ao = 1.0;
+}
+
+/// One long curl, wound like a corkscrew, from `p` along the line `way`: as thick as a finger, and it
+/// ends in a point.
+pub(crate) fn ringlet(m: &mut Builder, k: &Hair, way: &[Vec3], r: f32, turns: f32, id: usize) {
+    let n = (turns * 8.0) as usize;
+    let at = |t: f32| curve(way, t);
+    let mut line = vec![];
+    let mut mid = vec![];
+    for i in 0..=n {
+        let t = i as f32 / n as f32;
+        let d = (at((t + 0.03).min(1.0)) - at((t - 0.03).max(0.0))).normalize_or(Vec3::NEG_Y);
+        let u = d.cross(Vec3::Z).normalize_or(Vec3::X);
+        let w = d.cross(u);
+        let (y, x) = (t * turns * TAU + id as f32 * 1.7).sin_cos();
+        mid.push(at(t));
+        line.push(at(t) + (u * x + w * y) * r * 0.62 * smoothstep(0.0, 0.12, t) * lerp(1.0, 0.55, t));
+    }
+    let thick: Vec<f32> = (0..=n).map(|i| { let t = i as f32 / n as f32; r * 0.66 * lerp(1.0, 0.62, t) * (1.0 - t.powi(7)).max(0.06) }).collect();
+    let from = m.mesh.verts.len();
+    m.with(k.mat(0.35));
+    m.tube(&line, &thick, 6, 1.0, Vec3::Z, true);
+    // Lighter towards the end, where the sun has been at it.
+    let (a, b) = (k.mat(0.30), k.mat(1.0));
+    let (from_y, to_y) = (way[0], way[way.len() - 1]);
+    for v in &mut m.mesh.verts[from..] {
+        let t = saturate((Vec3::from(v.pos) - from_y).dot(to_y - from_y) / (to_y - from_y).length_squared().max(1e-9));
+        let c = a.color.lerp(b.color, t * t);
+        for i in 0..3 {
+            v.color[i] = unorm8(c[i].max(0.0).sqrt());
+        }
+    }
+    let axis = mid[n / 2];
+    soften(m, from, 900 + id, &|p| (p - axis).normalize_or(Vec3::Z), 0.80);
+}
+
+/// Bends the normals of what was added since vertex `from` towards `round`, and tells the shader that
+/// this is hair which throws no ring of light.
+fn soften(m: &mut Builder, from: usize, id: usize, round: &dyn Fn(Vec3) -> Vec3, own: f32) {
+    for v in &mut m.mesh.verts[from..] {
+        let o = round(Vec3::from(v.pos));
+        let n = unpack_normal(v.normal);
+        v.normal = pack_normal(o.lerp(n, own).normalize_or(o), 0.0);
+        let side = o.cross(Vec3::Y).normalize_or(Vec3::X);
+        v.uv = [id as f32 * 4.0 + n.dot(side).clamp(-1.0, 1.0), 0.0];
+    }
 }
 
 /// Washes colour over whatever has been added to a body since vertex `from`: `f` gets a place in the

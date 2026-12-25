@@ -75,7 +75,7 @@ pub(crate) fn pym() -> Body {
     b.mesh.pen(from, 0.0);
     // ---- The helmet. It turns a moment after he does, and there is a towel in it.
     let mut m = Builder::new();
-    m.push(Mat4::from_scale_rotation_translation(Vec3::splat(hs), Quat::from_rotation_z(0.075) * Quat::from_rotation_x(-0.10), c + v3(-0.004, 0.026, 0.010) * hs));
+    m.push(Mat4::from_scale_rotation_translation(Vec3::splat(hs), Quat::from_rotation_z(0.085) * Quat::from_rotation_x(0.17), c + v3(-0.005, 0.040, 0.016) * hs));
     m.push(Mat4::from_scale(v3(1.0, 1.0, 1.08)));
     m.with(plate);
     m.spun(&[(0.176, -0.026), (0.164, -0.006), (0.140, 0.012), (0.1290, 0.026), (0.1275, 0.056), (0.1205, 0.094), (0.0990, 0.128), (0.0620, 0.150), (0.0240, 0.158), (0.0, 0.159)], 44);

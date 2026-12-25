@@ -77,13 +77,8 @@ fn posed(stage: &Stage, p: &Player, time: f32) -> (Pose, f32, f32) {
             _ => panic!("no such pose: {name}"),
         },
     };
-    if matches!(p.off, Some(Gear::Door | Gear::HalfDoor)) {
-        let up = if matches!(name, "own" | "stand" | "easy" | "doorstep" | "pair") { 0.0 } else { 1.0 };
-        anim::carry(rig, &mut out.0, anim::Load::Door(up), 1.0);
-    }
-    if p.gear == Some(Gear::Lantern) && out.2 > 0.0 {
-        anim::carry(rig, &mut out.0, anim::Load::Lantern, 1.0);
-    }
+    let calm = matches!(name, "own" | "stand" | "easy" | "pair" | "walk" | "run" | "sprint") || anim::Manner::named(name).is_some();
+    anim::laden(rig, &mut out.0, p.gear, p.off, out.2, if calm { 0.0 } else { 1.0 });
     out
 }
 

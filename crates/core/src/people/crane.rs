@@ -252,6 +252,10 @@ fn crease() -> Mat {
 fn ink() -> Mat {
     Mat::hex(0x43322a, layer::NONE, 0.92)
 }
+/// Ink on something as small as she is: half as dark, or from across a street she would look fly-blown.
+fn faint() -> Mat {
+    Mat::hex(0x8a7558, layer::NONE, 0.92)
+}
 fn red() -> Mat {
     Mat { emissive: 0.12, ..Mat::hex(0xe8402a, layer::NONE, 0.9) }
 }
@@ -278,67 +282,77 @@ fn fold_line(b: &mut Builder, a: Vec3, c: Vec3, n: Vec3, r: f32) {
 
 // ---------------------------------------------------------------- The crane
 
-/// A wing, spread to the right: a long triangle with a ridge from the shoulder to the tip, and under its
-/// back edge the second layer, which never quite lies on the first. `y` is for the other side.
+/// The outline of a wing, `x` metres out from the shoulder: where its leading edge lies and where its
+/// trailing one. Half a square's diagonal makes a broad triangle, as everybody finds out who folds one.
+fn outline(x: f32) -> (f32, f32) {
+    let k = x / SPAN;
+    (lerp(-0.049, -0.003, k) - 0.0035 * (k * PI).sin(), lerp(0.049, -0.002, k) - 0.0030 * (k * PI).sin())
+}
+/// How long a wing is.
+const SPAN: f32 = 0.1140;
+/// Where the ridge of a wing runs, and how high it stands.
+fn ridge(x: f32) -> (f32, f32) {
+    let k = x / SPAN;
+    (lerp(-0.004, -0.0025, k), lerp(0.0065, 0.0110, smoothstep(0.0, 0.45, k)) * (1.0 - smoothstep(0.45, 1.0, k)) + 0.0010)
+}
+/// How high the paper lies there.
+fn height(x: f32, z: f32) -> f32 {
+    let ((f, r), (m, h)) = (outline(x), ridge(x));
+    let k = if z < m { (z - f) / (m - f).max(1e-4) } else { (r - z) / (r - m).max(1e-4) };
+    lerp(0.0030 * smoothstep(0.0, 0.03, x) * (1.0 - x / SPAN), h, saturate(k))
+}
+
+/// A wing, spread to the right: a broad triangle with a ridge from the shoulder to the tip, and under its
+/// back edge the second layer, which never quite lies on the first. The left one is the same, mirrored.
 fn wing(b: &mut Builder, side: f32, crooked: bool) {
-    let p = |x: f32, y: f32, z: f32| v3(x * side, y, z);
-    // Leading edge, ridge and trailing edge at three places along it.
-    let (mut lead, mut ridge, mut trail) = ([p(0.0, 0.0, -0.030), p(0.050, 0.0030, -0.0235), p(0.0, 0.0, 0.0)], [p(0.0, 0.0060, -0.002), p(0.052, 0.0085, -0.0040), p(0.0, 0.0, 0.0)], [p(0.0, 0.0, 0.030), p(0.050, 0.0025, 0.0165), p(0.0, 0.0, 0.0)]);
-    let tip = p(0.1135, 0.0015, -0.0030);
-    if crooked {
-        // The ridge has missed the corner by a finger, and the tip has been folded over to hide it.
-        (lead[1], ridge[1], trail[1]) = (p(0.046, 0.0065, -0.0300), p(0.049, 0.0040, -0.0095), p(0.043, -0.0030, 0.0125));
-        ridge[0] = p(0.0, 0.0060, 0.004);
-        lead[2] = p(0.081, 0.0110, -0.0290);
-        ridge[2] = p(0.086, 0.0060, -0.0160);
-        trail[2] = p(0.076, 0.0010, -0.0030);
-    }
     let t = 0.0011;
-    let mut flat = |c: &[Vec3], front: Mat, back: Mat| {
-        let c: Vec<Vec3> = if side > 0.0 { c.to_vec() } else { c.iter().rev().copied().collect() };
-        leaf(b, &c, t, front, back);
-    };
-    let low = Vec3::Y * -0.0022;
+    let at = |x: f32, y: f32, z: f32| v3(x * side, y, z);
     // Seen from above, x to the right and z towards us: counter-clockwise is lead, root, trail, tip.
+    let mut flat = |c: &[Vec3], front: Mat, back: Mat| {
+        let c: Vec<Vec3> = c.iter().map(|p| at(p.x, p.y, p.z)).collect();
+        leaf(b, &if side > 0.0 { c } else { c.into_iter().rev().collect::<Vec<_>>() }, t, front, back);
+    };
+    let lead = |x: f32| v3(x, height(x, outline(x).0), outline(x).0);
+    let trail = |x: f32| v3(x, height(x, outline(x).1), outline(x).1);
+    let top = |x: f32| v3(x, ridge(x).1, ridge(x).0);
+    let low = Vec3::Y * -0.0024;
     if crooked {
-        flat(&[lead[0], ridge[0], ridge[1], lead[1]], paper(), inside());
-        flat(&[ridge[0], trail[0], trail[1], ridge[1]], paper().tint(0.95), inside());
-        flat(&[lead[1], ridge[1], ridge[2], lead[2]], paper(), inside());
-        flat(&[ridge[1], trail[1], trail[2], ridge[2]], paper().tint(0.95), inside());
+        // Folded again by somebody in a hurry: the ridge has missed the corner by a finger, the back
+        // edge hangs, and the tip has been turned over to hide it.
+        let (l1, r1, t1) = (v3(0.044, 0.0075, -0.0400), v3(0.050, 0.0045, -0.0120), v3(0.042, -0.0050, 0.0265));
+        let (l2, r2, t2) = (v3(0.079, 0.0130, -0.0350), v3(0.087, 0.0070, -0.0175), v3(0.076, 0.0000, 0.0030));
+        let r0 = v3(0.0, 0.0065, 0.006);
+        flat(&[lead(0.0), r0, r1, l1], paper(), inside());
+        flat(&[r0, trail(0.0), t1, r1], paper().tint(0.93), inside());
+        flat(&[l1, r1, r2, l2], paper(), inside());
+        flat(&[r1, t1, t2, r2], paper().tint(0.93), inside());
         // The corner that is left over, turned back.
-        let up = Vec3::Y * 0.0026;
-        flat(&[lead[2] + up, p(0.060, 0.0115, -0.0230), p(0.066, 0.0080, -0.0060), trail[2] + up], inside(), paper());
-        flat(&[p(0.004, 0.0, 0.0) + low, p(0.0, 0.0, 0.034) + low, p(0.050, -0.0020, 0.0215) + low, p(0.050, 0.0, 0.0) + low], inside(), inside().tint(0.92));
+        let up = Vec3::Y * 0.0028;
+        flat(&[l2 + up, v3(0.058, 0.0125, -0.0290), v3(0.063, 0.0080, -0.0030), t2 + up], inside(), paper());
+        flat(&[v3(0.004, 0.0, 0.0) + low, v3(0.0, 0.0, 0.054) + low, v3(0.050, -0.0050, 0.0320) + low, v3(0.050, 0.0, 0.0) + low], inside(), inside().tint(0.92));
     } else {
-        flat(&[lead[0], ridge[0], ridge[1], lead[1]], paper(), inside());
-        flat(&[lead[1], ridge[1], tip], paper(), inside());
-        flat(&[ridge[0], trail[0], trail[1], ridge[1]], paper().tint(0.95), inside());
-        flat(&[ridge[1], trail[1], tip], paper().tint(0.95), inside());
-        flat(&[p(0.004, 0.0, 0.0) + low, p(0.0, 0.0, 0.035) + low, p(0.055, 0.0, 0.0205) + low, p(0.092, 0.0, 0.0030) + low], inside(), inside().tint(0.92));
+        flat(&[lead(0.0), top(0.0), top(0.050), lead(0.050)], paper(), inside());
+        flat(&[top(0.0), trail(0.0), trail(0.050), top(0.050)], paper().tint(0.93), inside());
+        flat(&[lead(0.050), top(0.050), top(SPAN)], paper(), inside());
+        flat(&[top(0.050), trail(0.050), top(SPAN)], paper().tint(0.93), inside());
+        flat(&[v3(0.004, 0.0, 0.0) + low, v3(0.0, 0.0, 0.055) + low, v3(0.058, 0.0, 0.0310) + low, v3(0.095, 0.0, 0.0090) + low], inside(), inside().tint(0.92));
     }
     // The lines on her run the way they ran on the page, slantwise.
-    let height = |x: f32, z: f32| {
-        let end = if crooked { 0.080 } else { 0.104 };
-        if !(0.006..end).contains(&x) {
+    let on = |x: f32, z: f32| {
+        let end = if crooked { 0.056 } else { 0.098 };
+        let (f, r) = outline(x);
+        if !(0.007..end).contains(&x) || z < f + 0.006 || z > r - 0.006 {
             return None;
         }
-        let k = x / 0.1135;
-        let (f, r) = if crooked { (lerp(-0.030, -0.030, k), lerp(0.030, -0.001, x / 0.076)) } else if x < 0.050 { (lerp(-0.030, -0.0235, x / 0.050), lerp(0.030, 0.0165, x / 0.050)) } else { (lerp(-0.0235, -0.003, (x - 0.050) / 0.0635), lerp(0.0165, -0.003, (x - 0.050) / 0.0635)) };
-        if z < f + 0.004 || z > r - 0.004 {
-            return None;
-        }
-        let mid = if crooked { lerp(0.004, -0.0095, x / 0.049) } else { -0.002 - 0.0385 * x };
-        let top = if crooked { 0.0060 - 0.0008 } else { lerp(0.0060, 0.0085, (x / 0.052).min(1.0)) * if x > 0.052 { 1.0 - (x - 0.052) / 0.0615 * 0.82 } else { 1.0 } };
-        let edge = if z < mid { (z - f) / (mid - f) } else { (r - z) / (r - mid) };
-        let foot = if crooked { 0.0030 } else { 0.0030 * (x / 0.050).min(1.0) };
-        Some(lerp(foot, top, saturate(edge)))
+        let y = if crooked { lerp(0.0064, 0.0052, x / 0.050) + if z < 0.0 { -0.05 * (z + 0.010).min(0.0) } else { -0.20 * z } } else { height(x, z) };
+        Some(at(x, y + 0.0016, z))
     };
-    b.with(ink());
+    b.with(faint());
     let (s, c) = 0.62f32.sin_cos();
-    scribble(b, 0.150, 0.074, 9, 0.00050, if side > 0.0 { 5 } else { 11 }, &|x, y| {
+    scribble(b, 0.170, 0.110, 8, 0.00075, if side > 0.0 { 5 } else { 11 }, &|x, y| {
         // Out of the page onto the wing.
-        let (q, r) = (x * c - y * s + 0.052, -(x * s + y * c));
-        height(q, r).map(|h| (p(q, h + 0.0013, r), v3(0.0, 1.0, 0.0)))
+        let (q, r) = (x * c - y * s + 0.050, -(x * s + y * c));
+        on(q, r).map(|p| (p, Vec3::Y))
     });
 }
 
@@ -359,13 +373,13 @@ fn body(b: &mut Builder) {
     b.with(ink().tint(0.7));
     b.beam(f.lerp(d, 0.30), d, 0.0012, 0.0016, Vec3::X, 0.0);
     b.beam(k.lerp(d, 0.30), d, 0.0012, 0.0016, Vec3::X, 0.0);
-    b.with(ink());
+    b.with(faint());
     for x in [-1.0f32, 1.0] {
         let n = v3(x * 0.711, 0.607, -0.353);
         let on = |u: f32, v: f32| { let r = v3(x * 0.0200, 0.0050, 0.0); r.lerp(t, v).lerp(f, u) + n * 0.0006 };
         for (v, a, c) in [(0.72f32, 0.08f32, 0.42f32), (0.50, 0.06, 0.56), (0.28, 0.10, 0.62)] {
             let line: Vec<(Vec3, Vec3)> = (0..=9).map(|i| (on(lerp(a, c, i as f32 / 9.0), v + if i % 2 == 1 { 0.09 } else { 0.0 }), n)).collect();
-            ink_line(b, &line, 0.00050);
+            ink_line(b, &line, 0.00070);
         }
     }
 }
@@ -391,9 +405,9 @@ fn neck(b: &mut Builder) {
         b.at(v3(x * (w + 0.0004), -0.0040, z - 0.0040), Quat::from_rotation_z(-x * PI * 0.5) * Quat::from_rotation_y(0.4));
         b.lathe(&[(0.0, 0.0010), (0.0013, 0.0008), (0.0020, 0.0)], 10, false);
         b.pop();
-        b.with(ink());
+        b.with(faint());
         let line: Vec<(Vec3, Vec3)> = (0..=26).map(|i| { let t = lerp(0.10, 0.86, i as f32 / 26.0); let (lo, hi, w) = at(t); let v = 0.62 + if i % 2 == 1 { 0.16 } else { 0.0 }; (v3(x * (w * v + 0.0008), lerp(lo, hi, v), -t * len), v3(x, 0.0, 0.0)) }).collect();
-        ink_line(b, &line, 0.00045);
+        ink_line(b, &line, 0.00062);
     }
     // The ear: only one.
     leaf(b, &[v3(0.0034, 0.0052, -0.0790), v3(0.0042, -0.0008, -0.0900), v3(0.0110, 0.0190, -0.1065), v3(0.0046, 0.0120, -0.0868)], 0.0011, inside(), paper());
@@ -406,9 +420,9 @@ fn tail(b: &mut Builder) {
         let c = [v3(x * 0.0058, 0.0105, 0.0), v3(0.0, -0.0125, 0.0), v3(0.0, -0.0010, len), v3(x * 0.0008, 0.0010, len * 0.985)];
         let c: Vec<Vec3> = if x > 0.0 { vec![c[0], c[3], c[2], c[1]] } else { c.to_vec() };
         leaf(b, &c, 0.0010, paper().tint(if x > 0.0 { 1.0 } else { 0.97 }), inside().tint(0.75));
-        b.with(ink());
+        b.with(faint());
         let line: Vec<(Vec3, Vec3)> = (0..=22).map(|i| { let t = lerp(0.08, 0.66, i as f32 / 22.0); let v = 0.60 + if i % 2 == 1 { 0.20 } else { 0.0 }; (v3(x * (lerp(0.0058, 0.0008, t) * v + 0.0008), lerp(lerp(-0.0125, -0.0010, t), lerp(0.0105, 0.0010, t), v), t * len), v3(x, 0.0, 0.0)) }).collect();
-        ink_line(b, &line, 0.00045);
+        ink_line(b, &line, 0.00062);
     }
 }
 
@@ -419,18 +433,20 @@ fn scar(b: &mut Builder, i: usize) {
     match i {
         // Monday: the kite. Two lines right across the right wing.
         0 => {
-            for x in [0.040f32, 0.047] {
-                let h = |z: f32| lerp(0.0032, 0.0088, 1.0 - (z + 0.0036).abs() / 0.021) + 0.0010;
-                fold_line(b, v3(x, h(-0.0215), -0.0215), v3(x + 0.002, h(-0.0036), -0.0036), up, r);
-                fold_line(b, v3(x + 0.002, h(-0.0036), -0.0036), v3(x - 0.001, h(0.0160), 0.0160), up, r);
+            for x in [0.040f32, 0.048] {
+                let ((f, k), (m, _)) = (outline(x), ridge(x));
+                let on = |z: f32| v3(x, height(x, z) + 0.0013, z);
+                fold_line(b, on(f + 0.001), on(m), up, r);
+                fold_line(b, on(m), on(k - 0.001), up, r);
             }
         }
         // Tuesday: the shield. A fan on the left wing.
         1 => {
-            for a in [-0.30f32, 0.0, 0.30] {
-                let from = v3(-0.010, 0.0075, 0.0);
-                let to = v3(-0.010 - 0.055 * a.cos(), 0.0072 - 0.012 * a.abs(), 0.050 * a.sin() - 0.003);
-                fold_line(b, from + up * 0.0010, to + up * 0.0012, up, r);
+            for a in [-0.52f32, -0.17, 0.17, 0.52] {
+                let on = |d: f32| { let (x, z) = (d * a.cos(), d * a.sin() - 0.004); v3(-x, height(x, z) + 0.0013, z) };
+                for (p, q) in [(0.010f32, 0.036f32), (0.036, 0.062)] {
+                    fold_line(b, on(p), on(q), up, r);
+                }
             }
         }
         // Wednesday: the lantern. Pleats in the tail.
@@ -713,7 +729,7 @@ fn small_crane(b: &mut Builder) {
     for x in [-1.0f32, 1.0] {
         let c = |p: [Vec3; 3]| if x > 0.0 { p } else { [p[0], p[2], p[1]] };
         let (f, k, r) = (v3(0.0, 0.004, -0.030), v3(0.0, 0.004, 0.030), v3(x * 0.014, 0.004, 0.0));
-        leaf(b, &c([r + v3(0.0, 0.0, -0.022), r + v3(0.0, 0.0, 0.022), v3(x * 0.105, 0.052, -0.002)]), t, paper(), inside());
+        leaf(b, &c([r + v3(0.0, 0.0, -0.040), r + v3(0.0, 0.0, 0.040), v3(x * 0.108, 0.052, -0.002)]), t, paper(), inside());
         b.with(paper().tint(0.95));
         for p in [[v3(0.0, 0.022, 0.0), r, f], [v3(0.0, 0.022, 0.0), k, r], [v3(0.0, -0.016, 0.0), f, r], [v3(0.0, -0.016, 0.0), r, k]] {
             let p = c(p);

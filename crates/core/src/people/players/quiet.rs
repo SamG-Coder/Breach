@@ -12,28 +12,52 @@ use crate::sdf::*;
 use crate::tailor::*;
 use glam::{Mat4, Quat, Vec2, Vec3};
 
-/// Her hair does what it likes: a mane from temple to temple, out before it comes down.
-fn mane() -> Vec<Lock> {
-    let l = |root: [f32; 2], tip: [f32; 3], w: f32, puff: f32, bend: f32, n: u8, fan: f32, flip: f32| lock(root, tip, w, puff).bend(bend).split(n, fan).flip(flip).fine();
-    let mut all = both(&[
-        // Round the face, close enough to frame it and never in front of it.
-        l([56.0, 30.0], [92.0, -62.0, 52.0], 14.0, 20.0, 9.0, 2, 24.0, 14.0),
-        l([62.0, 34.0], [112.0, -112.0, 44.0], 18.0, 27.0, 11.0, 3, 34.0, 18.0),
-        l([70.0, 42.0], [138.0, -70.0, 22.0], 22.0, 34.0, 12.0, 3, 44.0, 24.0),
-        l([80.0, 52.0], [148.0, -14.0, 4.0], 22.0, 36.0, 12.0, 3, 42.0, 24.0),
-        // Down on the shoulders.
-        l([74.0, 26.0], [128.0, -166.0, 34.0], 20.0, 27.0, 8.0, 3, 42.0, 22.0),
-        l([92.0, 30.0], [154.0, -140.0, -14.0], 23.0, 32.0, 9.0, 3, 50.0, 26.0),
-        l([100.0, 46.0], [164.0, -76.0, -34.0], 24.0, 38.0, 10.0, 3, 50.0, 26.0),
-        l([112.0, 58.0], [148.0, -18.0, -62.0], 24.0, 38.0, 9.0, 3, 46.0, 24.0),
-        l([112.0, 24.0], [128.0, -196.0, -48.0], 22.0, 27.0, 6.0, 3, 48.0, 22.0),
-    ]);
-    all.extend(pointed(tufts(wild(6, [124.0, 236.0], 26.0, -196.0, 150.0, 23.0, 28.0), 3, 48.0)).into_iter().map(|k| k.flip(22.0)));
-    all.extend(pointed(tufts(wild(7, [122.0, 238.0], 46.0, -130.0, 172.0, 25.0, 37.0), 3, 52.0)).into_iter().map(|k| k.flip(26.0)));
-    all.extend(pointed(tufts(wild(6, [126.0, 234.0], 62.0, -58.0, 172.0, 25.0, 38.0), 3, 50.0)).into_iter().map(|k| k.flip(24.0)));
-    // What the hat has pushed down over the forehead.
-    all.extend(pointed(tufts(swept(&[[-64.0, -26.0, 11.0], [-51.0, -2.0, 13.0], [-36.0, 12.0, 13.0], [-20.0, 20.0, 12.0], [-4.0, 15.0, 12.0], [13.0, 22.0, 12.0], [29.0, 15.0, 13.0], [45.0, 5.0, 13.0], [60.0, -16.0, 12.0]], 10.0, 13.0, 0.62, 0.20), 2, 15.0)));
-    all
+/// By day all of it is tied up and holds a pencil. By night it is let out: a cloud from temple to
+/// temple, and below it curls as long as a forearm, which arrive a little later than she does.
+fn mane(b: &mut Body, k: &Hair) {
+    let (c, hs) = (b.head(), b.build.head);
+    let on = |p: Vec3| c + p * hs;
+    let seat = Mat4::from_scale_rotation_translation(Vec3::splat(hs), Quat::IDENTITY, c);
+    // What lies on the head goes where the head goes.
+    let from = b.mesh.verts.len();
+    let mut m = Builder::new();
+    m.push(seat);
+    for (x, seed) in [(-1.0f32, 1), (1.0, 2)] {
+        curls(&mut m, k, v3(x * 0.104, -0.038, 0.030), v3(0.052, 0.090, 0.066), 76, 0.0176, seed, &|d| d.x * x > -0.42);
+    }
+    curls(&mut m, k, v3(0.0, -0.040, 0.082), v3(0.120, 0.102, 0.060), 96, 0.0186, 3, &|d| d.z > -0.10);
+    m.pop();
+    // Some have got out from under the peak, close enough to frame the face and never in front of it.
+    for (i, [x, y, z, len]) in [[0.070f32, 0.060, -0.052, 0.052], [0.054, 0.068, -0.076, 0.036], [0.031, 0.072, -0.090, 0.030], [0.006, 0.074, -0.095, 0.026], [-0.020, 0.073, -0.093, 0.032], [-0.045, 0.069, -0.083, 0.034], [-0.066, 0.061, -0.060, 0.050]].into_iter().enumerate() {
+        let way = [v3(x, y, z), v3(x * 1.05, y - len * 0.5, z - 0.011), v3(x * 1.13, y - len, z - 0.006)].map(on);
+        ringlet(&mut m, k, &way, 0.0094 * hs, 2.0 + 0.2 * (i % 3) as f32, i);
+    }
+    b.attach(HEAD, m);
+    b.mesh.pen(from, 0.75);
+    // Down the back.
+    let way = [v3(0.0, -0.085, 0.100), v3(0.0, -0.170, 0.122), v3(0.0, -0.255, 0.134), v3(0.0, -0.345, 0.140)].map(on);
+    let mut m = Builder::new();
+    m.push(seat);
+    curls(&mut m, k, v3(0.0, -0.150, 0.106), v3(0.116, 0.092, 0.050), 84, 0.0180, 4, &|d| d.z > -0.30);
+    m.pop();
+    for i in 0..9 {
+        let x = (i as f32 - 4.0) / 4.0;
+        let len = 0.120 + 0.022 * ((i * 5) % 4) as f32 - 0.030 * x * x;
+        let z = 0.140 - 0.026 * x * x;
+        ringlet(&mut m, k, &[v3(x * 0.096, -0.190, z - 0.014), v3(x * 0.112, -0.190 - len * 0.5, z + 0.004), v3(x * 0.120, -0.190 - len, z)].map(on), 0.0150 * hs, len * 26.0, 10 + i);
+    }
+    dangle(b, m, Chain { parent: HEAD, pts: way.to_vec(), stiff: 2.6, drag: 2.2, gravity: 0.7, wind: 0.30, keep: Keep::Back(0.030), swing: 0.75, next: None }, 0.75);
+    // And over both shoulders, before the braid.
+    for x in [-1.0f32, 1.0] {
+        let way = [v3(x * 0.112, -0.075, 0.000), v3(x * 0.124, -0.150, -0.030), v3(x * 0.112, -0.235, -0.068)].map(on);
+        let mut m = Builder::new();
+        for (i, [dx, dz, len]) in [[0.018f32, 0.012, 0.86], [-0.010, -0.012, 1.0], [0.004, 0.034, 0.74], [0.030, 0.040, 0.62]].into_iter().enumerate() {
+            let o = v3(x * dx, 0.0, dz) * hs;
+            let end = way[0].lerp(way[2], len);
+            ringlet(&mut m, k, &[way[0] + o, way[1] + o, end + o], 0.0140 * hs, 4.4 * len, 20 + i + if x > 0.0 { 5 } else { 0 });
+        }
+        dangle(b, m, Chain { parent: HEAD, pts: way.to_vec(), stiff: 3.0, drag: 2.4, gravity: 0.7, wind: 0.30, keep: Keep::Nothing, swing: 0.55, next: None }, 0.75);
+    }
 }
 
 /// A tall cap worn on the back of all that hair, with a plume one can see over any crowd.
@@ -94,29 +118,29 @@ fn cap(b: &mut Body, red: Mat, ink: Mat, gold: Mat, brass: Mat) {
         tassel(&mut t, q, q - p, 0.056, 0.0125, gold);
         swinging(b, t, HEAD, p, q, 1.1, 0.8);
     }
-    // The plume: as long as her forearm, white, and always a little late.
-    let root = v3(0.0, 0.176, -0.096);
-    let way = [root, root + v3(0.002, 0.090, -0.006), root + v3(0.004, 0.180, 0.000), root + v3(0.006, 0.265, 0.018), root + v3(0.008, 0.335, 0.052)].map(on);
+    // The plume: longer than her forearm, white, and always a little late.
+    let root = v3(0.0, 0.172, -0.092);
+    let way = [root, root + v3(0.004, 0.100, -0.008), root + v3(0.008, 0.205, -0.004), root + v3(0.012, 0.305, 0.022), root + v3(0.018, 0.385, 0.080), root + v3(0.024, 0.415, 0.150)].map(on);
     let mut t = Builder::new();
     t.with(brass);
     let up = (way[1] - way[0]).normalize();
-    t.tube(&[way[0] - up * 0.030, way[0] + up * 0.006, way[0] + up * 0.026], &[0.0100, 0.0150, 0.0180], 10, 1.0, Vec3::X, true);
-    const ROWS: usize = 13;
+    t.tube(&[way[0] - up * 0.030, way[0] + up * 0.010, way[0] + up * 0.034], &[0.0120, 0.0190, 0.0250], 10, 1.0, Vec3::X, true);
+    const ROWS: usize = 15;
     for j in 0..ROWS {
         let u = j as f32 / ROWS as f32;
-        let p = curve(&way, u * 0.94);
+        let p = curve(&way, u * 0.95);
         let d = (curve(&way, (u + 0.05).min(1.0)) - curve(&way, (u - 0.05).max(0.0))).normalize();
-        let full = lerp(0.55, 1.0, smoothstep(0.0, 0.40, u)) * lerp(1.0, 0.62, smoothstep(0.60, 1.0, u));
-        let n = if j + 1 == ROWS { 5 } else { 8 };
+        let full = lerp(0.55, 1.0, smoothstep(0.0, 0.34, u)) * lerp(1.0, 0.72, smoothstep(0.72, 1.0, u));
+        let n = if j + 1 == ROWS { 7 } else { 9 };
         for i in 0..n {
             let a = (i as f32 + 0.5 * (j % 2) as f32) / n as f32 * TAU;
             let x = d.cross(Vec3::Z).normalize();
             let o = x * a.cos() + d.cross(x) * a.sin();
-            t.with(cloth([0xfffdf6, 0xeef0f6, 0xfaf4ea][(i * 2 + j) % 3]));
-            t.tuft(p + o * 0.012 * full, d * 0.92 + o * lerp(0.62, 0.34, u), o, 0.118 * full, 0.0235 * full, 0.10);
+            t.with(cloth([0xfffdf6, 0xeceef6, 0xfaf4ea][(i * 2 + j) % 3]));
+            t.tuft(p + o * 0.016 * full, d * 0.80 + o * lerp(0.86, 0.60, u), o, 0.142 * full * (1.0 + 0.10 * hash01(i as i32, j as i32, 5)), 0.0330 * full, 0.24);
         }
     }
-    dangle(b, t, Chain { parent: HEAD, pts: way.to_vec(), stiff: 13.0, drag: 3.2, gravity: 0.25, wind: 0.40, keep: Keep::Nothing, swing: 0.60, next: None }, 0.9);
+    dangle(b, t, Chain { parent: HEAD, pts: way.to_vec(), stiff: 11.0, drag: 3.0, gravity: 0.25, wind: 0.40, keep: Keep::Nothing, swing: 0.60, next: None }, 0.8);
 }
 
 /// A board from the collar, a crescent at the end of it and a fringe of bullion over the shoulder.
@@ -154,7 +178,7 @@ fn epaulette(b: &mut Body, s: usize, gold: Mat) {
 }
 
 pub(crate) fn quiet() -> Body {
-    let mut b = Body::new(Build { leg: 1.13, torso: 1.00, arm: 1.04, shoulders: 1.10, hips: 1.00, head: 1.20, low: 0.0, bulk: 0.95, scale: 1.115 });
+    let mut b = Body::new(Build { leg: 1.13, torso: 1.00, arm: 1.06, shoulders: 1.22, hips: 1.00, head: 1.20, low: 0.0, bulk: 1.00, scale: 1.115 });
     b.coarse *= 1.08;
     let female = 0.62;
     let red = cloth(0xd42a20);
@@ -179,16 +203,13 @@ pub(crate) fn quiet() -> Body {
 
     // ---- Nothing covers this face, ever
     let looks = Face {
-        skin: 0x8f5c3e, iris: [0x7a3206, 0xffb43c], line: 0x1b0e0c, lips: 0xc4574a, jaw: 0.95, chin: 0.90, nose: 0.86, tip: -46.5, grace: 0.88, eye: [36.0, -12.5, 23.0, 17.4], tilt: 0.09, soft: 0.52, pupil: 1.02, lash: 0.36, flick: 0.28,
-        brow: [23.8, 20.0, 4.0, 0.10, 0.17], mouth: [-66.0, 19.0, 0.16, 0.34], blush: 0.50, ..Face::lady()
+        skin: 0x865238, iris: [0x5a2408, 0xffa436], line: 0x150c0c, lips: 0xb2584c, jaw: 0.95, chin: 0.92, nose: 0.80, tip: -45.0, grace: 0.88, eye: [36.8, -9.5, 25.0, 20.4], tilt: 0.10, soft: 0.50, pupil: 0.98, lash: 0.32, flick: 0.26,
+        brow: [27.0, 20.5, 4.4, 0.08, 0.20], mouth: [-62.0, 25.0, 0.10, 0.30], blush: 0.50, ears: false, ..Face::lady()
     };
     b.face(&looks);
-    let hair = Hair { root: 0x2b1512, tip: 0xb5622c, full: 6.0, body: 6.0, ..Hair::default() };
-    b.hair(&hair, &mane());
-    let hs = b.build.head;
-    for x in [-1.0f32, 0.0, 1.0] {
-        b.mane(&hair, b.head() + v3(x * 0.066, -0.052, 0.110 - 0.016 * x.abs()) * hs, v3(x * 0.20, -0.95, 0.22).normalize(), v3(x * 0.42, 0.22, 0.88).normalize(), if x == 0.0 { 0.44 } else { 0.38 }, 0.086, 5, 2.4, 0.0);
-    }
+    let hair = Hair { root: 0x1d1516, tip: 0x9a5632, body: 5.0, ..Hair::default() };
+    b.hair(&hair, &[]);
+    mane(&mut b, &hair);
     cap(&mut b, red, ink, gold, brass);
 
     // ---- The coat
@@ -209,13 +230,16 @@ pub(crate) fn quiet() -> Body {
             b.band(&coat, &hoop(p, q, 0.06 + 0.115 * i as f32, 0.075, 0.0, -0.050, 28), 0.0105, 0.0030, 0.0010, gold);
         }
     }
-    // Rows of braid from button to button, narrower towards the waist.
+    // Rows of braid from loop to loop, narrower towards the waist, and a button wherever one fits.
     for i in 0..6 {
         let t = i as f32 / 5.0;
-        let (y, w) = (lerp(n.y - 0.092, h.y + 0.088, t), lerp(0.128, 0.070, t.powf(0.8)));
-        let row: Vec<Vec3> = (0..=20).map(|j| { let u = j as f32 / 10.0 - 1.0; v3(u * w, y - 0.014 * (1.0 - u * u), -0.3) }).collect();
-        b.band(&coat, &row, 0.0135, 0.0042, 0.0006, gold);
-        buttons(&mut b, &coat, v3(-w, y, -0.3), v3(w, y, -0.3), 3, 0.0122, brass);
+        let (y, w) = (lerp(n.y - 0.100, h.y + 0.100, t), lerp(0.152, 0.082, t.powf(0.85)));
+        let eye = |s: f32, a: f32| v3(s * (w - a.cos() * 0.0150), y + a.sin() * 0.0150, -0.3);
+        let mut row: Vec<Vec3> = (0..=9).map(|j| eye(-1.0, -0.4 - j as f32 / 9.0 * 5.6)).collect();
+        row.extend((0..=18).map(|j| { let u = j as f32 / 9.0 - 1.0; v3(u * (w - 0.020), y - 0.016 * (1.0 - u * u), -0.3) }));
+        row.extend((0..=9).map(|j| eye(1.0, 0.4 + j as f32 / 9.0 * 5.6)));
+        b.band(&coat, &row, 0.0125, 0.0044, 0.0006, gold);
+        buttons(&mut b, &coat, v3(-w, y, -0.3), v3(w, y, -0.3), 3, 0.0125, brass);
     }
     // White leather over both shoulders, crossed before and behind.
     let k = b.build.shoulders;
@@ -223,11 +247,11 @@ pub(crate) fn quiet() -> Body {
     for x in [-1.0f32, 1.0] {
         let way = [v3(-0.150, h.y + 0.050, -0.145), v3(0.0, mid, -0.185), v3(0.112 * k, n.y - 0.062, -0.150), v3(0.134 * k, n.y - 0.002, -0.060), v3(0.136 * k, n.y + 0.010, 0.010), v3(0.132 * k, n.y - 0.004, 0.080), v3(0.110 * k, n.y - 0.055, 0.150), v3(0.0, mid + 0.010, 0.185), v3(-0.150, h.y + 0.050, 0.150)];
         let strap: Vec<Vec3> = (0..=60).map(|i| curve(&way, i as f32 / 60.0) * v3(x, 1.0, 1.0)).collect();
-        b.band(&coat, &strap, 0.050, 0.0060, if x > 0.0 { 0.0052 } else { 0.0105 }, hide);
+        b.band(&coat, &strap, 0.042, 0.0060, if x > 0.0 { 0.0052 } else { 0.0105 }, hide);
     }
     b.stud(&coat, v3(0.0, mid, -0.3), |m| {
         m.at(Vec3::Z * 0.017, Quat::IDENTITY);
-        pin(m, 0.0400, brass);
+        pin(m, 0.0360, brass);
         m.pop();
     });
     belt(&mut b, &coat, 0.036, 0.058, hide, None);

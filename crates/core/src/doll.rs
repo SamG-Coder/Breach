@@ -286,7 +286,7 @@ impl Mood {
             Halvard => return Mood { lids: 0.18, ..Mood::new(0.22, 0.30) },
             Gwen | Osman | Bea | Sol => (0.05, 0.25, 0.05),
             // Nothing about her is quiet.
-            Quiet => return Mood { gape: 0.42, ..Mood::new(0.05, 0.95) },
+            Quiet => return Mood { gape: 0.80, ..Mood::new(0.10, 0.95) },
             Regards | RegardsBare => return Mood { lids: 0.22, ..Mood::new(-0.05, 0.10) },
             Wick => (0.30, 0.45, 0.20),
             Vantage => return Mood { lids: 0.14, ..Mood::new(-0.30, 0.05) },

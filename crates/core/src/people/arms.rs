@@ -172,16 +172,30 @@ fn notched(shape: &[(f32, f32, f32, f32)], at: f32, h: f32, d: f32) -> Vec<(f32,
     out
 }
 
+/// Where his hook has been the steel is new and bright, and a crack runs on from there: one is meant to
+/// find it again from the other side of a street. The edge is at `edge`, the notch `d` deep.
+fn bitten(b: &mut Builder, edge: f32, y: f32, down: f32, up: f32, d: f32, thick: f32) {
+    let deep = v3(edge - d, y, 0.0);
+    b.with(steel(0xfbfcff, 0.14));
+    b.beam(v3(edge, y - down, 0.0), deep, 0.0052, thick, Vec3::Z, 0.0);
+    b.beam(deep, v3(edge, y + up, 0.0), 0.0052, thick, Vec3::Z, 0.0);
+    b.with(Mat::hex(0x15131a, layer::NONE, 0.9));
+    b.tube(&[deep, deep + v3(-0.010, 0.004, 0.0), deep + v3(-0.015, 0.019, 0.0), deep + v3(-0.026, 0.026, 0.0)], &[0.0022, 0.0016, 0.0012, 0.0003], 4, thick / 0.0032, Vec3::X, true);
+}
+
 // ---------------------------------------------------------------- Longblades
 
 fn long(b: &mut Builder, step: usize, cut: bool) {
     let plain = |s: &[(f32, f32, f32)]| s.iter().map(|q| (q.0, 0.0, q.1, q.2)).collect::<Vec<_>>();
-    let shaped = |s: &[(f32, f32, f32)], at: f32, d: f32| if cut { notched(&plain(s), at, 0.030, d) } else { plain(s) };
+    let shaped = |s: &[(f32, f32, f32)], at: f32, d: f32| if cut { notched(&plain(s), at, 0.042, d) } else { plain(s) };
     match step {
         0 => {
             // The point broke off before anybody's time, and somebody has ground what was left.
-            let s = shaped(&[(0.0, 0.027, 0.027), (0.17, 0.027, 0.027), (0.185, 0.021, 0.027), (0.20, 0.027, 0.027), (0.44, 0.026, 0.026), (0.455, 0.026, 0.019), (0.475, 0.026, 0.026), (0.71, 0.025, 0.025), (0.722, 0.018, 0.025), (0.74, 0.025, 0.025), (0.90, 0.024, 0.024), (1.0, 0.021, -0.009)], 0.585, 0.021);
+            let s = shaped(&[(0.0, 0.027, 0.027), (0.17, 0.027, 0.027), (0.185, 0.021, 0.027), (0.20, 0.027, 0.027), (0.44, 0.026, 0.026), (0.455, 0.026, 0.019), (0.475, 0.026, 0.026), (0.71, 0.025, 0.025), (0.722, 0.018, 0.025), (0.74, 0.025, 0.025), (0.90, 0.024, 0.024), (1.0, 0.021, -0.009)], 0.585, 0.024);
             bent(b, Y0, 0.735, 0.013, 0.60, &s, &|_| steel(0x98948f, 0.46), &|_| steel(0xc3beb6, 0.38));
+            if cut {
+                bitten(b, 0.0255, Y0 + 0.735 * 0.585, 0.031, 0.019, 0.024, 0.0090);
+            }
             // A dent somebody has knocked out again, nearly.
             b.with(steel(0x6d6965, 0.5));
             for z in [-1.0f32, 1.0] {
@@ -202,8 +216,11 @@ fn long(b: &mut Builder, step: usize, cut: bool) {
             b.cylinder(v3(0.0, -0.1205, 0.0), v3(0.0, -0.111, 0.0), 0.0125, 0.0125, 8, true);
         }
         1 => {
-            let s = shaped(&[(0.0, 0.026, 0.026), (0.02, 0.034, 0.034), (0.060, 0.030, 0.030), (0.105, 0.030, 0.030), (0.150, 0.030, 0.030), (0.195, 0.030, 0.030), (0.80, 0.0285, 0.0285), (0.90, 0.0255, 0.0255), (1.0, 0.0, 0.0)], 0.585, 0.022);
+            let s = shaped(&[(0.0, 0.026, 0.026), (0.02, 0.034, 0.034), (0.060, 0.030, 0.030), (0.105, 0.030, 0.030), (0.150, 0.030, 0.030), (0.195, 0.030, 0.030), (0.80, 0.0285, 0.0285), (0.90, 0.0255, 0.0255), (1.0, 0.0, 0.0)], 0.585, 0.025);
             bent(b, Y0, 0.840, 0.015, 0.50, &s, &|t| tempered(t, 0.060, 0.045), &|t| if (0.060..0.195).contains(&t) { tempered(t, 0.060, 0.045).tint(1.2) } else { keen() });
+            if cut {
+                bitten(b, 0.0290, Y0 + 0.840 * 0.585, 0.035, 0.022, 0.025, 0.0100);
+            }
             // A guard with room in it: two arms that rise like the bracket of a lamp, and catch.
             b.with(brass());
             for x in [-1.0f32, 1.0] {
@@ -547,10 +564,10 @@ fn door(b: &mut Builder, half: Half) {
     let gold = steel(0xe3ae44, 0.26);
     let lamp = Mat::glow(0xffc566, 1.25);
     // From here on as somebody sees it who has come to visit: x to the right, z towards them.
-    b.push(Mat4::from_rotation_translation(Quat::from_rotation_y(PI), v3(-0.10, 0.0, -0.100)));
-    let (y0, y1, w, t) = (-0.950f32, 0.500f32, 0.330f32, 0.046f32);
+    b.push(Mat4::from_rotation_translation(Quat::from_rotation_y(PI), v3(-0.10, -0.060, -0.100)));
+    let (y0, y1, w, t) = (-1.000f32, 0.500f32, 0.345f32, 0.046f32);
     // Where it will split, or has.
-    const CRACK: [(f32, f32); 13] = [(-0.95, -0.050), (-0.82, -0.012), (-0.71, -0.070), (-0.55, -0.004), (-0.43, -0.052), (-0.29, 0.014), (-0.17, -0.040), (-0.05, 0.020), (0.06, -0.014), (0.17, 0.018), (0.28, -0.026), (0.39, 0.030), (0.50, -0.012)];
+    const CRACK: [(f32, f32); 13] = [(-1.00, -0.050), (-0.84, -0.012), (-0.71, -0.070), (-0.55, -0.004), (-0.43, -0.052), (-0.29, 0.014), (-0.17, -0.040), (-0.05, 0.020), (0.06, -0.014), (0.17, 0.018), (0.28, -0.026), (0.39, 0.030), (0.50, -0.012)];
     let crack = |y: f32| { let i = CRACK.windows(2).position(|q| y <= q[1].0).unwrap_or(11); let (p, q) = (CRACK[i], CRACK[i + 1]); lerp(p.1, q.1, saturate((y - p.0) / (q.0 - p.0))) };
     let left = |y: f32| if half == Half::Four { crack(y) } else { -w };
     let right = |y: f32| if half == Half::One { crack(y) } else { w };
@@ -577,8 +594,8 @@ fn door(b: &mut Builder, half: Half) {
     }
     // Panels.
     for x in [-0.160f32, 0.160].into_iter().filter(|x| has(*x)) {
-        let c = v3(x, -0.560, t);
-        let (hw, hh) = (0.116, 0.262);
+        let c = v3(x, -0.585, t);
+        let (hw, hh) = (0.122, 0.288);
         b.with(line).cube(c, v3(hw, hh, 0.0020), 0.0);
         b.with(teal.tint(1.12)).cube(c + Vec3::Z * 0.006, v3(hw - 0.030, hh - 0.030, 0.0085), 0.0080);
         b.with(teal.tint(0.86));
@@ -597,8 +614,8 @@ fn door(b: &mut Builder, half: Half) {
     }
     let span = |a: f32, c: f32, y: f32| (a.max(left(y) + 0.004), c.min(right(y) - 0.004));
     // Kick plate and letter slot.
-    let (p, q) = span(-0.290, 0.290, -0.890);
-    b.with(gold).cube(v3((p + q) * 0.5, -0.892, t), v3((q - p) * 0.5, 0.040, 0.0035), 0.0015);
+    let (p, q) = span(-0.305, 0.305, -0.940);
+    b.with(gold).cube(v3((p + q) * 0.5, -0.942, t), v3((q - p) * 0.5, 0.040, 0.0035), 0.0015);
     let (p, q) = span(-0.148, 0.148, -0.145);
     b.with(gold).cube(v3((p + q) * 0.5, -0.145, t), v3((q - p) * 0.5, 0.043, 0.0050), 0.0025);
     let (p, q) = span(-0.118, 0.118, -0.145);

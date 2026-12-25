@@ -1,7 +1,7 @@
 //! How bodies move: walking and running worked out from speed, attacks from key poses.
 
 use crate::beast::Stance;
-use crate::cast::Who;
+use crate::cast::{Gear, Who};
 use crate::math::*;
 use crate::rig::{bone, Pose, Rig, L, R, SIDE};
 use glam::{Vec2, Vec3};
@@ -189,8 +189,10 @@ impl Manner {
 /// What a hand can be busy with while the rest of the body does something else.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Load {
-    /// Somebody's front door on the left arm: 0 it stands on the ground, 1 it is held up in front.
+    /// Somebody's front door on the left arm: 0 it stands on the ground beside her, 1 she is behind it.
     Door(f32),
+    /// The same door on the way somewhere, beside one like a suitcase.
+    Luggage,
     /// A lantern in the right hand, as high as the chest.
     Lantern,
     /// A stub of a candle in the right hand and the left one round its flame.
@@ -219,11 +221,12 @@ pub fn carry(rig: &Rig, p: &mut Pose, what: Load, k: f32) {
     let go = p.hips * rig.leg_len();
     match what {
         Load::Door(up) => {
-            // Its foot is 95 cm under the grip.
-            let stands = v(-sh.x - 0.165, 0.958, -0.235);
-            let raised = v(-0.150, sh.y - 0.215, -0.400) + go;
-            place(rig, p, L, stands.lerp(raised, up), v(0.02, 1.0, 0.03), v(-1.0, lerp(0.35, -0.10, up), lerp(0.55, -0.05, up)), k);
+            // Its foot is 1.06 m under the grip, and the grip a hand's breadth below the wrist.
+            let stands = v(-sh.x - 0.118, 1.125, -0.155);
+            let before = v(-0.085, (1.135 + go.y).max(1.115), -0.170 + go.z);
+            place(rig, p, L, stands.lerp(before, up), v(0.02, 1.0, 0.03), v(-1.0, lerp(0.18, -0.20, up), lerp(0.25, -0.10, up)), k);
         }
+        Load::Luggage => place(rig, p, L, v(-sh.x - 0.100, 1.250, -0.100) + go * 0.5, v(0.04, 1.0, 0.14), v(-0.30, -0.20, 1.0), k),
         Load::Lantern => place(rig, p, R, v(0.090, sh.y + 0.005, -0.345) + go, Vec3::Y, v(0.75, -1.0, 0.25), k),
         Load::Candle => {
             place(rig, p, R, v(0.075, sh.y - 0.150, -0.315) + go, v(-0.05, 1.0, -0.05), v(0.80, -1.0, 0.25), k);
@@ -234,6 +237,20 @@ pub fn carry(rig: &Rig, p: &mut Pose, what: Load, k: f32) {
             p.torso.x += 0.10 * k;
             p.head.x -= 0.08 * k;
         }
+    }
+}
+
+/// Whatever somebody has in their hands, laid over a pose in one call, before it is solved: a door, a
+/// lantern, a candle. `speed` is how fast they go, `fight` how much of a fight it is.
+pub fn laden(rig: &Rig, p: &mut Pose, right: Option<Gear>, left: Option<Gear>, speed: f32, fight: f32) {
+    if let Some(Gear::Door | Gear::HalfDoor) = left {
+        carry(rig, p, Load::Door(fight), 1.0);
+        carry(rig, p, Load::Luggage, smoothstep(0.4, 1.4, speed) * (1.0 - fight));
+    }
+    match right {
+        Some(Gear::Lantern) if fight < 0.5 => carry(rig, p, Load::Lantern, smoothstep(0.0, 1.0, speed)),
+        Some(Gear::Stub) => carry(rig, p, Load::Candle, 1.0),
+        _ => {}
     }
 }
 
