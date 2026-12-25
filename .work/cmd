@@ -1,1 +1,1 @@
-cg test -p breach-render -- shaders --nocapture
+shot folk .work/out/whole3.png see=full,whole,behind,back tile=330,470 fast=1 warm=4

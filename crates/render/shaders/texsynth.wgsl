@@ -225,42 +225,11 @@ fn surface(uv: vec2f, L: u32) -> Surf {
       }
       s.rough = 0.8; s.ao = 1.0; s.bump = 0.8;
     }
-    case 5u: { // the floor of Paperwood: sheets over sheets, some written on, and pulp between them
-      let g = steps3(0.6 * dabs(uv, vec2i(7, 6), 2.0, 61.0) + 0.4 * fbm(uv * 4.0, 4, 3, 62.0));
-      s.col = mix(vec3f(0.235, 0.180, 0.115), vec3f(0.380, 0.305, 0.200), g);
-      s.h = 0.22 + 0.08 * g;
-      for (var k = 0; k < 6; k++) {
-        let n = 4 + (k % 3);
-        let q = uv * f32(n) + f32(k) * 0.371;
-        let i = vec2i(floor(q));
-        for (var y = -1; y <= 1; y++) {
-          for (var x = -1; x <= 1; x++) {
-            let o = vec2i(x, y);
-            let h = h2(i + o, n, 63.0 + f32(k) * 5.0);
-            let e = h2(i + o, n, 91.0 + f32(k) * 5.0);
-            if (e.y < 0.30) { continue; }
-            let r = fract(q) - vec2f(o) - 0.5 - (h - 0.5) * 0.9;
-            let a = e.x * 6.283;
-            let p = vec2f(r.x * cos(a) + r.y * sin(a), r.y * cos(a) - r.x * sin(a));
-            let half = vec2f(0.265, 0.375) * (0.80 + 0.35 * h.y);
-            // Its shade first, a little to one side.
-            let sh = abs(p - vec2f(0.022, -0.026)) - half;
-            if (max(sh.x, sh.y) < 0.0) { s.col *= 0.80; }
-            let d = abs(p) - half;
-            if (max(d.x, d.y) >= 0.0) { continue; }
-            var c = mix(vec3f(0.905, 0.830, 0.660), vec3f(0.780, 0.610, 0.340), step(0.72, fract(h.x * 7.3)));
-            c = mix(c, vec3f(0.950, 0.915, 0.820), step(0.70, fract(h.y * 5.1)));
-            c *= mix(0.90, 1.04, step(0.0, p.x));
-            // Lines in a hand nobody knows, of unequal length.
-            let l = p.y / half.y * 6.5;
-            let long = h2(vec2i(i32(floor(l)) + 9, i32(e.x * 99.0)), 97, 77.0).x;
-            if (fract(h.x * 3.1) > 0.45 && abs(p.y) < half.y * 0.78 && fract(l) < 0.20 && p.x > -half.x * 0.76 && p.x < half.x * mix(-0.1, 0.76, long)) { c *= vec3f(0.36, 0.33, 0.38); }
-            s.col = c;
-            s.h = 0.52 + 0.06 * f32(k);
-          }
-        }
-      }
-      s.ao = 0.80 + 0.20 * sm(0.2, 0.6, s.h); s.bump = 0.35;
+    case 5u: { // snow
+      let g = steps3(0.6 * dabs(uv, vec2i(5, 4), 1.0, 61.0) + 0.4 * fbm(uv * 3.0, 3, 3, 62.0));
+      s.h = 0.5 + 0.2 * g;
+      s.col = mix(vec3f(0.660, 0.770, 0.930), vec3f(0.900, 0.940, 0.985), g);
+      s.rough = 0.8; s.bump = 0.4;
     }
     case 6u: { // cobblestones, each in its own shade, lit from the upper left
       let wob = (vec2f(fbm(uv * 7.0, 7, 2, 71.0), fbm(uv * 7.0, 7, 2, 72.0)) - 0.5) * 0.30;

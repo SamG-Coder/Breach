@@ -353,7 +353,7 @@ impl Renderer {
     fn pipelines(g: &Gpu, g0: &BindGroupLayout, l: &Layouts, format: TextureFormat) -> Passes {
         let ssao = g.shader("ssao", src::SSAO);
         let light = g.shader("lighting", src::LIGHTING);
-        let water = g.shader("water", &[&[src::pools().as_str()], src::WATER].concat());
+        let water = g.shader("water", src::WATER);
         let volume = g.shader("volume", src::VOLUME);
         let post = g.shader("post", src::POST);
         let exposure = g.shader("exposure", src::EXPOSURE);
@@ -619,7 +619,7 @@ impl Renderer {
             r.set_pipeline(&p.water);
             r.set_bind_group(0, &self.group0.group, &[]);
             r.set_bind_group(1, &t.g_water, &[]);
-            r.draw(0..6 * breach_core::terrain::WATERS.len() as u32, 0..1);
+            r.draw(0..6, 0..1);
         } else if e.wetness > 0.0 {
             enc.copy_texture_to_texture(t.hdr.0.as_image_copy(), t.copy.as_image_copy(), t.copy.size());
             full(&mut enc, "wet floor", &t.hdr.1, true, &p.wet, &[&t.g_water]);

@@ -14,15 +14,8 @@ pub mod leaf {
     pub const FERN: u8 = 20;
     pub const BUSH: u8 = 21;
     pub const IVY: u8 = 22;
-    /// Broad leaves in the gold of a dry country; a tint makes olive of them.
-    pub const DRY: u8 = 23;
-    /// Sheets of paper where others have leaves.
-    pub const PAGES: u8 = 24;
-    /// A thread with pages on it, hanging down.
-    pub const THREAD: u8 = 25;
-    /// Quills, growing out of ink.
-    pub const QUILL: u8 = 26;
-    pub const COUNT: usize = 11;
+    pub const REED: u8 = 23;
+    pub const COUNT: usize = 8;
 }
 
 pub struct LeafAtlas {
@@ -40,7 +33,6 @@ enum Outline {
     Needle,
     Petal,
     Blade,
-    Sheet,
 }
 
 #[derive(Clone, Copy)]
@@ -73,7 +65,6 @@ fn half_width(s: Outline, u: f32) -> f32 {
         Outline::Needle => smoothstep(0.0, 0.08, u) * smoothstep(1.0, 0.65, u),
         Outline::Petal => smoothstep(0.0, 0.75, u).powf(0.8) * (1.0 - smoothstep(0.86, 1.0, u)).powf(0.5),
         Outline::Blade => smoothstep(0.0, 0.05, u) * (1.0 - u).powf(0.55),
-        Outline::Sheet => smoothstep(0.0, 0.012, u) * smoothstep(1.0, 0.988, u) * (0.94 + 0.06 * u),
     }
 }
 
@@ -170,16 +161,6 @@ impl Canvas {
             trans: 0.0,
             shadow: 0.0,
         });
-    }
-
-    /// A sheet of paper, and with some luck a few lines on it.
-    fn sheet(&mut self, s: &Stamp, lines: usize, r: &mut Rng) {
-        self.stamp(s);
-        let d = Vec2::new(s.angle.cos(), s.angle.sin());
-        for j in 0..lines {
-            let from = s.base + d * s.len * (0.16 + 0.125 * j as f32) - d.perp() * s.len * s.width * 0.68;
-            self.twig(from, from + d.perp() * s.len * s.width * 1.36 * r.range(0.45, 1.0), 0.0021, Vec3::new(0.085, 0.070, 0.100));
-        }
     }
 
     /// Bleeds colour into empty texels, then builds mips that keep coverage, so
@@ -283,68 +264,12 @@ impl LeafAtlas {
         // Three pots of paint: what lies under, the body, and what catches the light.
         let mix3 = |t: f32, p: [Vec3; 3]| if t < 0.42 { p[0] } else if t < 0.80 { p[1] } else { p[2] };
         match which {
-            leaf::PAGES => {
-                // The way other crowns are painted, only that these are sheets: a fold down the middle of each,
-                // the free edge standing over the dark of the next, and somebody's hand on every other one.
-                let cream = [v(0.470, 0.335, 0.170), v(0.800, 0.655, 0.405), v(0.940, 0.870, 0.700)];
-                let gold = [v(0.400, 0.210, 0.045), v(0.720, 0.430, 0.085), v(0.900, 0.640, 0.190)];
-                let count = 50;
-                for i in 0..count {
-                    let k = i as f32 / count as f32;
-                    let y = lerp(0.27, 0.92, k) + r.s() * 0.05;
-                    let half = 0.37 * (PI * ((y - 0.06) * 1.02).clamp(0.05, 0.95)).sin().powf(0.45);
-                    let x = r.s() * half;
-                    let paint = if r.chance(0.28) { gold } else { cream };
-                    let s = Stamp {
-                        base: Vec2::new(0.5 + x, y),
-                        angle: up + x * 1.9 + r.s() * 0.60,
-                        len: r.range(0.185, 0.250),
-                        width: r.range(0.33, 0.41),
-                        shape: Outline::Sheet,
-                        color: mix3(1.02 - 0.85 * k + 0.32 * r.s(), paint),
-                        tilt: Vec2::new(r.s(), r.s()) * 0.24,
-                        trans: 0.95,
-                        shadow: 0.85,
-                    };
-                    let lines = if r.chance(0.5) { 3 + r.below(4) } else { 0 };
-                    c.sheet(&s, lines, &mut r);
-                }
-            }
-            leaf::THREAD => {
-                // It hangs from the lower edge of the picture, where it is tied on, to the upper one.
-                let at = |t: f32| Vec2::new(0.5 + 0.016 * (t * 7.0).sin(), 1.0 - t * 0.97);
-                for i in 0..12 {
-                    c.twig(at(i as f32 / 12.0), at((i as f32 + 1.08) / 12.0), 0.0040, v(0.140, 0.095, 0.075));
-                }
-                for i in 0..9 {
-                    let side = if i % 2 == 0 { 1.0f32 } else { -1.0 };
-                    let t = 0.07 + i as f32 * 0.097;
-                    let paint = if i % 4 == 2 { v(0.760, 0.480, 0.110) } else { v(0.900, 0.820, 0.620) };
-                    let s = Stamp { base: at(t) - Vec2::new(side * 0.012, 0.0), angle: up + side * r.range(0.30, 0.75), len: r.range(0.125, 0.160), width: 0.36, shape: Outline::Sheet, color: paint * r.range(0.86, 1.04), tilt: Vec2::new(side * 0.25, 0.0), trans: 0.95, shadow: 0.7 };
-                    c.sheet(&s, if r.chance(0.6) { 4 } else { 0 }, &mut r);
-                }
-            }
-            leaf::QUILL => {
-                for i in 0..11 {
-                    let k = i as f32 / 10.0 * 2.0 - 1.0;
-                    let a = up + k * 0.52 + r.s() * 0.07;
-                    let (len, b) = (r.range(0.70, 0.94) * (1.0 - 0.18 * k.abs()), Vec2::new(0.5 + k * 0.10, 1.0));
-                    let d = Vec2::from_angle(a);
-                    let tone = r.range(0.80, 1.0);
-                    // A bare shaft, a vane on both sides of it, and the tip dipped.
-                    c.twig(b, b + d * len * 0.96, 0.0052, v(0.620, 0.520, 0.380));
-                    c.stamp(&Stamp { base: b + d * len * 0.28, angle: a, len: len * 0.72, width: 0.092, shape: Outline::Oval, color: v(0.930, 0.900, 0.830) * tone, tilt: Vec2::new(k * 0.3, 0.0), trans: 0.8, shadow: 0.8 });
-                    c.stamp(&Stamp { base: b + d * len * 0.80, angle: a, len: len * 0.20, width: 0.20, shape: Outline::Blade, color: v(0.040, 0.034, 0.055), tilt: Vec2::ZERO, trans: 0.2, shadow: 0.0 });
-                    c.twig(b + d * len * 0.25, b + d * len * 0.90, 0.0028, v(0.520, 0.440, 0.330));
-                }
-            }
-            leaf::BROAD | leaf::BIRCH | leaf::BUSH | leaf::DRY => {
+            leaf::BROAD | leaf::BIRCH | leaf::BUSH => {
                 // A clump that hangs like a shingle: leaves fan out towards the free edge, and
                 // the light ones lie at the tips, over the dark of the next clump below.
                 let (count, len, wid, shape, paint) = match which {
                     leaf::BROAD => (96, 0.225, 0.25, Outline::Oval, [v(0.050, 0.190, 0.062), v(0.115, 0.330, 0.070), v(0.255, 0.480, 0.085)]),
                     leaf::BIRCH => (112, 0.185, 0.29, Outline::Heart, [v(0.105, 0.265, 0.060), v(0.235, 0.430, 0.070), v(0.430, 0.590, 0.105)]),
-                    leaf::DRY => (104, 0.200, 0.27, Outline::Oval, [v(0.330, 0.200, 0.050), v(0.620, 0.430, 0.095), v(0.860, 0.680, 0.210)]),
                     _ => (104, 0.200, 0.23, Outline::Oval, [v(0.040, 0.165, 0.066), v(0.085, 0.285, 0.085), v(0.185, 0.420, 0.100)]),
                 };
                 for i in 0..count {
@@ -425,7 +350,7 @@ impl LeafAtlas {
             }
             leaf::FERN => {
                 let (b, e) = (Vec2::new(0.5, 1.0), Vec2::new(0.5, 0.02));
-                c.twig(b, e, 0.014, v(0.24, 0.20, 0.11));
+                c.twig(b, e, 0.014, v(0.16, 0.24, 0.06));
                 for i in 0..15 {
                     let t = 0.07 + i as f32 / 15.0 * 0.90;
                     let l = 0.47 * (PI * (t * 0.86 + 0.13).powf(0.9)).sin().max(0.07);
@@ -436,7 +361,7 @@ impl LeafAtlas {
                             len: l * r.range(0.94, 1.05),
                             width: 0.029 / l.max(0.10),
                             shape: Outline::Oval,
-                            color: mix3(0.30 + 0.45 * t + 0.25 * r.f(), [v(0.200, 0.225, 0.135), v(0.400, 0.420, 0.255), v(0.700, 0.670, 0.460)]),
+                            color: mix3(0.30 + 0.45 * t + 0.25 * r.f(), [v(0.070, 0.220, 0.055), v(0.150, 0.360, 0.065), v(0.300, 0.510, 0.095)]),
                             tilt: Vec2::new(s * 0.15, 0.0),
                             trans: 0.9,
                             shadow: 0.6,
@@ -444,8 +369,7 @@ impl LeafAtlas {
                     }
                 }
             }
-            _ => {
-                // Ivy.
+            leaf::IVY => {
                 for i in 0..84 {
                     let y = i as f32 / 84.0;
                     let spread = 0.40 * (1.0 - 0.55 * (1.0 - y));
@@ -461,6 +385,30 @@ impl LeafAtlas {
                         trans: 0.7,
                         shadow: 0.9,
                     });
+                }
+            }
+            _ => {
+                // Reeds, and three bulrushes among them.
+                for i in 0..30 {
+                    let x = 0.5 + r.s() * 0.30;
+                    let lean = (x - 0.5) * 1.1 + r.s() * 0.14;
+                    let k = i as f32 / 30.0;
+                    c.stamp(&Stamp {
+                        base: Vec2::new(x, 1.0),
+                        angle: up + lean,
+                        len: r.range(0.50, 0.92),
+                        width: r.range(0.026, 0.038),
+                        shape: Outline::Blade,
+                        color: mix3(0.45 * k + 0.55 * r.f(), [v(0.090, 0.220, 0.060), v(0.200, 0.370, 0.075), v(0.420, 0.520, 0.130)]),
+                        tilt: Vec2::new(r.s() * 0.3, 0.0),
+                        trans: 0.9,
+                        shadow: 0.7,
+                    });
+                }
+                for (x, a, l) in [(0.40f32, -0.10f32, 0.92f32), (0.56, 0.05, 0.97), (0.68, 0.17, 0.84)] {
+                    let (b, d) = (Vec2::new(x, 1.0), Vec2::from_angle(up + a));
+                    c.twig(b, b + d * l, 0.0075, v(0.240, 0.360, 0.090));
+                    c.twig(b + d * (l - 0.22), b + d * (l - 0.05), 0.026, v(0.260, 0.120, 0.050));
                 }
             }
         }
@@ -507,8 +455,6 @@ struct Card {
     tint: f32,
     /// The mass it belongs to.
     puff: Puff,
-    /// Another texture than the rest of the crown has.
-    leaf: Option<u8>,
 }
 
 struct Skeleton {
@@ -589,7 +535,7 @@ fn dress(r: &mut Rng, puffs: &[Puff], card: f32, n: usize) -> Vec<Card> {
             let dir = (down + out_of * lift).normalize();
             let normal = (out_of - dir * out_of.dot(dir) + r.unit3() * 0.12).normalize();
             let w = card * r.range(0.88, 1.18);
-            cards.push(Card { pos: at, dir, normal, w, h: w, pick: r.f(), tint: p.tint * r.range(0.92, 1.06), puff: *p, leaf: None });
+            cards.push(Card { pos: at, dir, normal, w, h: w, pick: r.f(), tint: p.tint * r.range(0.92, 1.06), puff: *p });
         }
     }
     cards
@@ -708,7 +654,7 @@ fn grow_conifer(height: f32, spread: f32, seed: u64) -> Skeleton {
             let flat = Vec3::new(a.cos(), 0.0, a.sin());
             let normal = (flat - dir * flat.dot(dir)).normalize();
             let w = (out * TAU / count as f32 * 1.75).max((h * 0.62).min(out * 1.5));
-            cards.push(Card { pos: p + Vec3::Y * 0.10, dir, normal, w, h, pick: 0.0, tint: r.range(0.84, 1.0), puff: around, leaf: None });
+            cards.push(Card { pos: p + Vec3::Y * 0.10, dir, normal, w, h, pick: 0.0, tint: r.range(0.84, 1.0), puff: around });
         }
     }
     Skeleton {
@@ -724,8 +670,6 @@ fn grow_conifer(height: f32, spread: f32, seed: u64) -> Skeleton {
 
 struct Bark {
     mat: Mat,
-    /// Everything thinner than the stem, if that looks different.
-    twig: Option<Mat>,
     leaf: u8,
     leaf_tint: Vec3,
     /// The dark between the leaves.
@@ -761,7 +705,6 @@ fn mesh_tree(s: &Skeleton, b: &Bark, detail: u32) -> Part {
             radii = vec![radii[0], radii[radii.len() / 2], radii[radii.len() - 1]];
         }
         let v0 = solid.mesh.verts.len();
-        solid.with(if l.level == 0 { b.mat } else { b.twig.unwrap_or(b.mat) });
         solid.ao = if l.level == 0 { 1.0 } else { 0.72 };
         solid.tube(&pts, &radii, segs, 1.0, Vec3::X, false);
         for v in &mut solid.mesh.verts[v0..] {
@@ -833,7 +776,7 @@ fn mesh_leaves(s: &Skeleton, b: &Bark, detail: u32) -> Mesh {
             continue;
         }
         if b.leaf != leaf::NEEDLE {
-            leafy.with(Mat { color: b.leaf_tint * c.tint, layer: c.leaf.unwrap_or(b.leaf), model: model::FOLIAGE, rough: 0.9, metal: 0.0, emissive: 0.0 });
+            leafy.with(Mat { color: b.leaf_tint * c.tint, layer: b.leaf, model: model::FOLIAGE, rough: 0.9, metal: 0.0, emissive: 0.0 });
             let (n, ao) = light(c.pos, &c.puff);
             leafy.ao = ao;
             let ids = [(0.0f32, 1.0f32), (1.0, 1.0), (1.0, 0.0), (0.0, 0.0)].map(|(u, v)| {
@@ -875,53 +818,96 @@ fn tree_model(name: &'static str, s: &Skeleton, b: &Bark, near: f32, far: f32) -
     Model { name, lods: vec![(mesh_tree(s, b, 0), near), (mesh_tree(s, b, 1), far)], impostor: 3200.0, shell: false }
 }
 
+pub const TREE_KINDS: usize = 9;
+
 fn bark(c: u32) -> Mat {
     Mat::hex(c, layer::BARK, 0.92)
 }
 
-/// What grows on the Marches, by its number.
-pub mod tree {
-    /// Bent by the wind all its life, towards +X.
-    pub const THORN: u16 = 0;
-    /// A bare stem and a crown as flat as a table.
-    pub const PARASOL: u16 = 1;
-    pub const OLIVE: u16 = 3;
-    pub const PINE: u16 = 4;
-    pub const CYPRESS: u16 = 5;
-    pub const POPLAR: u16 = 7;
-    pub const DEAD: u16 = 8;
-    /// White, with pages for leaves: four of them, the third old and split, the last hardly more than a rod.
-    pub const PAPER: u16 = 9;
-    pub const KINDS: usize = 13;
-}
-
+/// Wild trees: three broadleaf, three conifers, two birches and a dead one.
 pub fn trees() -> Vec<Model> {
     let v = Vec3::new;
-    let oak = |tint: Vec3, heart: Vec3| Bark { mat: bark(0xb09078), twig: None, leaf: leaf::DRY, leaf_tint: tint, heart };
-    let gold = oak(v(0.94, 0.80, 0.52), v(0.200, 0.118, 0.030));
-    let olive = oak(v(0.42, 0.62, 0.66), v(0.085, 0.092, 0.034));
-    let pine = Bark { mat: bark(0xa87a62), twig: None, leaf: leaf::NEEDLE, leaf_tint: v(0.80, 0.72, 0.78), heart: v(0.016, 0.058, 0.050) };
-    let dark = Bark { mat: bark(0x8a7268), twig: None, leaf: leaf::BUSH, leaf_tint: v(0.42, 0.40, 0.58), heart: v(0.010, 0.030, 0.028) };
-    let flat = |h: f32, rings| Species { trunk: h, radius: h * 0.030, rings, flat: 0.44, gnarl: 0.26 };
-    let tall = |h: f32, rings, flat| Species { trunk: h, radius: h * 0.018, rings, flat, gnarl: 0.05 };
-    let near = |name, s: &Skeleton, b: &Bark| tree_model(name, s, b, 42.0, 135.0);
-    let mut all = vec![
-        windswept(&gold),
-        near("parasol a", &grow(&flat(11.0, &[(0.78, 0.330, 0.150, 7), (0.84, 0.190, 0.165, 5), (0.90, 0.020, 0.170, 1)]), 11), &gold),
-        near("parasol b", &grow(&flat(8.6, &[(0.74, 0.390, 0.165, 7), (0.82, 0.210, 0.190, 4), (0.88, 0.040, 0.180, 1)]), 23), &olive),
-        near("olive", &grow(&Species { trunk: 6.4, radius: 0.34, rings: &[(0.50, 0.330, 0.190, 6), (0.68, 0.230, 0.210, 4), (0.84, 0.050, 0.200, 1)], flat: 0.78, gnarl: 0.46 }, 37), &olive),
-        near("pine", &grow_conifer(15.0, 3.1, 41), &pine),
-        near("cypress a", &grow(&tall(13.0, &[(0.16, 0.012, 0.074, 2), (0.27, 0.010, 0.088, 2), (0.39, 0.008, 0.090, 2), (0.51, 0.008, 0.084, 2), (0.63, 0.006, 0.074, 2), (0.75, 0.004, 0.060, 1), (0.86, 0.0, 0.044, 1), (0.95, 0.0, 0.026, 1)], 1.75), 53), &dark),
-        near("cypress b", &grow(&tall(9.5, &[(0.17, 0.014, 0.086, 2), (0.30, 0.012, 0.100, 2), (0.44, 0.010, 0.098, 2), (0.58, 0.008, 0.086, 2), (0.72, 0.004, 0.068, 1), (0.85, 0.0, 0.048, 1), (0.95, 0.0, 0.028, 1)], 1.70), 67), &dark),
-        near("poplar", &grow(&tall(14.5, &[(0.22, 0.030, 0.070, 3), (0.34, 0.036, 0.078, 3), (0.46, 0.036, 0.080, 3), (0.58, 0.032, 0.076, 3), (0.70, 0.024, 0.068, 2), (0.82, 0.010, 0.058, 2), (0.92, 0.0, 0.042, 1)], 1.45), 71), &gold),
-        near("dead", &bones(7.5, 97), &Bark { mat: bark(0xa09aa6), twig: None, leaf: leaf::DRY, leaf_tint: Vec3::ONE, heart: Vec3::ZERO }),
-    ];
-    all.extend(paper_birches());
-    all
+    let oak = Bark { mat: bark(0xb58a68), leaf: leaf::BROAD, leaf_tint: Vec3::ONE, heart: v(0.036, 0.130, 0.050) };
+    let pine = Bark { mat: bark(0xa87a62), leaf: leaf::NEEDLE, leaf_tint: Vec3::ONE, heart: v(0.018, 0.080, 0.062) };
+    let birch = Bark { mat: bark(0xf4f0ea), leaf: leaf::BIRCH, leaf_tint: Vec3::ONE, heart: v(0.070, 0.170, 0.045) };
+    let broad = |h: f32, rings| Species { trunk: h, radius: h * 0.038, rings, flat: 0.80, gnarl: 0.20 };
+    let slim = |h: f32, rings| Species { trunk: h, radius: h * 0.016, rings, flat: 1.10, gnarl: 0.12 };
+    vec![
+        tree_model("oak a", &grow(&broad(10.5, &[(0.50, 0.330, 0.150, 7), (0.64, 0.235, 0.175, 5), (0.80, 0.110, 0.180, 3)]), 11), &oak, 42.0, 135.0),
+        tree_model("oak b", &grow(&broad(12.5, &[(0.46, 0.265, 0.135, 5), (0.60, 0.270, 0.155, 6), (0.75, 0.170, 0.160, 4), (0.88, 0.050, 0.145, 2)]), 23), &oak, 42.0, 135.0),
+        tree_model("oak c", &grow(&broad(8.5, &[(0.54, 0.350, 0.170, 6), (0.72, 0.200, 0.200, 4), (0.86, 0.040, 0.190, 1)]), 37), &oak, 42.0, 135.0),
+        tree_model("pine a", &grow_conifer(15.0, 3.4, 41), &pine, 42.0, 135.0),
+        tree_model("pine b", &grow_conifer(19.0, 3.9, 53), &pine, 42.0, 135.0),
+        tree_model("pine c", &grow_conifer(10.5, 2.7, 67), &pine, 42.0, 135.0),
+        tree_model("birch a", &grow(&slim(11.5, &[(0.40, 0.0, 0.082, 1), (0.43, 0.115, 0.082, 3), (0.52, 0.0, 0.095, 1), (0.57, 0.130, 0.098, 4), (0.67, 0.0, 0.100, 1), (0.73, 0.090, 0.098, 3), (0.80, 0.0, 0.100, 1), (0.90, 0.015, 0.105, 1)]), 71), &birch, 42.0, 135.0),
+        tree_model("birch b", &grow(&slim(13.5, &[(0.36, 0.0, 0.074, 1), (0.39, 0.105, 0.074, 3), (0.47, 0.0, 0.085, 1), (0.52, 0.125, 0.090, 4), (0.60, 0.0, 0.090, 1), (0.67, 0.105, 0.092, 4), (0.75, 0.0, 0.092, 1), (0.81, 0.060, 0.088, 2), (0.94, 0.010, 0.082, 1)]), 83), &birch, 42.0, 135.0),
+        tree_model("dead", &bones(7.5, 97), &Bark { mat: bark(0xa09aa6), ..oak }, 42.0, 135.0),
+    ]
 }
 
-/// A tree on a bare hill that has leant away from the wind all its life, towards +X.
-fn windswept(b: &Bark) -> Model {
+/// The old cherry on the island: a twisted trunk, and four storeys of blossom as flat as clouds.
+pub fn great_cherry() -> Model {
+    let v = Vec3::new;
+    let mut r = Rng::new(5);
+    let trunk = Limb {
+        pts: vec![v(0.0, -0.6, 0.0), v(0.55, 1.3, 0.15), v(0.35, 2.7, 0.55), v(-0.45, 4.0, 0.45), v(-0.75, 5.4, -0.15), v(-0.15, 7.0, -0.45)],
+        radii: vec![1.30, 1.20, 1.10, 1.06, 0.95, 0.62],
+        level: 0,
+    };
+    let (mut puffs, mut limbs) = (vec![], vec![]);
+    // Height, distance from the stem, size and flatness of the clouds of a storey.
+    for (k, (y, out, size, flat, n)) in [(8.7f32, 11.0f32, 3.8f32, 0.44f32, 9), (11.5, 6.9, 4.1, 0.48, 7), (14.3, 3.0, 4.0, 0.52, 4), (16.9, 0.2, 3.2, 0.60, 1)].into_iter().enumerate() {
+        let turn = r.f() * TAU;
+        for i in 0..n {
+            let a = turn + (i as f32 + r.s() * 0.22) / n as f32 * TAU;
+            let far = out * r.range(0.90, 1.10);
+            let c = v(a.cos() * far, y + r.s() * 0.8, a.sin() * far);
+            let q = size * r.range(0.86, 1.12);
+            let tint = [0.90f32, 0.95, 1.0, 1.0][k] * r.range(0.96, 1.0);
+            puffs.push(Puff { c, r: v(q, q * flat, q), tint });
+            // Up out of the trunk, then flat under its cloud.
+            let (from, _, fr) = on_limb(&trunk, [0.64, 0.80, 0.93, 1.0][k]);
+            let end = c - Vec3::Y * q * flat * 0.55;
+            let reach = v(end.x - from.x, 0.0, end.z - from.z);
+            let rise = Vec3::Y * (end.y - from.y);
+            let r0 = fr * [0.46f32, 0.42, 0.50, 0.7][k];
+            // As many bends as an old hand has, and forks where it meets the blossom.
+            let rough: Vec<Vec3> = vec![from, from + reach * 0.20 + rise * 0.42 + r.unit3() * 0.30, from + reach * 0.50 + rise * 0.80 + r.unit3() * 0.50, end, c + Vec3::Y * q * flat * 0.3];
+            let bent = Limb { radii: vec![r0, r0 * 0.74, r0 * 0.46, r0 * 0.20, 0.02], pts: rough, level: 1 };
+            let soft = |t: f32| (0..5).map(|i| on_limb(&bent, t + (i as f32 - 2.0) * 0.065).0).sum::<Vec3>() / 5.0;
+            for t in [0.40f32, 0.52, 0.64] {
+                let (p, d, w) = (soft(t), (soft(t + 0.05) - soft(t - 0.05)).normalize(), on_limb(&bent, t).2);
+                let side = d.cross(Vec3::Y).normalize_or(Vec3::X) * if r.chance(0.5) { 1.0 } else { -1.0 };
+                let l = q * r.range(0.50, 0.80);
+                let go = (d * 0.8 + side * 0.8 + Vec3::Y * 0.35).normalize();
+                limbs.push(Limb { pts: vec![p, p + go * l * 0.5 + r.unit3() * 0.15, p + (go + Vec3::Y * 0.35) * l], radii: vec![w * 0.60, w * 0.36, 0.02], level: 2 });
+            }
+            limbs.push(Limb { pts: (0..=10).map(|i| i as f32 / 10.0).map(soft).collect(), radii: (0..=10).map(|i| on_limb(&bent, i as f32 / 10.0).2).collect(), level: 1 });
+            if k == 0 {
+                // Sprays weeping from the rim.
+                let d = v(a.cos(), 0.0, a.sin());
+                for (s, o) in [(1.0f32, 0.42f32), (-1.0, 0.55)] {
+                    let w = r.range(1.7, 2.3);
+                    puffs.push(Puff { c: c + d * q * 0.55 + d.cross(Vec3::Y) * s * q * o - Vec3::Y * r.range(0.8, 1.5), r: v(w, w * 0.62, w), tint: tint * 0.96 });
+                }
+            }
+        }
+    }
+    let cards = dress(&mut r, &puffs, 0.56, 96);
+    // The stem goes on, thinner, up into the topmost cloud.
+    let mut trunk = trunk;
+    trunk.pts.extend([v(0.15, 9.2, -0.30), v(0.45, 11.6, 0.05), v(0.10, 14.6, 0.10)]);
+    trunk.radii.extend([0.40, 0.24, 0.08]);
+    limbs.push(trunk);
+    let b = Bark { mat: bark(0xb58a80), leaf: leaf::SAKURA, leaf_tint: Vec3::ONE, heart: HEART };
+    tree_model("great cherry", &finish(limbs, cards, puffs, 18.0), &b, 110.0, 420.0)
+}
+
+/// The shade between the blossoms: petals let the light through, so it is never dark.
+const HEART: Vec3 = Vec3::new(0.860, 0.440, 0.555);
+
+/// An oak on a bare hill that has leant away from the wind all its life, towards +X.
+pub fn windswept() -> Model {
     let v = Vec3::new;
     let mut r = Rng::new(9);
     let trunk = Limb {
@@ -931,7 +917,7 @@ fn windswept(b: &Bark) -> Model {
     };
     let puffs: Vec<Puff> = [(1.3f32, 4.6f32, 0.4f32, 1.35f32), (2.7, 5.2, -0.5, 1.70), (3.0, 4.5, 1.4, 1.25), (4.3, 5.2, 0.4, 1.60), (4.4, 4.3, -1.3, 1.15), (5.8, 4.9, -0.2, 1.30), (7.0, 4.5, 0.3, 0.95), (7.9, 4.15, 0.1, 0.62)]
         .iter()
-        .map(|m| Puff { c: v(m.0, m.1, m.2), r: v(m.3 * 1.12, m.3 * 0.56, m.3), tint: r.range(0.92, 1.0) })
+        .map(|m| Puff { c: v(m.0, m.1, m.2), r: v(m.3 * 1.12, m.3 * 0.66, m.3), tint: r.range(0.92, 1.0) })
         .collect();
     let mut limbs: Vec<Limb> = vec![];
     for (i, p) in puffs.iter().enumerate() {
@@ -940,339 +926,14 @@ fn windswept(b: &Bark) -> Model {
     }
     let cards = dress(&mut r, &puffs, 0.80, 60);
     limbs.push(trunk);
-    tree_model("thorn", &finish(limbs, cards, puffs, 5.5), b, 60.0, 200.0)
+    let b = Bark { mat: bark(0xb58a68), leaf: leaf::BROAD, leaf_tint: Vec3::ONE, heart: v(0.036, 0.130, 0.050) };
+    tree_model("windswept", &finish(limbs, cards, puffs, 5.5), &b, 60.0, 200.0)
 }
 
-// ---------------------------------------------------------------------------- Paper birches
-
-const INK: u32 = 0x1b1720;
-const PAPER: u32 = 0xf6f0e2;
-
-/// The shade between the pages: paper lets the light through, so it is never dark, only warmer.
-const BETWEEN: Vec3 = Vec3::new(0.420, 0.262, 0.105);
-
-/// A white stem, thin black boughs, and clouds of pages that sit on them in storeys.
-fn grow_birch(h: f32, thick: f32, bend: f32, storeys: usize, seed: u64) -> (Skeleton, Limb) {
-    let mut r = Rng::new(seed);
-    // Up, a little out towards +X, and up again.
-    let side = Vec3::X;
-    let n = 8;
-    let at = |t: f32| Vec3::Y * (t * h * 0.93 - 0.4) + side * bend * ((t * 3.4).sin() * 0.55 + t * t * 0.9);
-    let trunk = Limb {
-        pts: (0..=n).map(|i| at(i as f32 / n as f32) + if i > 1 { r.unit3() * 0.05 } else { Vec3::ZERO }).collect(),
-        radii: (0..=n).map(|i| thick * lerp(1.0, 0.16, (i as f32 / n as f32).powf(1.15))).collect(),
-        level: 0,
-    };
-    let (mut limbs, mut puffs) = (vec![], vec![]);
-    let mut turn = r.f() * TAU;
-    for i in 0..storeys {
-        let k = i as f32 / (storeys - 1) as f32;
-        let y = lerp(0.40, 0.99, k);
-        let many = if k > 0.92 { 1 } else if k > 0.6 { 2 } else { 3 };
-        turn += 1.3;
-        for j in 0..many {
-            let a = turn + (j as f32 + r.s() * 0.22) / many as f32 * TAU;
-            let out = if many == 1 { 0.0 } else { h * lerp(0.205, 0.075, k) * r.range(0.72, 1.18) };
-            let stem = on_limb(&trunk, (y / 0.93).min(1.0)).0;
-            let c = Vec3::new(stem.x + a.cos() * out, y * h + r.s() * h * 0.022, stem.z + a.sin() * out);
-            let q = h * lerp(0.098, 0.070, k) * r.range(0.82, 1.16);
-            puffs.push(Puff { c, r: Vec3::new(q * 1.10, q * 0.62, q), tint: lerp(0.80, 1.0, k) * r.range(0.94, 1.0) });
-            if out > 0.0 {
-                let (from, _, fr) = on_limb(&trunk, ((y - out / h * 0.75) / 0.93).clamp(0.24, 0.96));
-                bough(&mut r, from, c - Vec3::Y * q * 0.2, (fr * 0.42).max(0.022), &mut limbs);
-            }
-        }
-    }
-    let mut cards = dress(&mut r, &puffs, 1.02, 34);
-    // Threads of pages under the lowest storeys.
-    for (i, p) in puffs.iter().enumerate().take(7) {
-        if r.chance(0.62) {
-            let a = r.f() * TAU;
-            let at = p.c + Vec3::new(a.cos() * p.r.x * 0.62, -p.r.y * 0.35, a.sin() * p.r.z * 0.62);
-            let w = r.range(1.9, 3.0);
-            // The spray hangs from a point a little below its upper edge.
-            cards.push(Card { pos: at - Vec3::Y * w * 0.45, dir: Vec3::NEG_Y, normal: Vec3::new(a.cos(), 0.0, a.sin()), w, h: w, pick: if i % 2 == 0 { 0.0 } else { 0.9 }, tint: 1.0, puff: *p, leaf: Some(leaf::THREAD) });
-        }
-    }
-    let mut stem = Limb { pts: trunk.pts.clone(), radii: trunk.radii.clone(), level: 0 };
-    // `mesh_tree` lets it swell a little towards the root.
-    stem.radii[1] *= 1.10;
-    let mut s = finish(limbs, cards, puffs, h);
-    s.limbs.push(trunk);
-    (s, stem)
-}
-
-/// Draws on the bark of a stem: `at` turns an angle, a place along the stem and a height above the bark
-/// into a point, so that whatever is drawn follows the round of it.
-struct Skin<'a> {
-    stem: &'a Limb,
-}
-
-impl Skin<'_> {
-    /// Angle 0 looks towards +Z, a quarter turn towards +X on a stem that stands and down on one that lies
-    /// along X. `up` is metres above the place `t`.
-    fn at(&self, t: f32, up: f32, angle: f32, lift: f32) -> (Vec3, Vec3) {
-        let (c, d, r) = on_limb(self.stem, t);
-        let x = d.cross(Vec3::Z).normalize_or(Vec3::X);
-        let z = x.cross(d);
-        let out = (z * angle.cos() + x * angle.sin()).normalize();
-        (c + d * up + out * (r * 1.006 + lift), out)
-    }
-    /// A patch between two curves over `x` from -1 to 1, `wide` metres to each side.
-    fn patch(&self, b: &mut Builder, t: f32, angle: f32, wide: f32, lift: f32, n: usize, low: impl Fn(f32) -> f32, high: impl Fn(f32) -> f32) {
-        let r = on_limb(self.stem, t).2;
-        let mut last = [0u32; 2];
-        for i in 0..=n {
-            let x = i as f32 / n as f32 * 2.0 - 1.0;
-            let ids = [low(x), high(x)].map(|y| {
-                let (p, out) = self.at(t, y, angle + x * wide / r, lift);
-                b.vert(p, out, Vec2::ZERO)
-            });
-            if i > 0 {
-                b.quad_idx(last[0], ids[0], ids[1], last[1]);
-            }
-            last = ids;
-        }
-    }
-    /// The scar of a bough, which happens to look at you. `s` is half its width.
-    fn eye(&self, b: &mut Builder, t: f32, angle: f32, s: f32, fine: bool) {
-        let ink = Mat::hex(INK, layer::NONE, 0.9);
-        let lid = |k: f32| move |x: f32| k * s * (1.0 - x * x).max(0.0).powf(0.72);
-        b.with(ink);
-        self.patch(b, t, angle, s, 0.002, if fine { 10 } else { 4 }, lid(-0.46), lid(0.60));
-        if !fine {
-            return;
-        }
-        b.with(Mat::hex(0xe9dfca, layer::NONE, 0.9));
-        self.patch(b, t, angle, s * 0.72, 0.005, 8, lid(-0.27), lid(0.36));
-        let round = |k: f32| move |x: f32| k * s * 0.36 * (1.0 - x * x).max(0.0).sqrt() + s * 0.05;
-        b.with(ink);
-        self.patch(b, t, angle, s * 0.36, 0.008, 8, round(-1.0), round(1.0));
-        b.with(Mat::hex(PAPER, layer::NONE, 0.9));
-        self.patch(b, t, angle + s * 0.13 / on_limb(self.stem, t).2, s * 0.09, 0.011, 2, |_| s * 0.14, |_| s * 0.27);
-        // Folds of bark over it, like a brow, and one below.
-        b.with(ink);
-        for (y, k, w) in [(0.80f32, 0.34f32, 0.085f32), (1.12, 0.30, 0.055), (-0.62, -0.20, 0.045)] {
-            let fold = move |x: f32, half: f32| s * (y + k * (1.0 - x * x) + half * w * (1.0 - x * x).max(0.0).sqrt());
-            self.patch(b, t, angle, s * 1.12, 0.002, 8, |x| fold(x, -1.0), |x| fold(x, 1.0));
-        }
-    }
-    /// Everything that is on a birch: eyes, short black strokes across, strips that come off.
-    fn marks(&self, b: &mut Builder, h: f32, eyes: usize, fine: bool, seed: u64) {
-        let mut r = Rng::new(seed);
-        for i in 0..eyes {
-            // The first one is at the height of one's own, and looks straight ahead.
-            let (y, a) = if i == 0 { (1.95, 0.0) } else { (r.range(1.4, h * 0.62), i as f32 * 2.39996 + r.s() * 0.5) };
-            let t = (y + 0.4) / (h * 0.93);
-            let q = on_limb(self.stem, t).2;
-            self.eye(b, t, a, q * if i == 0 { 0.86 } else { r.range(0.55, 0.85) }, fine);
-        }
-        for _ in 0..if fine { 34 } else { 9 } {
-            let y = r.range(1.3, h * 0.80);
-            let t = (y + 0.4) / (h * 0.93);
-            let q = on_limb(self.stem, t).2;
-            let (wide, tall) = (q * r.range(0.25, 0.95) * if fine { 1.0 } else { 1.3 }, r.range(0.008, 0.022));
-            b.with(Mat::hex(if r.chance(0.7) { 0x2b2530 } else { 0xb59a78 }, layer::NONE, 0.9));
-            self.patch(b, t, r.f() * TAU, wide, 0.002, 3, |x| -tall * (1.0 - x * x), |x| tall * (1.0 - x * x));
-        }
-        if !fine {
-            return;
-        }
-        // Bark comes off a birch in curls, like the corner of a page.
-        for _ in 0..5 {
-            let y = r.range(1.35, h * 0.50);
-            let t = (y + 0.4) / (h * 0.93);
-            let (a, tall, long) = (r.f() * TAU, r.range(0.030, 0.065), r.range(0.7, 1.2));
-            let mut last: Option<[Vec3; 2]> = None;
-            for i in 0..=6 {
-                let k = i as f32 / 6.0;
-                // Round the stem for a bit, then off it and back over itself.
-                let turn = (k * 1.25).min(0.55 + 0.25 * (k * 6.0).sin());
-                let q = [-tall, tall * (1.0 - 0.5 * k)].map(|up| self.at(t, up, a + turn * long, 0.004 + 0.10 * k * k).0);
-                if let Some(o) = last {
-                    b.with(Mat::hex(PAPER, layer::NONE, 0.9));
-                    b.quad(o[0], q[0], q[1], o[1]);
-                    b.with(Mat::hex(0xcfa878, layer::NONE, 0.9));
-                    b.quad(q[0], o[0], o[1], q[1]);
-                }
-                last = Some(q);
-            }
-        }
-    }
-}
-
-/// Four of them. Their first eye is on the side of +Z: whoever plants them may turn it to the road.
-fn paper_birches() -> Vec<Model> {
-    let b = Bark { mat: Mat::hex(PAPER, layer::PLASTER, 0.9), twig: Some(Mat::hex(0x352c36, layer::NONE, 0.9)), leaf: leaf::PAGES, leaf_tint: Vec3::ONE, heart: BETWEEN };
-    let mut out = vec![];
-    for (name, h, thick, bend, storeys, eyes, seed) in [
-        ("paper birch a", 14.5f32, 0.235f32, 0.75f32, 7usize, 7usize, 171u64),
-        ("paper birch b", 17.0, 0.285, -0.95, 8, 8, 183),
-        ("paper birch c", 12.0, 0.360, 1.90, 6, 9, 197),
-        ("paper birch d", 9.0, 0.120, 0.45, 5, 3, 211),
-    ] {
-        let (s, stem) = grow_birch(h, thick, bend, storeys, seed);
-        let skin = Skin { stem: &stem };
-        let lod = |detail: u32| {
-            let mut part = mesh_tree(&s, &b, detail);
-            let mut m = Builder::new();
-            skin.marks(&mut m, h, eyes, detail == 0, seed);
-            for v in &mut m.mesh.verts {
-                // They sway with the bark they are on.
-                v.normal[3] = snorm16((v.pos[1] / s.height).max(0.0).powf(1.5));
-            }
-            part.solid.append(&m.finish(), Mat4::IDENTITY);
-            part
-        };
-        out.push(Model { name, lods: vec![(lod(0), 40.0), (lod(1), 130.0)], impostor: 3200.0, shell: false });
-    }
-    out
-}
-
-/// How the fallen giant of Paperwood lies: along X with its roots at -X, over a road that passes along Z.
-pub const GIANT: [(Vec3, f32); 6] = [
-    (Vec3::new(-12.6, 3.15, 0.0), 1.62),
-    (Vec3::new(-7.0, 4.15, 0.25), 1.40),
-    (Vec3::new(0.0, 5.55, 0.0), 1.27),
-    (Vec3::new(7.5, 6.75, -0.45), 1.12),
-    (Vec3::new(15.5, 8.05, -0.20), 0.92),
-    (Vec3::new(23.5, 9.35, 0.35), 0.62),
-];
-
-/// The oldest of them. It came down across the road, never reached the ground, and has not noticed yet.
-pub fn fallen_birch() -> Model {
-    let v = Vec3::new;
-    let build = |detail: u32| {
-        let fine = detail == 0;
-        let mut r = Rng::new(404);
-        let ends: Vec<Vec3> = GIANT.iter().map(|g| g.0).collect();
-        let n = if fine { 20 } else { 8 };
-        let thick = |t: f32| { let f = t * 5.0; let i = (f as usize).min(4); lerp(GIANT[i].1, GIANT[i + 1].1, f - i as f32) };
-        let stem = Limb { pts: (0..=n).map(|i| curve(&ends, i as f32 / n as f32)).collect(), radii: (0..=n).map(|i| thick(i as f32 / n as f32)).collect(), level: 0 };
-        let mut b = Builder::new();
-        b.with(Mat::hex(PAPER, layer::PLASTER, 0.9));
-        b.tube(&stem.pts, &stem.radii, if fine { 22 } else { 9 }, 1.0, Vec3::Y, true);
-        let skin = Skin { stem: &stem };
-        // It lies on its side, and so do its eyes. The big one is over the road, looking at whoever comes.
-        for (x, a, s) in [(0.0f32, 0.12f32, 0.86f32), (0.2, PI - 0.10, 0.80), (-6.2, 0.5, 0.55), (-9.4, -0.3, 0.40), (6.8, 0.2, 0.50), (12.0, 0.7, 0.36), (4.4, PI + 0.3, 0.42), (-5.0, PI + 0.2, 0.46), (10.0, PI - 0.4, 0.40)] {
-            skin.eye(&mut b, (x + 12.6) / 36.1, a, s, fine);
-        }
-        for _ in 0..if fine { 90 } else { 26 } {
-            let t = r.range(0.04, 0.94);
-            let q = thick(t);
-            let (wide, tall) = (q * r.range(0.20, 0.75), r.range(0.022, 0.070));
-            b.with(Mat::hex(if r.chance(0.65) { 0x2b2530 } else { 0xb59a78 }, layer::NONE, 0.9));
-            skin.patch(&mut b, t, r.f() * TAU, wide, 0.004, 4, |x| -tall * (1.0 - x * x), |x| tall * (1.0 - x * x));
-        }
-        // What it stood on: earth, and roots that hold nothing any more.
-        let (c, d) = (GIANT[0].0, (GIANT[0].0 - GIANT[1].0).normalize());
-        let (x, y) = (d.cross(Vec3::Y).normalize(), Vec3::Y);
-        b.with(Mat::hex(0x5a4136, layer::BARK, 0.95));
-        b.blob(if fine { 3 } else { 1 }, |q| {
-            let k = 1.0 + 0.22 * noise3(q * 2.3, 9);
-            c + d * (0.55 + q.z * 0.95) + (x * q.x + y * q.y) * 3.1 * k
-        });
-        for i in 0..if fine { 19 } else { 9 } {
-            let a = i as f32 * 2.39996;
-            let out = x * a.cos() + y * a.sin();
-            let long = r.range(3.2, 5.2);
-            let bend = d * r.range(0.3, 1.5) + r.unit3() * 0.5;
-            let pts = [c + d * 0.5 + out * 0.9, c + d * 0.9 + out * long * 0.45 + bend * 0.3, c + d * 0.7 + out * long * 0.78 + bend * 0.8, c + d * 0.2 + out * long + bend * 1.3];
-            b.with(Mat::hex(if i % 3 == 0 { 0xcbb9a0 } else { 0x3a2e34 }, layer::NONE, 0.95));
-            b.tube(&pts, &[0.34, 0.22, 0.12, 0.02], if fine { 7 } else { 4 }, 1.0, d, false);
-        }
-        // Boughs, broken off or still alive.
-        for (t, a, l, w) in [(0.30f32, -1.9f32, 2.2f32, 0.30f32), (0.46, -1.1, 3.4, 0.30), (0.55, -2.3, 3.0, 0.26), (0.66, -1.5, 4.2, 0.26), (0.76, -2.6, 3.6, 0.22), (0.84, -0.9, 3.8, 0.20), (0.92, -1.8, 4.4, 0.18)] {
-            let (p, out) = skin.at(t, 0.0, a, -0.1);
-            let go = (out + v(0.5, 0.45, 0.0)).normalize();
-            b.with(Mat::hex(0x352c36, layer::NONE, 0.9));
-            b.tube(&[p, p + go * l * 0.5 + r.unit3() * 0.2, p + go * l + Vec3::Y * l * 0.2], &[w, w * 0.62, w * 0.12], 6, 1.0, Vec3::X, false);
-        }
-        // Shelves of old envelopes grow on its flanks.
-        for i in 0..if fine { 13 } else { 5 } {
-            let (t, a) = (0.10 + 0.058 * i as f32, if i % 2 == 0 { 0.10 } else { PI + 0.05 } + r.s() * 0.45);
-            if (t - 0.349).abs() < 0.045 {
-                continue;
-            }
-            for k in 0..3 {
-                let (p, out) = skin.at(t, 0.10 * k as f32, a - 0.10 * k as f32 * a.cos().signum(), 0.0);
-                let w = r.range(0.26, 0.46) * (1.0 - 0.18 * k as f32);
-                b.with(Mat::hex([0xd8b98a, 0xe9d8b4, 0xc79a62][k % 3], layer::NONE, 0.9));
-                b.blob(1, |q| p + out.with_y(0.0).normalize_or(Vec3::Z) * q.z * w + Vec3::X * q.x * w * 1.25 + Vec3::Y * q.y * 0.055);
-            }
-        }
-        let solid = b.finish();
-
-        // Crown: what is left of it beyond the trees that caught it, and threads hanging from its belly.
-        let spots = [(15.0f32, 9.6f32, 0.6f32, 1.7f32), (18.2, 10.9, -1.5, 2.1), (20.0, 10.4, 1.9, 1.9), (23.4, 11.6, 0.2, 2.4), (25.2, 9.6, -1.7, 1.8), (26.6, 10.4, 1.4, 1.9), (9.0, 9.7, -0.8, 1.35), (4.8, 8.6, 1.0, 1.05), (-4.6, 7.0, -0.6, 0.85)];
-        let puffs: Vec<Puff> = spots.iter().map(|q| Puff { c: v(q.0, q.1, q.2), r: v(q.3 * 1.15, q.3 * 0.62, q.3), tint: r.range(0.88, 1.0) }).collect();
-        let mut cards = dress(&mut r, &puffs, 0.96, 40);
-        for i in 0..26 {
-            let x = -11.0 + i as f32 * 1.32 + r.s() * 0.5;
-            if x.abs() < 2.7 {
-                continue;
-            }
-            let t = (x + 12.6) / 36.1;
-            let (p, _) = skin.at(t, 0.0, PI * 0.5 + r.s() * 0.9, -0.05);
-            let w = r.range(2.0, 3.6).min(p.y / 0.95);
-            cards.push(Card { pos: p - Vec3::Y * w * 0.45, dir: Vec3::NEG_Y, normal: Vec3::Z, w, h: w, pick: if i % 2 == 0 { 0.0 } else { 0.9 }, tint: r.range(0.9, 1.0), puff: Puff { c: p, r: Vec3::splat(2.0), tint: 1.0 }, leaf: Some(leaf::THREAD) });
-        }
-        let look = Bark { mat: Mat::hex(PAPER, layer::PLASTER, 0.9), twig: None, leaf: leaf::PAGES, leaf_tint: Vec3::ONE, heart: BETWEEN };
-        let mut leafy = mesh_leaves(&finish(vec![], cards, puffs, 11.0), &look, detail);
-        // Strips of bark as wide as a door hang off it.
-        if fine {
-            let mut b = Builder::new();
-            for i in 0..15 {
-                let (t, s) = (0.07 + 0.056 * i as f32, if i % 2 == 0 { 1.0f32 } else { -1.0 });
-                if (t - 0.349).abs() < 0.06 {
-                    continue;
-                }
-                let (half, long) = (r.range(0.10, 0.34), r.range(1.0, 2.8));
-                let mut last: Option<[Vec3; 2]> = None;
-                for j in 0..=6 {
-                    let k = j as f32 / 6.0;
-                    // Along the round of the stem at first, then straight down, then up again at the end.
-                    let a = lerp(-PI * 0.42, 0.25, (k * 1.8).min(1.0));
-                    let (p, out) = skin.at(t, 0.0, if s > 0.0 { a } else { PI - a }, 0.05 + 0.10 * k);
-                    let p = p - Vec3::Y * long * (k - 0.45).max(0.0) * 1.4 + out.with_y(0.0) * 0.5 * (k - 0.7).max(0.0);
-                    let q = [p - Vec3::X * half * (1.0 - 0.3 * k), p + Vec3::X * half * (1.0 - 0.2 * k)];
-                    if let Some(o) = last {
-                        b.with(Mat::hex(if j < 4 { PAPER } else { 0xe2c79c }, layer::NONE, 0.9).model(model::FOLIAGE));
-                        b.quad(o[0], o[1], q[1], q[0]);
-                    }
-                    last = Some(q);
-                }
-            }
-            leafy.append(&b.finish(), Mat4::IDENTITY);
-        }
-        // It has stopped swaying long ago.
-        for v in &mut leafy.verts {
-            v.normal[3] = (v.normal[3] as f32 * 0.35) as i16;
-        }
-        Part { solid, leafy }
-    };
-    Model { name: "fallen birch", lods: vec![(build(0), 95.0), (build(1), 420.0)], impostor: 0.0, shell: false }
-}
-
-/// Mushrooms with caps of red sealing wax, each with a stamp in it that nobody can read.
-pub fn sealcap_model() -> Model {
-    let build = |segs: u32| {
-        let mut b = Builder::new();
-        let mut r = Rng::new(8);
-        for i in 0..7 {
-            let (a, d) = (i as f32 * 2.39996, 0.04 + 0.062 * i as f32);
-            let (h, c) = (r.range(0.10, 0.26) * (1.0 - 0.06 * i as f32), r.range(0.060, 0.120));
-            b.push(Mat4::from_rotation_translation(Quat::from_euler(glam::EulerRot::XYZ, r.s() * 0.30, 0.0, r.s() * 0.30), Vec3::new(a.cos() * d, -0.02, a.sin() * d)));
-            b.with(Mat::hex(0xf1e6cf, layer::NONE, 0.7));
-            b.lathe(&[(0.022, 0.0), (0.014, h * 0.5), (0.018, h)], segs, false);
-            // Wax, with a dent where the seal went in and a rim that has run.
-            b.with(Mat { emissive: 0.10, ..Mat::hex(0xd8331f, layer::NONE, 0.30) }.model(model::SKIN));
-            b.lathe(&[(0.012, h - 0.012), (c * 0.96, h - 0.020), (c * 1.04, h - 0.004), (c * 0.98, h + c * 0.26), (c * 0.74, h + c * 0.34), (c * 0.66, h + c * 0.22), (0.0, h + c * 0.24)], segs, false);
-            b.pop();
-        }
-        b.finish()
-    };
-    Model { name: "sealcap", lods: vec![(Part::solid(build(12)), 18.0), (Part::solid(build(6)), 80.0)], impostor: 0.0, shell: false }
+pub fn cherry() -> Model {
+    let s = Species { trunk: 6.6, radius: 0.24, rings: &[(0.50, 0.330, 0.165, 6), (0.66, 0.190, 0.185, 4), (0.83, 0.030, 0.200, 1)], flat: 0.76, gnarl: 0.24 };
+    let b = Bark { mat: bark(0x98756e), leaf: leaf::SAKURA, leaf_tint: Vec3::ONE, heart: HEART };
+    tree_model("cherry", &grow(&s, 19), &b, 42.0, 135.0)
 }
 
 /// Low plants made of leaf cards alone.
@@ -1321,7 +982,7 @@ pub fn shrub(name: &'static str, leaf: u8, heart: Vec3, masses: &[(f32, f32, f32
     let mut r = Rng::new(seed);
     let puffs: Vec<Puff> = masses.iter().map(|m| Puff { c: Vec3::new(m.0, m.1, m.2), r: Vec3::new(m.3, m.3 * 0.82, m.3), tint: r.range(0.90, 1.0) }).collect();
     let s = finish(vec![], dress(&mut r, &puffs, 0.92, 40), puffs, 0.0);
-    let b = Bark { mat: bark(0xffffff), twig: None, leaf, leaf_tint: Vec3::ONE, heart };
+    let b = Bark { mat: bark(0xffffff), leaf, leaf_tint: Vec3::ONE, heart };
     let part = |d| {
         let mut m = mesh_leaves(&s, &b, d);
         for v in &mut m.verts {
@@ -1333,14 +994,14 @@ pub fn shrub(name: &'static str, leaf: u8, heart: Vec3, masses: &[(f32, f32, f32
     Model { name, lods: vec![(part(0), far * 0.4), (part(1), far)], impostor: 0.0, shell: false }
 }
 
-/// Fern, two bushes, and quills.
+/// Fern, two bushes and reeds.
 pub fn undergrowth() -> Vec<Model> {
     let v = Vec3::new;
     vec![
         tuft("fern", leaf::FERN, 9, 0.95, (0.75, 1.25), 80.0, 3),
         shrub("bush a", leaf::BUSH, v(0.030, 0.110, 0.055), &[(0.0, 0.46, 0.0, 0.62), (0.56, 0.30, 0.16, 0.44), (-0.44, 0.26, 0.36, 0.42), (-0.20, 0.28, -0.52, 0.40)], 130.0, 4),
         shrub("bush b", leaf::BIRCH, v(0.070, 0.170, 0.045), &[(0.0, 0.40, 0.0, 0.52), (-0.48, 0.24, 0.12, 0.38), (0.32, 0.22, -0.40, 0.36)], 120.0, 6),
-        tuft("quills", leaf::QUILL, 6, 1.35, (0.05, 0.40), 110.0, 8),
+        tuft("reeds", leaf::REED, 7, 1.45, (0.05, 0.35), 110.0, 8),
     ]
 }
 
@@ -1470,6 +1131,31 @@ pub fn stump_model() -> Model {
     b.with(Mat::new(Vec3::new(0.42, 0.29, 0.16), layer::BEAM, 0.85));
     b.disc(0.50, 0.36, 14, true);
     Model::simple("stump", b.finish(), 120.0)
+}
+
+/// Mushrooms that hold a little light after sunset.
+pub fn glowcap_model() -> Model {
+    let build = |segs: u32| {
+        let mut b = Builder::new();
+        let mut r = Rng::new(8);
+        for i in 0..6 {
+            let a = i as f32 * 1.9;
+            let d = 0.05 + 0.055 * i as f32;
+            let h = r.range(0.12, 0.30) * (1.0 - 0.08 * i as f32);
+            let c = r.range(0.055, 0.105);
+            b.push(Mat4::from_rotation_translation(
+                Quat::from_euler(glam::EulerRot::XYZ, r.s() * 0.25, 0.0, r.s() * 0.25),
+                Vec3::new(a.cos() * d, -0.02, a.sin() * d),
+            ));
+            b.with(Mat { emissive: 0.15, ..Mat::new(Vec3::new(0.62, 0.74, 0.72), layer::NONE, 0.6) }.model(model::SKIN));
+            b.lathe(&[(0.020, 0.0), (0.013, h * 0.5), (0.016, h)], segs, false);
+            b.with(Mat { emissive: 2.6, ..Mat::new(Vec3::new(0.10, 0.52, 0.62), layer::NONE, 0.35) }.model(model::SKIN));
+            b.lathe(&[(0.012, h - 0.010), (c * 0.98, h - 0.018), (c, h), (c * 0.80, h + c * 0.42), (c * 0.42, h + c * 0.66), (0.0, h + c * 0.72)], segs, false);
+            b.pop();
+        }
+        b.finish()
+    };
+    Model { name: "glowcap", lods: vec![(Part::solid(build(10)), 18.0), (Part::solid(build(5)), 90.0)], impostor: 0.0, shell: false }
 }
 
 #[cfg(test)]

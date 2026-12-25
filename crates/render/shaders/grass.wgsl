@@ -27,10 +27,10 @@ fn emit(b: Blade) {
   out_blades[i] = b;
 }
 
-// The biome, but bare where the ground is paved.
+// The biome, but bare where the village square is paved.
 fn lush(p: vec2f) -> vec4f {
   let b = biome_at(p);
-  return vec4f(b.rgb, b.a * smoothstep(0.5, 0.2, land_at(p, 1).a));
+  return vec4f(b.rgb, b.a * smoothstep(20.0, 23.5, distance(p, vec2f(0.0, 20.0))));
 }
 
 @compute @workgroup_size(8, 8) fn cs_grass(@builtin(global_invocation_id) id: vec3u) {
@@ -48,7 +48,7 @@ fn lush(p: vec2f) -> vec4f {
   let clump = textureSampleLevel(noise_tex, samp, p / 9.0, 0.0);
   if (k.y > b.a * 1.55 - 0.05) { return; }
   let y = height_at(p);
-  let height = (0.20 + 0.52 * b.a * b.a + 0.34 * (clump.r - 0.5)) * (0.72 + 0.56 * h.x) * ring.b.w * land_at(p, 0).a * 2.0;
+  let height = (0.20 + 0.52 * b.a * b.a + 0.34 * (clump.r - 0.5)) * (0.72 + 0.56 * h.x) * ring.b.w;
   if (height < 0.05 || off_screen(vec3f(p.x, y + 0.2, p.y), 0.8)) { return; }
   let shrink = smoothstep(ring.a.w, ring.a.w * 0.72, dd) ;
   let last = select(1.0, shrink, ring.a.w > 90.0);
@@ -72,17 +72,11 @@ fn lush(p: vec2f) -> vec4f {
   // At least, not more than: where nothing grows, a roll of zero must not win either.
   if (k.y >= amount * 0.8) { return; }
   let y = height_at(p);
-  let height = (0.24 + 0.50 * b.a * b.a) * (0.80 + 0.35 * h.x) * land_at(p, 0).a * 2.1;
+  let height = (0.24 + 0.50 * b.a * b.a) * (0.80 + 0.35 * h.x);
   if (off_screen(vec3f(p.x, y + 0.3, p.y), 0.8)) { return; }
-  // Poppies and cornflowers in the gold, each in drifts of its own; heather on the moor; among the
-  // pages only white, and few.
-  let ground = land_at(p, 1);
-  if (ground.g > 0.3 && k.y >= 0.05) { return; }
-  let own = land_at(p, 0).rgb;
-  var kind = select(1.0, 2.0, kind_n.r + (k.x - 0.5) * 0.22 > 0.5);
-  if (k.x > 0.93 || own.r < own.g * 1.06 && kind_n.g > 0.55) { kind = 0.0; }
-  if (ground.b > 0.4) { kind = 3.0; }
-  if (ground.g > 0.3) { kind = 0.0; }
+  // Red ones belong into the sun: under the trees they give way to blue and violet.
+  var kind = floor(clamp(kind_n.r * 1.25 - 0.12 + (k.x - 0.5) * 0.16, 0.0, 0.999) * 4.0);
+  if (b.g > 0.35 && kind == 2.0) { kind = select(1.0, 3.0, kind_n.g > 0.5); }
   let size = (0.030 + 0.026 * k.x) * smoothstep(ring.a.w, ring.a.w * 0.7, d);
   emit(Blade(vec4f(p.x, y, p.y, height), vec4f(h.y * TAU, size, k.x, kind)));
 }
