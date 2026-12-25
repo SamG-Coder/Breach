@@ -1,8 +1,11 @@
 //! Many pictures of one place in one go, each with its own hour, weather, knobs and people:
 //! `views out%.png at=flat v="eye=3.2,1.7,2.3 look=-1,0.8,-1.5 hour=9.8 | hour=22 knob=up_lamp:1" fast=1`.
 //! What a view does not say it takes from the one before. `spot=flat_eye` looks from a named spot.
+//! `cat=loaf:x,y,z,yaw` puts the cat there; after that come seconds, darkness, how much his eyes shine, and
+//! 1 if he is to look into the lens. `cat=loaf@cat_sill` puts him on a spot.
 
 use super::*;
+use breach_core::monsters::cat::{self, Act, Memo};
 
 pub fn views(args: &[String]) {
     let name = arg(args, "at").expect("at=flat");
@@ -36,6 +39,10 @@ pub fn views(args: &[String]) {
             }
         }
     }
+    let memo = lib.bodies.len() as u16;
+    if all.iter().any(|v| arg(v, "cat").is_some_and(|c| c != "-")) {
+        lib.bodies.push(cat::memo());
+    }
     let size = arg(args, "size").map(nums).map_or((960, 540), |v| (v[0] as u32, v[1] as u32));
     let (gpu, tex) = Headless::open(size);
     let target = tex.create_view(&Default::default());
@@ -68,6 +75,25 @@ pub fn views(args: &[String]) {
             let (key, p) = w.split_once(':').unwrap();
             let k = people.iter().position(|p| p.1 == key).unwrap();
             stand(&mut list, i as u32 + 1, k as u16, people[k].0, &people[k].2, at, &nums(p));
+        }
+        for (i, w) in arg(v, "cat").unwrap_or("").split(';').filter(|w| w.contains([':', '@'])).enumerate() {
+            let (act, p) = w.split_once([':', '@']).unwrap();
+            let (at, yaw, p) = if w.contains('@') {
+                let (name, rest) = p.split_once(',').unwrap_or((p, ""));
+                let s = world.spot(&name.replace('_', " "));
+                (s.pos, s.yaw, if rest.is_empty() { vec![] } else { nums(rest) })
+            } else {
+                let p = nums(p);
+                (at + Vec3::new(p[0], p[1], p[2]), p.get(3).copied().unwrap_or(0.0), p[4.min(p.len())..].to_vec())
+            };
+            let n = |i: usize, d: f32| p.get(i).copied().unwrap_or(d);
+            let mut cat = Memo::new(Act::named(act).expect("he does not do that"), at, yaw);
+            (cat.dark, cat.shine, cat.since) = (n(1, 0.0), n(2, 0.0), 0.0);
+            cat.look = (n(3, 0.0) > 0.5).then_some(eye);
+            for _ in 0..(n(0, 2.0) * 60.0) as usize {
+                cat.step(1.0 / 60.0);
+            }
+            cat.draw(900 + i as u32, memo, &mut list);
         }
         for i in 0..warm(args) {
             r.render(&list, &target);
