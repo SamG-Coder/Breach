@@ -1,3 +1,4 @@
-nell     73.979829ms: 56104 triangles
+Wolf(3): 15113 triangles, 10.887162ms
+Wolf(4): 14463 triangles, 9.694095ms
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/lawn0.png
+wrote .work/out/g.png
