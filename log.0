@@ -1,11 +1,32 @@
+warning: method `moving` is never used
+   --> crates/core/src/world.rs:261:12
+    |
+249 | impl Placer<'_> {
+    | --------------- method in this implementation
+...
+261 |     pub fn moving(&mut self, name: &'static str, m: Mesh, far: f32) -> u16 {
+    |            ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+terrain 1.168288311s
+leaves  392.113548ms
+world   109.76787ms: 12804 placed, 104 lamps
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-setup    2.022139326s
-wrote .work/out/a_sky0.png
-wrote .work/out/a_sky1.png
-wrote .work/out/a_sky2.png
-sky      12.114615533s
-wrote .work/out/a_dawn0.png
-wrote .work/out/a_dawn1.png
-wrote .work/out/a_dawn2.png
-wrote .work/out/a_dawn3.png
-dawn     7.106421744s
+setup   1.25278466s
+render  2485.60 ms a frame, (2276, 878) instances
+wrote .work/out/p0.png
+render  762.42 ms a frame, (1865, 932) instances
+wrote .work/out/p1.png
+render  770.23 ms a frame, (1259, 786) instances
+wrote .work/out/p2.png
+render  749.11 ms a frame, (1314, 749) instances
+wrote .work/out/p3.png
+render  804.13 ms a frame, (1119, 885) instances
+wrote .work/out/p4.png
+render  625.16 ms a frame, (1226, 690) instances
+wrote .work/out/p5.png
+render  846.95 ms a frame, (1013, 911) instances
+wrote .work/out/p6.png
+render  806.18 ms a frame, (1698, 927) instances
+wrote .work/out/p7.png
