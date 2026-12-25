@@ -1,51 +1,15 @@
-
-running 14 tests
-........ 8/14
-people::hal_moves::tests::nothing_jumps --- FAILED
-. 10/14
-people::hal_moves::tests::the_pole_goes_where_the_hands_are --- FAILED
-people::hal_stage::tests::he_can_do_everything_anywhere --- FAILED
-people::hal_stage::tests::the_pole_is_a_road --- FAILED
-people::hal_stage::tests::he_is_made_of_what_the_stage_thinks --- FAILED
-
-failures:
-
----- people::hal_moves::tests::nothing_jumps stdout ----
-
-thread 'people::hal_moves::tests::nothing_jumps' (2866) panicked at crates/core/src/people/hal_moves.rs:1073:9:
-
-thrusts at 2.33: the head jumps, 0.36 m
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
----- people::hal_moves::tests::the_pole_goes_where_the_hands_are stdout ----
-
-thread 'people::hal_moves::tests::the_pole_goes_where_the_hands_are' (2867) panicked at crates/core/src/people/hal_moves.rs:1073:9:
-
-sweep at 0.65: the left hand is off the pole, 0.32 m
-
----- people::hal_stage::tests::he_can_do_everything_anywhere stdout ----
-
-thread 'people::hal_stage::tests::he_can_do_everything_anywhere' (2869) panicked at crates/core/src/people/hal_stage.rs:337:9:
-he is too heavy: 147104
-
----- people::hal_stage::tests::the_pole_is_a_road stdout ----
-
-thread 'people::hal_stage::tests::the_pole_is_a_road' (2871) panicked at crates/core/src/people/hal_stage.rs:337:9:
-he is too heavy: 147104
-
----- people::hal_stage::tests::he_is_made_of_what_the_stage_thinks stdout ----
-
-thread 'people::hal_stage::tests::he_is_made_of_what_the_stage_thinks' (2870) panicked at crates/core/src/people/hal_stage.rs:337:9:
-he is too heavy: 147104
-
-
-failures:
-    people::hal_moves::tests::nothing_jumps
-    people::hal_moves::tests::the_pole_goes_where_the_hands_are
-    people::hal_stage::tests::he_can_do_everything_anywhere
-    people::hal_stage::tests::he_is_made_of_what_the_stage_thinks
-    people::hal_stage::tests::the_pole_is_a_road
-
-test result: FAILED. 9 passed; 5 failed; 0 ignored; 0 measured; 101 filtered out; finished in 0.66s
-
-error: test failed, to rerun pass `-p breach-core --lib`
+nell     234.998768ms: 113816 triangles, 119 joints
+dom      207.410772ms: 93858 triangles, 23 joints
+tam      190.98328ms: 86674 triangles, 23 joints
+gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
+wrote .work/out/pair3.png
+nell     234.402818ms: 113816 triangles, 119 joints
+dom      212.230675ms: 93858 triangles, 23 joints
+tam      194.458853ms: 86674 triangles, 23 joints
+halvard  302.969665ms: 122884 triangles, 23 joints
+gwen     207.455296ms: 100548 triangles, 125 joints
+osman    235.883689ms: 104052 triangles, 23 joints
+bea      212.46815ms: 85712 triangles, 80 joints
+sol      262.284677ms: 103832 triangles, 43 joints
+gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
+wrote .work/out/row3.png
