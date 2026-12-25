@@ -1,1 +1,1 @@
-shot folk .work/out/whole3.png see=full,whole,behind,back tile=330,470 fast=1 warm=4
+shot row .work/out/v%.png jobs=.work/io/tmp_pl_r3_v.txt size=960,540 fast=1 warm=4
