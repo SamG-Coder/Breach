@@ -87,10 +87,12 @@ fn pushed(root: vec3f, dir: vec3f, lean: f32) -> Push {
   // A meadow is lit as one surface: every blade faces the way the ground does.
   let n = ground_normal(root.xz);
 
-  let wp = c1.p + off;
+  let t1 = turned(c1.p + off, root.xz);
+  let wp = t1.p;
   var o: VOut;
-  o.pos = frame.view_proj * vec4f(wp, 1.0);
+  o.pos = select(frame.view_proj * vec4f(wp, 1.0), NOWHERE, t1.gone > 0.5);
   o.normal = n;
+  if (t1.piece > 0.5) { o.normal = turned_way(n, t1.piece); }
   o.uv = vec3f(across, along, b.b.z);
   o.cur = frame.view_proj_clean * vec4f(wp, 1.0);
   o.prev = frame.prev_view_proj * vec4f(c0.p + off, 1.0);
@@ -152,8 +154,9 @@ fn pushed(root: vec3f, dir: vec3f, lean: f32) -> Push {
     let near = step(distance(root, frame.cam.xyz), 16.0);
     off = (normalize(cross(up, vdir) + vec3f(1e-4, 0.0, 0.0)) * c.x * STEM - up * (0.5 - 0.5 * c.y) * long) * near;
   }
-  let wp = c1.p + off;
-  o.pos = frame.view_proj * vec4f(wp, 1.0);
+  let t1 = turned(c1.p + off, root.xz);
+  let wp = t1.p;
+  o.pos = select(frame.view_proj * vec4f(wp, 1.0), NOWHERE, t1.gone > 0.5);
   o.normal = n;
   o.uv = vec3f(select(c * 1.15, vec2f(c.x * STEM, (0.5 + 0.5 * c.y) * long), stem), b.b.z);
   o.cur = frame.view_proj_clean * vec4f(wp, 1.0);
