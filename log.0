@@ -1,15 +1,5 @@
-nell     234.998768ms: 113816 triangles, 119 joints
-dom      207.410772ms: 93858 triangles, 23 joints
-tam      190.98328ms: 86674 triangles, 23 joints
+built   16.93661ms: 118 models, 355 placed, 55 lamps
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/pair3.png
-nell     234.402818ms: 113816 triangles, 119 joints
-dom      212.230675ms: 93858 triangles, 23 joints
-tam      194.458853ms: 86674 triangles, 23 joints
-halvard  302.969665ms: 122884 triangles, 23 joints
-gwen     207.455296ms: 100548 triangles, 125 joints
-osman    235.883689ms: 104052 triangles, 23 joints
-bea      212.46815ms: 85712 triangles, 80 joints
-sol      262.284677ms: 103832 triangles, 43 joints
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/row3.png
+wrote .work/out/f0.png
+wrote .work/out/f1.png
+wrote .work/out/f2.png
