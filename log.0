@@ -1,5 +1,10 @@
-built   16.93661ms: 118 models, 355 placed, 55 lamps
+built   26.150426ms: 96 models, 47 placed, 0 lamps
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/f0.png
-wrote .work/out/f1.png
-wrote .work/out/f2.png
+wrote .work/out/st_c0.png
+wrote .work/out/st_c1.png
+wrote .work/out/st_c2.png
+wrote .work/out/st_c3.png
+wrote .work/out/st_c4.png
+wrote .work/out/st_c5.png
+wrote .work/out/st_c6.png
+wrote .work/out/st_c7.png
