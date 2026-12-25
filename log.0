@@ -1,5 +1,24 @@
-Person(Usher): 80882 triangles, 124.921345ms
-Gear(Halberd): 6422 triangles, 8.345163ms
-Person(HeadUsher): 94566 triangles, 139.084017ms
+built   9.376741ms: 124 models, 2 placed
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/e.png
+2 lights, 456 moving
+wrote .work/out/ante0.png
+2 lights, 114 moving
+wrote .work/out/ante1.png
+2 lights, 114 moving
+wrote .work/out/ante2.png
+2 lights, 114 moving
+wrote .work/out/ante3.png
+2 lights, 114 moving
+wrote .work/out/ante4.png
+2 lights, 114 moving
+wrote .work/out/ante5.png
+2 lights, 114 moving
+wrote .work/out/ante6.png
+2 lights, 104 moving
+wrote .work/out/ante7.png
+2 lights, 124 moving
+wrote .work/out/ante8.png
+4 lights, 124 moving
+wrote .work/out/ante9.png
+4 lights, 124 moving
+wrote .work/out/ante10.png
