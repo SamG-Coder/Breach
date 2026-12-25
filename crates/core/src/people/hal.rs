@@ -11,6 +11,7 @@ use crate::cast::*;
 use crate::head::*;
 use crate::math::*;
 use crate::mesh::*;
+use crate::people::hal_face::*;
 use crate::people::hal_things::*;
 use crate::rig::{bone::*, *};
 use crate::sdf::*;
@@ -32,36 +33,12 @@ pub const FINGERS: [u8; 2] = [CAN + 1, CAN + 3];
 const COAT: u32 = 0x2c3550;
 const LINING: u32 = 0xa8743a;
 const PIPING: u32 = 0x66759c;
-const WOOL: u32 = 0x9da0ab;
-const SKIN: u32 = 0xe9c2a8;
+const WOOL: u32 = 0x767a88;
+const SKIN: u32 = 0xe9b594;
 
-/// The face of somebody one knows: Halvard's, the caretaker's, who is seventy-four and turns off the
-/// lights by day.
-fn face() -> Face {
-    Face {
-        iris: [0x6a8eb0, 0xd4ecfb],
-        line: 0xa09da4,
-        skin: SKIN,
-        lips: 0xb9806e,
-        jaw: 0.98,
-        chin: 1.06,
-        nose: 1.55,
-        tip: -57.0,
-        eye: [33.6, -11.0, 16.6, 8.4],
-        tilt: -0.22,
-        soft: 0.55,
-        pupil: 1.10,
-        lash: 0.40,
-        flick: 0.14,
-        brow: [15.5, 22.0, 5.0, -0.16, 0.20],
-        mouth: [-77.0, 15.0, -0.02, 0.0],
-        blush: 0.22,
-        age: 1.0,
-        ..Face::default()
-    }
-}
+/// Of the caretaker's white hair a hundred years of wind have left him some.
 fn white() -> Hair {
-    Hair { root: 0xaeb0ba, tip: 0xf7f5f2, recede: 30.0, body: 2.2, ..Hair::default() }
+    Hair { recede: 30.0, body: 2.2, ..halvard_hair() }
 }
 
 /// Fine lines on the skin: from, to and half as wide, in metres on a head of size one, seen from the front.
@@ -79,9 +56,10 @@ fn lines(b: &mut Body, k: &Face, of: &[(Vec2, Vec2, f32)], c: u32) {
     b.mesh.pen(from, 0.0);
 }
 
-/// Head, hair, beard, and the lines that come from looking down a long road.
+/// Head, hair, beard, and the lines that come from looking down a long road. The face is that of
+/// somebody one knows: Halvard's, who turns off the lights by day.
 fn head(b: &mut Body) {
-    let looks = face();
+    let looks = halvard_face();
     let solid = b.face(&looks);
     let s = Vec2::new;
     let mut of = vec![];
@@ -95,7 +73,7 @@ fn head(b: &mut Body) {
             (s(x * 0.0260, 0.0415), s(x * 0.0050, 0.0432), 0.00065),
         ]);
     }
-    lines(b, &looks, &of, 0xb07f6a);
+    lines(b, &looks, &of, 0xa8745c);
     let hair = white();
     // A thin wreath from ear to ear, and three strands over the top that know they are alone.
     let mut locks = pointed(tufts(back(9, [98.0, 262.0], -2.0, -82.0, 98.0, 13.0, 6.0), 2, 15.0));
@@ -110,12 +88,71 @@ fn head(b: &mut Body) {
         lock([30.0, 62.0], [40.0, 70.0, -90.0], 5.5, 3.5).bend(4.0),
     ]));
     b.hair(&hair, &locks);
-    b.beard(&hair, &looks, 60.0);
-    // What is longer than that moves: it lies on his chest, and hangs when he bends down to somebody.
-    let (hs, c) = (b.build.head, b.head());
-    b.mane(&Hair { full: 1.0, ..hair }, c + v3(0.0, -0.092, -0.066) * hs, v3(0.0, -0.955, -0.297), v3(0.0, 0.297, -0.955), 0.262, 0.068, 6, 2.6, 0.0);
-    b.moustache(&hair, &looks, &solid, 56.0, 16.0, 30.0);
+    longer(b, &hair);
+    halvard_beard(b, &solid, 62.0);
+    walrus(b, &hair, &halvard_face(), &solid);
     brows(b, &hair, &solid);
+}
+
+/// What grows on under the beard one knows by day. It moves: it lies on his chest, and hangs when he
+/// bends down to somebody.
+fn longer(b: &mut Body, k: &Hair) {
+    let (hs, c) = (b.build.head, b.head());
+    let (from, dir, out) = (c + v3(0.0, -0.092, -0.056) * hs, v3(0.0, -0.955, -0.297), v3(0.0, 0.297, -0.955));
+    let (len, links) = (0.300, 5);
+    let base = b.hair_chain(from, dir, len, links, 2.6);
+    let mut m = Builder::new();
+    // Like tiles, from below upwards: the lowest row is the longest.
+    for (row, (n, wide, long, w)) in [(5usize, 0.050f32, 1.00f32, 0.0205f32), (6, 0.060, 0.80, 0.0185), (5, 0.052, 0.60, 0.0180)].into_iter().enumerate() {
+        for i in 0..n {
+            let j = |q: u32| hash01(i as i32, row as i32 + 7, q) * 2.0 - 1.0;
+            let x = (i as f32 + 0.5) / n as f32 * 2.0 - 1.0;
+            let l = len * long * (1.0 - 0.26 * x * x + 0.07 * j(1));
+            let line: Vec<Vec3> = (0..=14)
+                .map(|q| {
+                    let t = q as f32 / 14.0;
+                    let d = t * l / len;
+                    // Broad under the chin, and then all of it is on its way to one point.
+                    let to = x * wide * (1.0 + 0.30 * (d * PI).sin()) * (1.0 - 0.72 * d * d);
+                    from + dir * t * l + Vec3::X * (to + 0.010 * (t * 5.5 + 3.0 * j(2)).sin() * t) + out * (0.004 + 0.0085 * row as f32 + 0.020 * (1.0 - x * x) * (1.0 - 0.6 * d))
+                })
+                .collect();
+            let w = w * (1.0 + 0.14 * j(3));
+            let thick: Vec<f32> = (0..=14).map(|q| { let t = q as f32 / 14.0; w * lerp(0.45, 1.0, smoothstep(0.0, 0.36, t)) * (1.0 - t.powf(2.0)).max(0.012) }).collect();
+            m.with(k.mat(0.42 + 0.26 * j(4) + 0.12 * row as f32));
+            m.tube(&line, &thick, 7, 0.42, (out + Vec3::X * x * 0.7).normalize(), false);
+        }
+    }
+    m.mesh.verts.iter_mut().for_each(|v| v.uv = [0.0; 2]);
+    b.hang(m, base, from, dir, len, links, 0.75);
+}
+
+/// Nobody has trimmed his moustache since he began: from under the nose it goes over the mouth to both
+/// sides, and hangs.
+fn walrus(b: &mut Body, k: &Hair, looks: &Face, face: &Field) {
+    let (hs, h) = (b.build.head, b.head());
+    let mut m = Builder::new();
+    let high = lerp(looks.tip, looks.mouth[0], 0.40) * 0.001;
+    // From the outside in, each over the one before.
+    for (i, (x0, x1, down, w)) in [(0.0150f32, 0.0420f32, 0.0290f32, 0.0060f32), (0.0115, 0.0345, 0.0300, 0.0066), (0.0080, 0.0262, 0.0285, 0.0068), (0.0048, 0.0172, 0.0255, 0.0064), (0.0018, 0.0085, 0.0215, 0.0056)].into_iter().enumerate() {
+        for x in [-1.0f32, 1.0] {
+            let line: Vec<Vec3> = (0..=10)
+                .map(|q| {
+                    let t = q as f32 / 10.0;
+                    let (px, py) = (lerp(x0, x1, t.powf(0.8)), high - down * t.powf(1.7) + 0.0020 * (t * PI).sin());
+                    let (p, n) = project(face, h + v3(x * px, py, -0.11) * hs);
+                    p + n * (0.0050 + 0.0065 * (t * PI).sin() + 0.0008 * i as f32) * hs
+                })
+                .collect();
+            let thick: Vec<f32> = (0..=10).map(|q| { let t = q as f32 / 10.0; w * hs * lerp(0.55, 1.0, smoothstep(0.0, 0.35, t)) * (1.0 - t.powf(2.2)).max(0.012) }).collect();
+            m.with(k.mat(0.62 + 0.16 * (i % 2) as f32 + 0.06 * x));
+            m.tube(&line, &thick, 7, 0.50, v3(x * 0.3, 0.2, -1.0).normalize(), false);
+        }
+    }
+    m.mesh.verts.iter_mut().for_each(|v| v.uv = [0.0; 2]);
+    let from = b.mesh.verts.len();
+    b.attach(HEAD, m);
+    b.mesh.pen(from, 0.75);
 }
 
 /// Brows like two small roofs. Each is a row of tufts that has been growing for some time.
@@ -123,7 +160,7 @@ fn brows(b: &mut Body, k: &Hair, face: &Field) {
     let (hs, h) = (b.build.head, b.head());
     let mut m = Builder::new();
     for x in [-1.0f32, 1.0] {
-        for (i, (at, up, len, w, droop)) in [(0.0130f32, 0.0085f32, 0.0190f32, 0.0062f32, 0.10f32), (0.0225, 0.0110, 0.0215, 0.0074, 0.02), (0.0325, 0.0118, 0.0225, 0.0078, -0.16), (0.0425, 0.0100, 0.0230, 0.0072, -0.42), (0.0510, 0.0062, 0.0200, 0.0060, -0.78)].into_iter().enumerate() {
+        for (i, (at, up, len, w, droop)) in [(0.0115f32, 0.0100f32, 0.0200f32, 0.0082f32, 0.16f32), (0.0205, 0.0128, 0.0225, 0.0098, 0.06), (0.0300, 0.0140, 0.0235, 0.0104, -0.12), (0.0395, 0.0128, 0.0240, 0.0096, -0.36), (0.0485, 0.0092, 0.0220, 0.0080, -0.70)].into_iter().enumerate() {
             let (p, n) = project(face, h + v3(x * at, up, -0.11) * hs);
             m.with(k.mat(0.55 + 0.11 * (i % 3) as f32));
             m.tuft(p - n * 0.0015, v3(x * 0.86, droop, 0.0) + n * 0.42, n + Vec3::Y * 0.5, len * hs, w * hs, -0.12);
@@ -241,10 +278,10 @@ fn legs_of(b: &mut Body) -> Field {
     for f in [&legs, &gaiters, &shoes] {
         b.occlude(f);
     }
-    let grey = cloth(0x3c3b47);
+    let grey = cloth(0x34333f);
     let folds = b.creases(0.0052);
     b.wear_folded(&legs, 0.0125, 0.04, Some(&folds), &|_, _| grey);
-    let canvas = cloth(0xa39a86);
+    let canvas = cloth(0x77717a);
     let wrinkle = |p: Vec3| { let r = |c: f32, w: f32| (-((p.y - c) / w).powi(2)).exp(); 0.0035 * (r(0.150 + p.z * 0.30, 0.008) + 0.8 * r(0.185 - p.z * 0.25, 0.008)) };
     b.wear_folded(&gaiters, 0.0090, 0.02, Some(&wrinkle), &|_, _| canvas);
     b.wear(&shoes, 0.0080, 0.02, &|_, _| leather(0x4a3a33));
@@ -382,10 +419,10 @@ fn tail(b: &mut Body, s: usize) {
     let top = c.y + 0.036;
     let out = cloth(COAT);
     let line = Mat::hex(PIPING, layer::NONE, 0.8);
-    let hem = |u: f32| lerp(0.720, 0.290, smoothstep(0.02, 0.80, u)) + 0.060 * smoothstep(0.86, 1.0, u);
+    let hem = |u: f32| lerp(0.560, 0.270, smoothstep(0.02, 0.72, u)) + 0.060 * smoothstep(0.86, 1.0, u);
     let at = move |u: f32, v: f32| {
         // Angle from the middle of the back; in front the halves part more and more.
-        let open = lerp(0.06, 0.78, smoothstep(0.02, 0.90, v));
+        let open = lerp(0.03, 0.42, smoothstep(0.02, 0.95, v));
         // Behind they lie over each other at the belt, and a hand's breadth apart at the hem.
         let close = lerp(if s == 1 { -0.10 } else { 0.04 }, 0.26, smoothstep(0.10, 1.0, v));
         let a = lerp(PI - open, close, u);

@@ -52,8 +52,11 @@ pub struct Hal {
     pos: Vec3,
 }
 
-const AMBER: Vec3 = Vec3::new(1.0, 0.53, 0.17);
-const BLUE: Vec3 = Vec3::new(0.20, 0.52, 1.0);
+const AMBER: Vec3 = Vec3::new(1.0, 0.56, 0.21);
+/// Through eight little panes it comes out paler.
+const PANE: Vec3 = Vec3::new(1.0, 0.65, 0.35);
+/// Cold, and less of it: there is no more to him in the dark than his own fires show.
+const BLUE: Vec3 = Vec3::new(0.17, 0.35, 0.62);
 
 impl Hal {
     /// `home`: after hours, without the pole and with the coat over his arm.
@@ -102,7 +105,6 @@ impl Hal {
     /// Lets time pass. Gives back how far the move takes him, in the world, and how far it turns him;
     /// `yaw` is where he looks now. Walking he leaves the way to whoever sent him.
     pub fn step(&mut self, yaw: f32, dt: f32) -> (Vec3, f32) {
-        let before = self.now;
         self.t += dt;
         if let Play::Walk(_, speed, _) = self.play {
             self.phase += speed * dt / hal_moves::stride(speed);
@@ -111,7 +113,6 @@ impl Hal {
         let (was, is) = (a.take().at(self.t - dt), a.take().at(self.t));
         let first = self.t <= dt;
         let was = if first { a.take().at(0.0) } else { was };
-        let _ = before;
         let d = is.go - was.go;
         (Quat::from_rotation_y(yaw - was.turn) * Vec3::new(d.x, 0.0, -d.y), is.turn - was.turn)
     }
@@ -245,18 +246,18 @@ impl Hal {
         }
         if burn > 0.02 {
             // One light before his face and one behind the hat are as good as eight.
+            let soft = PANE.lerp(BLUE, self.dark);
             let fwd = flat(self.body.facing().1).normalize_or(Vec3::NEG_Z);
-            for (d, k) in [(0.95f32, 5.2f32), (-0.80, 4.2)] {
+            for (d, k) in [(1.15f32, 3.0f32), (-0.95, 3.0)] {
                 let size = 0.55;
-                list.lights.push(Light { size, ..Light::new(middle + fwd * d - Vec3::Y * 0.12, 10.5, hue * k * burn * (0.94 + 0.12 * beat(20))) });
+                list.lights.push(Light { size, ..Light::new(middle + fwd * d - Vec3::Y * 0.12, 10.5, soft * k * burn * (0.94 + 0.12 * beat(20))) });
             }
         }
         if self.body.gear.is_some() {
-            let (tip, heel) = self.flame(stage);
+            let (tip, _) = self.flame(stage);
             if burn > 0.02 {
                 self.tongue(tip, 0.115, hue, burn, beat(9), list);
                 list.particles.push(glow(tip + Vec3::Y * 0.10, 0.95 + 0.10 * beat(10), hue * 0.42 * burn));
-                let _ = heel;
                 list.lights.push(Light { size: 0.30, ..Light::new(tip + Vec3::Y * 0.16, 11.5, hue * 9.0 * burn * (0.92 + 0.16 * beat(11))) });
             }
         }
@@ -273,6 +274,13 @@ impl Hal {
         }
         if self.dark > 0.05 {
             self.embers(hue, burn, list);
+            // Two cold lamps under the brim, to be seen from the other end of the road.
+            let k = smoothstep(0.35, 1.0, self.dark) * burn;
+            let big = stage.rig(self.body.kind).head;
+            for x in [-1.0f32, 1.0] {
+                let eye = self.body.solved.pos[HEAD as usize] + self.body.solved.rot[HEAD as usize] * (Vec3::new(x * 0.0344, -0.0105, -0.106) * big);
+                list.particles.push(glow(self.body.world.transform_point3(eye), 0.30, Vec3::new(0.42, 0.66, 1.0) * 0.55 * k));
+            }
         }
     }
 

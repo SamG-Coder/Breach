@@ -39,7 +39,7 @@ fn shaft(y: f32) -> f32 {
 pub(crate) fn pole(b: &mut Builder) {
     // It grew, nobody turned it: hardly straight, but one has to look twice.
     let way = |y: f32| v3(0.0075 * (y * 2.3 + 0.4).sin(), y, 0.0060 * (y * 1.7 + 2.0).sin()) * v3(smoothstep(0.05, 0.6, y.abs()), 1.0, smoothstep(0.05, 0.6, y.abs()));
-    let ash = cloth(0xb98f5e);
+    let ash = cloth(0x8f7356);
     b.with(ash);
     let n = 64;
     let at = |i: usize| lerp(-1.36, 1.46, i as f32 / n as f32);
@@ -51,19 +51,20 @@ pub(crate) fn pole(b: &mut Builder) {
         let thick: Vec<f32> = (0..=10).map(|k| 0.0004 + 0.0014 * (k as f32 / 10.0 * PI).sin().max(0.0)).collect();
         b.tube(&line, &thick, 4, 1.0, Vec3::Y, false);
     }
-    // Rings, as far apart as a step is long.
+    // Flat bands, two together where the strain is.
     let ring = |b: &mut Builder, y: f32, h: f32, m: Mat| {
         let r = shaft(y);
         b.with(m);
         b.at(way(y) - Vec3::Y * y, Quat::IDENTITY);
-        b.lathe(&[(r * 0.98, y - h), (r + 0.0050, y - h * 0.82), (r + 0.0064, y), (r + 0.0050, y + h * 0.82), (r * 0.98, y + h)], 16, false);
+        b.lathe(&[(r * 0.98, y - h), (r + 0.0034, y - h), (r + 0.0034, y + h), (r * 0.98, y + h)], 16, false);
         b.pop();
     };
-    for y in [0.30f32, 0.545, 0.79, 1.035, 1.28, -0.86, -1.12] {
-        ring(b, y, 0.0150, tarnished());
+    for (y, h) in [(0.330f32, 0.0085f32), (0.356, 0.0085), (0.905, 0.0170), (1.262, 0.0085), (1.288, 0.0085), (-0.90, 0.0130), (-1.215, 0.0085), (-1.240, 0.0085)] {
+        ring(b, y, h, brass());
     }
     // Cord where the hands go. It has been renewed more often than the wood.
-    for (from, to, c) in [(-0.120f32, 0.130f32, 0x5b4a3c), (-0.760, -0.400, 0x4a3d34)] {
+    // And here it broke, one night, and was mended before morning with what somebody had in her basket.
+    for (from, to, c) in [(-0.120f32, 0.130f32, 0x4a3b32), (-0.760, -0.400, 0x3f342e), (0.560, 0.690, 0x767a88)] {
         b.with(leather(c));
         let n = ((to - from) / 0.0085) as usize;
         let p = |i: usize| lerp(from, to, i as f32 / n as f32);
@@ -132,7 +133,7 @@ fn tongue(b: &mut Builder, at: Vec3, r: f32, h: f32) {
 // ---------------------------------------------------------------- The hat
 
 /// Where the brim ends, on a head of size one.
-const BRIM: f32 = 0.318;
+const BRIM: f32 = 0.3175;
 /// The opening at the top of the hat, seen from the joint of his head: where the smoke comes out.
 pub const HAT_TOP: Vec3 = Vec3::new(0.128, 0.690, 0.040);
 /// Lanterns on it, and how long one of them hangs.
@@ -328,7 +329,7 @@ fn lantern(b: &mut Builder) {
         let rows = [(-0.0500f32, 0.0255f32), (-0.0690, 0.0268), (-0.0880, 0.0262), (-0.1030, 0.0232)];
         for w in rows.windows(2) {
             let mid = (w[0].0 + w[1].0) * 0.5;
-            b.with(Mat::glow(if mid < -0.066 { 0xffbe5c } else { 0xf09a34 }, if mid < -0.090 { 1.5 } else if mid < -0.066 { 2.1 } else { 1.0 }));
+            b.with(Mat::glow(if mid < -0.066 { 0xffbe5c } else { 0xf09a34 }, if mid < -0.090 { 1.5 } else if mid < -0.066 { 2.1 } else { 1.15 }));
             b.quad(corner(k, w[0].1, w[0].0), corner(k + 1, w[0].1, w[0].0), corner(k + 1, w[1].1, w[1].0), corner(k, w[1].1, w[1].0));
         }
         b.with(dark);

@@ -4,7 +4,7 @@
 //! One picture for every `act` (a move, or `stand ready dark spent ramp seated aside home walk stalk prowl
 //! run stroll`), with a row for every camera and a column for every instant; `t=0.2,0.9` names them.
 //! `man=x,z` puts somebody of normal size there, `up=0.6` lets him run up the pole instead, `hour=5.5`
-//! `dark=1` `lit=0` `lamps=0` set the scene. Cameras: `first` (12 m, a meeting), `player` (a fight),
+//! `dark=1` `lit=0` `lamps=0` `wick=5.0` set the scene. Cameras: `first` (12 m, a meeting), `player` (a fight),
 //! `low` (losing), `side`, `left`, `front`, `back`, `far`, `face`, `pole`, or `x/y/z/x/y/z` for eye and aim.
 
 use super::{arg, nums, quality, read_back, save, warm, Headless, FORMAT};
@@ -24,9 +24,11 @@ use breach_core::terrain::Terrain;
 use breach_render::Renderer;
 use glam::{Quat, Vec2, Vec3};
 
-/// A lamp of the Avenue, or something that will do for one: six metres, iron, a door in the glass.
-fn post() -> Mesh {
+/// A lamp of the Avenue, or something that will do for one: iron, a door in the glass, and the wick `up`
+/// metres above the stones.
+fn post(up: f32) -> Mesh {
     let mut b = Builder::new();
+    b.push(glam::Mat4::from_translation(Vec3::Y * (up - 5.8)));
     let iron = Mat { metal: 0.6, ..Mat::hex(0x2c3140, layer::NONE, 0.5) };
     b.with(iron);
     b.lathe(&[(0.0, 0.0), (0.30, 0.0), (0.30, 0.16), (0.20, 0.24), (0.15, 0.62), (0.11, 0.74), (0.085, 2.6), (0.075, 5.05), (0.12, 5.12), (0.07, 5.22), (0.07, 5.42), (0.0, 5.42)], 14, false);
@@ -40,10 +42,9 @@ fn post() -> Mesh {
         b.beam(Vec3::new(c * 0.18, 5.50, s * 0.18), Vec3::new(c * 0.28, 6.08, s * 0.28), 0.035, 0.035, Vec3::X, 0.0);
     }
     b.lathe(&[(0.34, 6.06), (0.34, 6.12), (0.16, 6.34), (0.09, 6.40), (0.09, 6.52), (0.04, 6.60), (0.0, 6.72)], 6, true);
+    b.pop();
     b.finish()
 }
-/// Where the wick is.
-const WICK: Vec3 = Vec3::new(0.0, 5.80, 0.0);
 
 fn play_of(name: &str) -> Option<Play> {
     let ahead = Vec2::Y;
@@ -79,7 +80,8 @@ pub fn hal(args: &[String]) {
             println!("{:?} {:?}: {} triangles", k.0, t0.elapsed(), lib.bodies.last().unwrap().tris());
         }
     }
-    let lamp = lib.add(Model::simple("post", post(), 400.0));
+    let wick = Vec3::Y * num("wick", 5.8);
+    let lamp = lib.add(Model::simple("post", post(wick.y), 400.0));
     // The Avenue as he comes down it: two rows, the last ones near the horizon.
     let posts: Vec<Vec3> = if num("lamps", 1.0) > 0.0 { (-3..12).flat_map(|i| [-1.0f32, 1.0].map(|s| Vec3::new(s * num("wide", 5.2), 0.0, 13.0 * i as f32 + 3.0))).collect() } else { vec![] };
 
@@ -141,7 +143,7 @@ pub fn hal(args: &[String]) {
                 if let Play::Walk(_, v, _) = play {
                     pos.z -= v * dt;
                 }
-                hal.lamp = task.map(|p| p + WICK);
+                hal.lamp = task.map(|p| p + wick);
                 hal.place(&stage, None, pos, yaw, wind, time, dt);
                 if let Some(m) = &man {
                     let to = Vec3::new(m[0], 0.0, m[1]);
@@ -189,14 +191,14 @@ pub fn hal(args: &[String]) {
                     let k = lit(i);
                     list.props.push((lamp, Inst::new(*p, 0.0, 1.0).glow(k)));
                     if k > 0.0 && p.distance(pos) < 60.0 {
-                        list.lights.push(Light { size: 0.3, ..Light::new(*p + WICK, 13.0, Vec3::new(1.0, 0.56, 0.22) * 11.0 * k) });
+                        list.lights.push(Light { size: 0.3, ..Light::new(*p + wick, 13.0, Vec3::new(1.0, 0.56, 0.22) * 11.0 * k) });
                     }
                 }
                 if let Some(p) = task {
                     let on = matches!(play, Play::Act(Act::Light)) && t > 2.15 || matches!(play, Play::Act(Act::Excuse)) && t > 2.30 || matches!(play, Play::Act(Act::Excuse2)) && t > 1.45 || matches!(play, Play::Act(Act::Douse)) && t < 0.80;
                     list.props.push((lamp, Inst::new(p, 0.0, 1.0).glow(on as u8 as f32)));
                     if on {
-                        list.lights.push(Light { size: 0.3, ..Light::new(p + WICK, 13.0, Vec3::new(1.0, 0.56, 0.22) * 11.0) });
+                        list.lights.push(Light { size: 0.3, ..Light::new(p + wick, 13.0, Vec3::new(1.0, 0.56, 0.22) * 11.0) });
                     }
                 }
                 hal.draw(&stage, 1, &Look::default(), &mut list);
