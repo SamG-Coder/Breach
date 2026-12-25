@@ -31,7 +31,7 @@
 .v-addie > svg.i { position: absolute; z-index: 1; left: -2.5rem; bottom: 0.1rem; width: 2.1rem; height: 2.1rem; color: #fff; filter: drop-shadow(0 0 1px rgb(var(--ink))) drop-shadow(0 0 1px rgb(var(--ink))); }
 
 /* Oneself: pencil, slanted, no frame. */
-.v-you { color: rgb(var(--ink)); font: italic 700 1.4rem/1.25 var(--f-hand); text-shadow: var(--halo); }
+.v-you { color: rgb(var(--ink)); font: 1.72rem/1.14 var(--f-hand); }
 
 /* The office: a typed label. */
 .v-office { color: rgb(var(--ink)); font: 700 1.08rem/1.4 var(--f-type); }
@@ -92,7 +92,7 @@
 #talk .v-addie { --fold: 1.4rem; }
 #talk .v-addie > p { padding: 0.85rem 2.4rem 0.95rem 1.6rem; }
 #talk .v-addie > .name { display: none; }
-#talk .v-you > p { font-size: 1.7rem; }
+#talk .v-you > p { font-size: 2.1rem; }
 #talk.new .box { animation: comes 0.15s ease-out both; }
 /* A small nick in the paper: there is more. */
 #talk .more { position: absolute; right: 1.6rem; bottom: 0.35rem; width: 0; height: 0; border: 0.42rem solid transparent; border-top-color: currentColor; border-bottom: 0; opacity: 0; }
@@ -104,7 +104,7 @@
 /* They stand to the right, and the tail of the balloon keeps to the left. */
 #talk ol { pointer-events: auto; position: absolute; left: 50%; bottom: calc(100% + 0.9rem); display: grid; gap: 0.1rem; justify-items: start; width: max-content; max-width: 44vw; }
 #talk ol:empty { display: none; }
-#talk li { display: flex; align-items: center; gap: 0.7rem; padding: 0.34rem 1.4rem 0.36rem 0.4rem; font: italic 700 1.5rem/1.2 var(--f-hand); color: rgb(var(--ink)); text-shadow: var(--halo); cursor: pointer; }
+#talk li { display: flex; align-items: center; gap: 0.7rem; padding: 0.34rem 1.4rem 0.36rem 0.4rem; font: 1.8rem/1.08 var(--f-hand); color: rgb(var(--ink)); cursor: pointer; }
 #talk li b { font: 700 1rem/1.5 var(--f-cond); font-style: normal; min-width: 1.5em; text-align: center; color: rgb(var(--paper)); background: rgb(var(--ink)); text-shadow: none; opacity: 0.88; }
 #talk li.sel b { background: rgb(var(--dry)); opacity: 1; }
 #talk li span { position: relative; }

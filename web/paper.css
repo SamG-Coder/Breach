@@ -12,7 +12,13 @@
 /* ------------------------------------------------------------ Hands */
 
 .hand { font-family: var(--f-hand); font-size: 1.08em; line-height: 1.32; }
-.by-tam .hand, .hand.by-tam { font-family: var(--f-quick); font-size: 1.18em; font-weight: 700; }
+/* Drawn letters, a word at a time, so that they wrap like any others; see hand.js. */
+.hw { height: 1.273em; vertical-align: -0.409em; margin: 0 0.02em; overflow: visible; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+/* What lets pencil stand on a picture: a thin hem of paper. */
+.hw .hem { display: none; stroke: rgb(var(--paper)); stroke-width: 4.4; }
+.v-you .hw .hem, #talk li .hw .hem { display: inline; }
+.sticky .hw-line { font-size: 1.14em; line-height: 1.24; }
+.by-tam .hand, .hand.by-tam { font-family: var(--f-quick); font-size: 1.12em; font-weight: 700; }
 .by-dom .hand, .hand.by-dom { font-family: var(--f-script); font-size: 1.05em; }
 .by-halvard .hand, .hand.by-halvard { font-family: var(--f-book); font-style: italic; font-size: 1.14em; }
 

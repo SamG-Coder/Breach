@@ -5,6 +5,7 @@
 import { fit, frame, shouts, voiceOf } from './balloon.js';
 import { Cards } from './cards.js';
 import { Day } from './day.js';
+import { hand } from './hand.js';
 import { icon } from './icons.js';
 import { kbd, keyed, onNames, touched } from './keys.js';
 import { Loud } from './loud.js';
@@ -121,6 +122,8 @@ export class Hud {
     this.loud.close(h, !quiet);
     this.loud.fallen(h);
     mark(this.loud.el, 'off', h.ink);
+    // In the silence before a great enemy even promises keep quiet.
+    mark(this.loud.el, 'hushed', h.hush);
     if (h.m === 'title') return this.over.wipe();
 
     // The held breath: everything that is written loses its ink.
@@ -176,7 +179,7 @@ export class Hud {
     if (!s) return;
     const v = voiceOf(s.k);
     const loud = shouts(s.k, s.t);
-    const el = make(`voice v-${v}${s.c ? ' called' : ''}${loud ? ' loud' : ''}`, `${frame(v)}${v === 'addie' ? icon('crane') : v === 'you' || v === 'old' || !s.w ? '' : `<b class="who">${esc(s.w)}</b>`}<p>${lean(keyed(s.t))}</p>`);
+    const el = make(`voice v-${v}${s.c ? ' called' : ''}${loud ? ' loud' : ''}`, `${frame(v)}${v === 'addie' ? icon('crane') : v === 'you' || v === 'old' || !s.w ? '' : `<b class="who">${esc(s.w)}</b>`}<p>${v === 'you' ? hand(keyed(s.t).replaceAll('*', '')) : lean(keyed(s.t))}</p>`);
     el.dataset.who = attr(s.k);
     this.said.append(el);
     this.line = { n: s.n, el };

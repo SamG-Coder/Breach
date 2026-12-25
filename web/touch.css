@@ -136,12 +136,13 @@ html.touch {
 .touch .dead h1 { font-size: 2.8rem; }
 .touch .dead .in { gap: 0.9rem; }
 .touch .dead .strip { pointer-events: auto; padding: 0.7rem 2rem 0.75rem 1.1rem; }
-.touch #hint { bottom: calc(var(--sb) + var(--tu) * 1.1 + 0.6rem); font-size: 1.15rem; }
+.touch #hint { bottom: calc(var(--sb) + 0.8rem); left: 47.6%; font-size: 1.15rem; }
+.touch.lefty #hint { left: 52.4%; }
 .touch #bars i { height: 6.5vh; }
 .touch #talk { bottom: calc(3vh + var(--sb)); }
 .touch #talk .box > p { font-size: 1.28rem; }
 .touch #talk .v-people > p { padding: 1.05rem 2.6rem 1.15rem; }
-.touch #talk li { min-height: 38px; font-size: 1.36rem; background: none; }
+.touch #talk li { min-height: 38px; font-size: 1.7rem; background: none; }
 .touch #talk ol { gap: 0.25rem; bottom: calc(100% + 0.6rem); }
 .touch #skip { right: calc(var(--tr) + 0.8rem); bottom: calc(var(--sb) + 0.5rem); min-height: 40px; display: grid; place-items: center; padding: 0 1.6rem; font-size: 1.15rem; background: rgb(var(--paper)); box-shadow: 0 0 0 1.5px rgb(var(--ink)); }
 .touch #skip[hidden] { display: none; }

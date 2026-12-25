@@ -194,6 +194,8 @@ async function open(game, all) {
   }
   app.start(() => (game.title = false));
   one?.before?.(app);
+  // Two pictures, so that everybody knows which half of the week it is before anything is made.
+  for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
   if (!one?.up && !one?.hud && !one?.events && !one?.mode) ui.show(show, one?.arg);
   else if (one.window) ui.show(one.window, one.arg);
 }

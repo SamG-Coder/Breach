@@ -98,7 +98,8 @@ svg.ms[viewBox^="-7"] { width: 2.2em; }
 #boot .rim { stroke: rgb(var(--paper)); stroke-width: 1.6; }
 #boot .glow { stroke: url(#cu-l); stroke-width: 9; opacity: 0.5; }
 #boot .side, #boot .word, #boot .bits { transition: transform var(--part), opacity 0.4s; }
-#boot .word { fill: rgb(var(--paper)); }
+/* Whatever shines behind it, be it a lamp or the sun, every letter keeps an edge of the dark it belongs to. */
+#boot .word { fill: rgb(var(--paper)); filter: drop-shadow(0 0 0.09rem #000) drop-shadow(0 0 0.09rem #000) drop-shadow(0 0 0.09rem #000) drop-shadow(0 0 0.9rem rgb(0 0 0 / 0.6)); }
 #boot .bits polygon { fill: #000; stroke: rgb(var(--paper) / 0.75); stroke-width: 1; }
 #boot .way polyline { fill: none; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--n, 0)); transition: stroke-dashoffset 0.45s ease-out; stroke-linejoin: bevel; }
 #boot .thread { stroke: rgb(var(--paper)); stroke-width: 2.2; }

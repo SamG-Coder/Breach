@@ -2,6 +2,7 @@
 // They are used on both sides of the week, because an oath by night is the same sheet in the same place as a
 // contract by day. How they look is in paper.css.
 import { fracture, luck, points } from './crack.js';
+import { hand, writes } from './hand.js';
 import { paths } from './letters.js';
 import { esc, lean, make, roman } from './parts.js';
 
@@ -96,8 +97,8 @@ export function stamp(word, kind = 'red', cls = '') {
 export const tape = (t, cls = '') => `<span class="tape ${cls}">${esc(t)}</span>`;
 /** Holds things together, mostly at the top. */
 export const clip = (cls = '') => `<svg class="clip ${cls}" viewBox="0 0 26 64" aria-hidden="true"><path class="u" d="M7 20V9a6 6 0 0 1 12 0v40a9 9 0 0 1-18 0V17"/><path d="M7 20V9a6 6 0 0 1 12 0v40a9 9 0 0 1-18 0V17"/></svg>`;
-/** A note in somebody's own hand. Who it is decides the paper and the pen. */
-export const sticky = (who, html, cls = '') => make(`sticky by-${esc(who)} ${cls}`, `<div class="hand">${html}</div>`);
+/** A note in somebody's own hand. Who it is decides the paper and the pen. A plain text is really written, see hand.js. */
+export const sticky = (who, html, cls = '') => make(`sticky by-${esc(who)} ${cls}`, `<div class="hand">${/[<&]/.test(html) || !writes(who) ? html : hand(html, who)}</div>`);
 /** A line that somebody drew round something with a red pencil. */
 export const loop = '<svg class="loop" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M58 2.500C30-1 4 5 2 18S24 39 55 38 99 30 98 17 74 1 36 4.500"/></svg>';
 /** Somebody's name in a hurry, across a dotted line. The same name is always signed the same way. */

@@ -1,6 +1,8 @@
 // By day there is a sticky note with the task, the clock on the wall, and what is in reach. Nothing else, and
 // nothing leans.
-import { make, once, replay, rich, show, text, vary } from './parts.js';
+import { hand } from './hand.js';
+import { keyed } from './keys.js';
+import { make, once, replay, show, text, vary } from './parts.js';
 
 /** The clock on the wall. It hangs in the interface because it hangs in every office one has ever been in. */
 export const wallclock = () =>
@@ -24,11 +26,11 @@ export class Day {
       once(this.todo, `${g.h}|${g.t}`, () => {
         const [head, p] = this.todo.children;
         text(head, g.h);
-        p.innerHTML = rich(g.t);
+        p.innerHTML = hand(keyed(g.t).replaceAll('*', ''));
         // Somebody has torn off the last one.
         replay(this.todo, 'fresh');
       });
-      text(this.todo.children[2], g.n ?? '');
+      once(this.todo.children[2], g.n ?? '', () => (this.todo.children[2].innerHTML = g.n ? hand(g.n) : ''));
     }
     const [hh, mm] = String(h.time ?? '9:00').split(':').map(Number);
     if (this.was !== h.time) [this.was, this.secs] = [h.time, 0];

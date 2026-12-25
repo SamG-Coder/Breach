@@ -75,10 +75,12 @@
 /* ------------------------------------------------------------ From the office: paper, stuck to the edge */
 
 .perks { right: 0; top: calc(1.5rem + var(--st)); display: grid; justify-items: end; gap: 0.4rem; }
-.flag { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 1.3rem 0.34rem 1.1rem; background: linear-gradient(270deg, rgb(110 80 0 / 0.2), transparent 1.2rem), rgb(var(--note)); color: rgb(var(--ink)); font: 1.06rem/1.25 var(--f-hand); box-shadow: -0.05rem 0.1rem 0.25rem rgb(0 0 0 / 0.4); }
+.flag { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 1.3rem 0.34rem 1.1rem; background: linear-gradient(270deg, rgb(110 80 0 / 0.2), transparent 1.2rem), rgb(var(--note)); color: rgb(var(--ink)); font: 1.28rem/1.2 var(--f-hand); box-shadow: -0.05rem 0.1rem 0.25rem rgb(0 0 0 / 0.4); }
 .flag b { font: 700 1.1rem/1 var(--f-cond); }
 .flag b::before { content: "\00d7"; }
 .f-steady { background: linear-gradient(270deg, rgb(110 80 0 / 0.2), transparent 1.2rem), rgb(174 224 208); }
+
+body:has(.promises.on) .perks { top: calc(4.4rem + var(--st)); }
 
 /* ------------------------------------------------------------ The great one: up in the middle */
 
@@ -192,6 +194,22 @@
 .ring text { font: 700 17px var(--f-cond); fill: #fff; stroke: rgb(var(--ink)); stroke-width: 4; paint-order: stroke; }
 @keyframes rings { 0% { transform: scale(1.35); opacity: 0; } 14%, 68% { transform: none; opacity: 1; } 100% { opacity: 0; } }
 @keyframes marks { from { transform: scale(2.4); } }
+
+/* ------------------------------------------------------------ How it is done, once: a splinter below the middle */
+
+#hint { position: fixed; left: 50%; bottom: calc(2.3rem + var(--sb)); translate: -50% 0; z-index: 12; display: flex; align-items: center; gap: 0.8rem; pointer-events: none; white-space: nowrap; font: 700 1.36rem/1.2 var(--f-cond); font-stretch: 78%; transition: opacity 0.2s; }
+#hint.away { opacity: 0; }
+#hint.leave { animation: goes 0.28s ease-in both; }
+#hint .keys { display: flex; align-items: center; gap: 0.3rem; }
+#hint .keys i { font-style: normal; opacity: 0.75; font-size: 0.85em; margin: 0 0.1rem; }
+#hint .keys b { font-weight: inherit; margin: 0 0.35rem; }
+#hint .keys:empty { display: none; }
+#hint > b { font-weight: inherit; }
+/* Obeyed: a pencil ticks it off. */
+#hint.done > b { text-decoration: line-through 0.12em; }
+.night #hint { padding: 0.55rem 2.1rem 0.6rem 1rem; background: rgb(var(--glass) / 0.88); color: #fff; clip-path: var(--shard); }
+.night #hint.on { animation: comes 0.16s ease-out both; }
+.night #hint.done { color: rgb(var(--amber)); }
 
 /* ------------------------------------------------------------ Cards: lower right, once nobody is after us */
 
