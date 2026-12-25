@@ -159,9 +159,7 @@ fn brows(p: vec2f, px: f32, k: Actor) -> f32 {
   let lids = k.live.x;
   let y = k.eye.y + k.brow.x + k.brow.w * (k.brow.y * x + k.brow.z * (1.0 - x * x) - mood * 0.32 * x) + mood * mix(0.0040, 0.0044, step(0.0, mood)) - lids * 0.0020;
   // A man's are strokes of a broad brush, a lady's a fine one.
-  // With the years they grow every which way.
-  let wild = 1.0 + 0.30 * smoothstep(1.2, 1.8, k.extra.z) * sin(x * 19.0 + 2.2 * sin(x * 6.0));
-  let t = max(k.line.w, px * 1.15) * 0.5 * wild * smoothstep(1.04, mix(0.36, 0.10, k.extra.y), x) * smoothstep(-1.04, -0.82, x);
+  let t = max(k.line.w, px * 1.15) * 0.5 * smoothstep(1.04, mix(0.36, 0.10, k.extra.y), x) * smoothstep(-1.04, -0.82, x);
   let d = (abs(p.y - y) - t) / sqrt(1.0 + sq(k.brow.y - 2.0 * k.brow.z * x - mood * 0.32));
   return inside(d, px) * step(1e-5, t);
 }
@@ -346,10 +344,7 @@ fn draw_face(p: vec2f, px: f32, skin: vec3f, face: Actor, turn: f32, sun: f32) -
     o.col = mix(o.col, o.col * vec3f(0.42, 0.40, 0.56), on);
     o.shade = max(o.shade, on);
   }
-  // Somebody very old has white ones, and white on skin needs a shade below it.
-  let hoar = smoothstep(1.2, 1.8, k.extra.z);
-  if (hoar > 0.0) { o.col = mix(o.col, mix(skin, warm, 0.90), brows(p + vec2f(0.0, 0.0012), px, k) * hoar); }
-  o.col = mix(o.col, mix(line * 0.85, vec3f(0.80, 0.79, 0.77), hoar), brows(p, px, k));
+  o.col = mix(o.col, line * 0.85, brows(p, px, k));
 
   // ---- Eyes
   let hw = k.eye.z;
