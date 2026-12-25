@@ -1,19 +1,7 @@
-
-running 1 test
-game::pace::the_week_can_be_played --- FAILED
-
-failures:
-
----- game::pace::the_week_can_be_played stdout ----
-
-thread 'game::pace::the_week_can_be_played' (2588) panicked at crates/core/src/game/pace.rs:231:9:
-stuck in wed_night at thieves: Keep them off the flame (at None, we are at [329.1, -4.9, 84.7] in Free, 1 foes, up None, talk None)
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
-
-failures:
-    game::pace::the_week_can_be_played
-
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 51 filtered out; finished in 2.35s
-
-error: test failed, to rerun pass `-p breach-core --lib`
+Person(Hal) 203.100177ms: 145704 triangles
+Person(Avatar) 82.585946ms: 55960 triangles
+Gear(Lamppole) 3.036884ms: 9000 triangles
+Gear(Long0) 595.99µs: 1656 triangles
+Gear(Lantern) 525.054µs: 1142 triangles
+gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
+wrote .work/out/b-dark.png
