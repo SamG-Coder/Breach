@@ -1,3 +1,28 @@
-built   71.683797ms: 64749 triangles, 44 joints
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/k1.png
+
+running 9 tests
+. 1/9
+monsters::creases::tests::the_sheet_becomes_a_wolf_without_tearing --- FAILED
+.... 6/9
+monsters::blots::tests::nothing_crosses_the_edge_of_the_light --- FAILED
+..
+failures:
+
+---- monsters::creases::tests::the_sheet_becomes_a_wolf_without_tearing stdout ----
+
+thread 'monsters::creases::tests::the_sheet_becomes_a_wolf_without_tearing' (2650) panicked at crates/core/src/monsters/creases.rs:806:9:
+on the wolf it gives by 0.133569
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- monsters::blots::tests::nothing_crosses_the_edge_of_the_light stdout ----
+
+thread 'monsters::blots::tests::nothing_crosses_the_edge_of_the_light' (2647) panicked at crates/core/src/monsters/blots.rs:806:21:
+kind 0, joint 3: -0.48041657
+
+
+failures:
+    monsters::blots::tests::nothing_crosses_the_edge_of_the_light
+    monsters::creases::tests::the_sheet_becomes_a_wolf_without_tearing
+
+test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p breach-core --lib`
