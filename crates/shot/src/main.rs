@@ -12,8 +12,6 @@ use breach_core::world::{crypt, crypt_env, Clock, LampKind, World};
 use breach_core::{anim, body, cast, gesture, math::*, sets, terrain::*};
 use breach_render::{Gpu, Quality, Renderer};
 
-mod fx;
-
 fn save(path: &str, w: u32, h: u32, rgba: &[u8]) {
     let f = std::io::BufWriter::new(std::fs::File::create(path).expect("create png"));
     let mut e = png::Encoder::new(f, w, h);
@@ -45,22 +43,23 @@ fn map(out: &str, span: f32, center: Vec2) {
             let h = t.height(p.x, p.y);
             let nn = t.normal(p.x, p.y);
             let b = t.biome_at(p.x, p.y);
-            let mut c = Vec3::new(0.30, 0.42, 0.16).lerp(Vec3::new(0.10, 0.24, 0.08), b[1]);
-            c = c.lerp(Vec3::new(0.40, 0.37, 0.33), smoothstep(0.16, 0.36, 1.0 - nn.y));
-            c = c.lerp(Vec3::splat(0.9), smoothstep(330.0, 420.0, h) * smoothstep(0.5, 0.3, 1.0 - nn.y));
-            c = c.lerp(Vec3::new(0.62, 0.50, 0.32), b[0]);
-            c = c.lerp(Vec3::new(0.70, 0.64, 0.46), b[2] * 0.8);
-            if h < 0.0 {
-                c = Vec3::new(0.10, 0.30, 0.42).lerp(Vec3::new(0.02, 0.08, 0.16), saturate(-h / 10.0));
+            let g = breach_core::marches::ground::at(p);
+            // Stone in its layers under grass, trees, roads and paving.
+            let stone = Vec3::new(0.52, 0.45, 0.36).lerp(Vec3::new(0.56, 0.24, 0.13), g.red).lerp(Vec3::new(0.24, 0.25, 0.29), g.ash) * (0.85 + 0.3 * ((h / 5.3).floor() * 0.618).fract());
+            let mut c = g.grass.lerp(Vec3::new(0.10, 0.17, 0.05).lerp(Vec3::new(0.82, 0.76, 0.58), g.pages), b[1] * 0.75);
+            c = c.lerp(stone, smoothstep(0.12, 0.26, 1.0 - nn.y));
+            c = c.lerp(Vec3::new(0.72, 0.58, 0.38), b[0]).lerp(Vec3::splat(0.62), g.paved);
+            if let Some(y) = t.water(p) {
+                c = if y > SEA { Vec3::splat(0.015) } else { Vec3::new(0.10, 0.34, 0.46).lerp(Vec3::new(0.02, 0.10, 0.20), saturate((y - h) / 16.0)) };
             } else {
                 c *= 0.35 + 0.95 * nn.dot(sun).max(0.0);
-                if (h / 20.0).fract() < 0.03 {
-                    c *= 0.8;
+                if (h / 10.0).rem_euclid(1.0) < 0.03 {
+                    c *= 0.85;
                 }
             }
             let o = (j * n + i) * 4;
             for k in 0..3 {
-                img[o + k] = unorm8(c[k].powf(1.0 / 2.0));
+                img[o + k] = unorm8(c[k].powf(1.0 / 2.1));
             }
         }
     }
@@ -190,6 +189,8 @@ fn land(args: &[String]) {
             cut: true,
             ..Default::default()
         };
+        breach_core::marches::air(list.view.pos, &mut list.env);
+        breach_core::marches::stir(&world, &mut list);
         let night = smoothstep(0.12, -0.05, sun_at(hour).y);
         let mut lamps: Vec<_> = world.lamps.iter().filter(|l| night > 0.0 || l.kind != LampKind::Night).collect();
         lamps.sort_by(|a, b| a.pos.distance_squared(list.view.pos).total_cmp(&b.pos.distance_squared(list.view.pos)));
@@ -391,8 +392,7 @@ fn who(args: &[String]) {
 
 /// One of the places off the map, alone and quickly: `place out%.png at=office eye=0,1.6,4 look=0,1.2,0`.
 /// Everything is measured from the place's own origin; several views are separated by `;`.
-/// `who=nell:-1,0,0.5,3.1;dom:...` puts people into it (x, y, z, yaw, and how high the seat is if they sit),
-/// `hour=10 storm=0 power=1 time=20` set the air, or `hour=8.3;18` a different one for every view.
+/// `who=nell:-1,0,0.5,3.1;dom:...` puts people into it (x, y, z, yaw), `hour=10 storm=0 power=1` set the air.
 /// `list=1` prints the named spots instead.
 fn set(args: &[String]) {
     let name = arg(args, "at").expect("at=office");
@@ -416,22 +416,21 @@ fn set(args: &[String]) {
         people.push((who, b.rig, nums(v)));
     }
     let size = arg(args, "size").map(nums).map_or((960, 540), |v| (v[0] as u32, v[1] as u32));
+    let num = |k: &str, d: f32| arg(args, k).map_or(d, |v| v.parse().unwrap());
     let (gpu, tex) = Headless::open(size);
     let target = tex.create_view(&Default::default());
-    let leaves = LeafAtlas::paint(256);
+    let leaves = LeafAtlas::paint(64);
     let mut r = Renderer::new(gpu, FORMAT, size, quality(args), &world.terrain, &leaves, &mut lib);
-    // One number for all views, or one for each.
-    let of = |k: &str, n: usize, d: f32| arg(args, k).map_or(d, |v| v.split(';').take(n + 1).last().unwrap().parse().unwrap());
+    let air = sets::Air { hour: num("hour", 10.0), storm: num("storm", 0.0), power: num("power", 1.0), time: 20.0 };
     let eyes: Vec<&str> = arg(args, "eye").unwrap_or("0,1.7,5").split(';').collect();
     let looks: Vec<&str> = arg(args, "look").unwrap_or("0,1.2,0").split(';').collect();
     for (n, e) in eyes.iter().enumerate() {
         let v = |s: &str| { let v = nums(s); at + Vec3::new(v[0], v[1], v[2]) };
         let (eye, look) = (v(e), v(looks.get(n).unwrap_or(looks.last().unwrap())));
-        let air = sets::Air { hour: of("hour", n, 10.0), storm: of("storm", n, 0.0), power: of("power", n, 1.0), time: of("time", n, 20.0) };
         let mut list = DrawList {
-            view: View { pos: eye, rot: look_rot(look - eye, Vec3::Y), fov: of("fov", n, 0.9) },
+            view: View { pos: eye, rot: look_rot(look - eye, Vec3::Y), fov: num("fov", 0.9) },
             env: sets::env(eye, &air).unwrap(),
-            time: air.time,
+            time: 20.0,
             dt: 1.0 / 60.0,
             cut: true,
             ..Default::default()
@@ -440,23 +439,11 @@ fn set(args: &[String]) {
         lamps.sort_by(|a, b| a.pos.distance_squared(eye).total_cmp(&b.pos.distance_squared(eye)));
         list.lights = lamps.iter().take(60).map(|l| l.light(1.0)).collect();
         list.props.extend(lamps.iter().take(60).filter_map(|l| world.flame(l, 1.0, eye, 20.0)));
-        sets::live(&world, eye, &air, &mut list);
-        // Things that a stretch would draw: a model that moves, where, and how clearly one sees it.
-        for m in arg(args, "move").unwrap_or("").split(';').filter(|m| !m.is_empty()) {
-            let (key, v) = m.split_once(':').expect("move=clip 0:x,y,z,yaw,clear");
-            let v = nums(v);
-            let mut i = Inst::new(at + Vec3::new(v[0], v[1], v[2]), v.get(3).copied().unwrap_or(0.0), 1.0);
-            i.par[1] = v.get(4).copied().unwrap_or(i.par[1]);
-            list.props.push((*world.moving.get(key).expect("nothing of that name moves here"), i));
-        }
         for (i, (who, rig, p)) in people.iter().enumerate() {
             let start = list.joints.len() as u32;
             let pos = at + Vec3::new(p[0], p[1], p[2]);
             let m = Mat4::from_scale_rotation_translation(Vec3::splat(rig.scale), Quat::from_rotation_y(p.get(3).copied().unwrap_or(0.0)), pos);
-            let s = rig.solve(&match p.get(4) {
-                Some(high) => perched(rig, *high / rig.scale, 4.0 + i as f32),
-                None => anim::bearing(rig, anim::Manner::of(*who), 4.0 + i as f32),
-            });
+            let s = rig.solve(&anim::bearing(rig, anim::Manner::of(*who), 4.0 + i as f32));
             rig.joints(&s, &m, &mut list.joints);
             let mut strings = Strings::default();
             strings.reset(rig, &s, &m);
@@ -490,24 +477,6 @@ fn set(args: &[String]) {
         }
         save(&args[1].replace("%", &n.to_string()), size.0, size.1, &read_back(&r.gpu, &tex));
     }
-}
-
-/// Sitting on something `high`: a chair, a stool at a bar.
-fn perched(rig: &rig::Rig, high: f32, time: f32) -> Pose {
-    let mut p = anim::sit(time);
-    let hips = rig.rest[rig::bone::HIPS as usize].y;
-    p.hips.y = (high + 0.095 - hips) / rig.leg_len();
-    p.hips.z = 0.0;
-    p.torso.x = 0.06;
-    p.lean.x = 0.0;
-    p.head.x = 0.02;
-    // Whoever cannot reach the floor finds a rail.
-    let rail = (high - 0.47).max(0.0);
-    for s in 0..2 {
-        p.foot[s].y += rail;
-        p.foot[s].z = if rail > 0.0 { -0.30 } else { -0.44 };
-    }
-    p
 }
 
 /// Models of the world, each by itself: `props out%.png what=cart,barrel,57 yaw=0.6 pitch=-0.25 zoom=1`.
@@ -875,7 +844,6 @@ fn main() {
         Some("props") => props(&args),
         Some("place") => set(&args),
         Some("play") => play(&args),
-        Some("fx") => fx::run(&args),
         _ => println!("usage: shot map out.png [span]\n       shot land out%.png view=x,z,yaw,pitch[,up];... hour=9.5 size=1600,900"),
     }
 }

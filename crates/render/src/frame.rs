@@ -3,7 +3,7 @@
 
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec2, Vec3, Vec4};
-use breach_core::scene::{Env, View, WINDOWS};
+use breach_core::scene::{Env, View};
 
 pub const NEAR: f32 = 0.07;
 pub const CASCADES: usize = 4;
@@ -48,19 +48,6 @@ pub struct Frame {
     pub impact_col: Vec4,
     pub lens: Vec4,
     pub hero: Vec4,
-    pub room: Vec4,
-    pub windows: [[Vec4; 3]; WINDOWS],
-    pub street: Vec4,
-}
-
-/// The windows of a room the way the shaders want them, the real ones first, and how many there are.
-pub fn windows(e: &Env) -> ([[Vec4; 3]; WINDOWS], usize) {
-    let mut out = [[Vec4::ZERO; 3]; WINDOWS];
-    let there = e.windows.iter().filter(|w| e.indoor && w.color.max_element() > 0.0);
-    let n = out.iter_mut().zip(there).map(|(o, w)| {
-        *o = [w.pos.extend(w.width * 0.5), w.into.normalize_or(Vec3::Z).extend(w.height * 0.5), w.color.extend(w.panes.max(1.0))];
-    }).count();
-    (out, n)
 }
 
 /// Mirrors `Atmo` in atmo.wgsl.
@@ -72,7 +59,6 @@ pub struct Atmo {
     pub light: Vec4,
     pub light_col: Vec4,
     pub indoor: Vec4,
-    pub bounce: Vec4,
 }
 
 #[derive(Clone, Copy)]

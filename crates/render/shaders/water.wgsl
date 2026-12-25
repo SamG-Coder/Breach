@@ -1,4 +1,6 @@
-// The lake and river: refraction, absorption, screen-space reflections and foam.
+// The sea, the river and whatever stands in hollows: refraction, absorption, screen-space reflections and
+// foam. Where water lies is in `POOLS`, which `shaders.rs` writes from the list in terrain.rs: two corners,
+// then its height and whether it is ink.
 
 @group(1) @binding(0) var g_depth: texture_depth_2d;
 @group(1) @binding(1) var scene: texture_2d<f32>;
@@ -7,15 +9,15 @@
 @group(1) @binding(4) var g_normal: texture_2d<f32>;
 @group(1) @binding(5) var g_mat: texture_2d<f32>;
 
-struct VOut { @builtin(position) pos: vec4f, @location(0) w: vec3f };
+struct VOut { @builtin(position) pos: vec4f, @location(0) w: vec3f, @location(1) @interpolate(flat) ink: f32 };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> VOut {
-  // One quad over the lake and the river valley; land hides the rest.
-  let lo = vec2f(-190.0, -720.0);
-  let hi = vec2f(660.0, 320.0);
+  // One quad for each; the land hides whatever is under it.
+  var pools = POOLS;
+  let n = i / 6u * 2u;
   var c = array<vec2f, 6>(vec2f(0.0, 0.0), vec2f(0.0, 1.0), vec2f(1.0, 1.0), vec2f(0.0, 0.0), vec2f(1.0, 1.0), vec2f(1.0, 0.0));
-  let p = mix(lo, hi, c[i]);
-  let w = vec3f(p.x, 0.0, p.y);
-  return VOut(frame.view_proj * vec4f(w, 1.0), w);
+  let p = mix(pools[n].xy, pools[n].zw, c[i % 6u]);
+  let w = vec3f(p.x, pools[n + 1u].x, p.y);
+  return VOut(frame.view_proj * vec4f(w, 1.0), w, pools[n + 1u].y);
 }
 
 fn ripple(p: vec2f, t: f32) -> vec2f {
@@ -75,7 +77,8 @@ fn reflect_ssr(pos: vec3f, dir: vec3f, px: vec2f) -> vec4f {
   let view = vv / dist;
   let t = frame.cam.w;
   let gust_k = gust(v.w.xz, t);
-  let amp = (0.55 + gust_k * 1.1) * mix(1.0, 0.30, smoothstep(30.0, 420.0, dist));
+  // Towards the horizon the waves run together, and what stands in a wood hardly stirs at all.
+  let amp = (0.55 + gust_k * 1.1) * mix(1.0, 0.30, smoothstep(30.0, 420.0, dist)) * mix(1.0, 0.12, smoothstep(500.0, 2600.0, dist)) * mix(1.0, 0.10, v.ink);
   let sl = ripple(v.w.xz, t) * 5.2 * amp;
   var n = normalize(vec3f(-sl.x, 1.0, -sl.y));
 
@@ -89,7 +92,7 @@ fn reflect_ssr(pos: vec3f, dir: vec3f, px: vec2f) -> vec4f {
   if (d1 < zs) { ruv = uv; d1 = d0; }
   let thick = max(d1 - zs, 0.0);
   let floor_pos = frame.cam.xyz + ray_dir(ruv) * d1;
-  let deep = max(-floor_pos.y, 0.0);
+  let deep = max(v.w.y - floor_pos.y, 0.0);
   var under = textureSampleLevel(scene, samp_clamp, ruv, 0.0).rgb;
 
   // Light is absorbed on the way down and back; what is left is blue-green.
@@ -117,13 +120,17 @@ fn reflect_ssr(pos: vec3f, dir: vec3f, px: vec2f) -> vec4f {
   paint = mix(paint, paint * 0.80, smoothstep(0.405, 0.390, st) * far * 0.6);
   var col = mix(under * mix(vec3f(1.0), tr, 0.5), paint * e / PI, smoothstep(0.02, 1.1, deep + thick * 0.10) * 0.90);
 
+  // Ink: black from the first finger's breadth on, and a mirror.
+  col = mix(col, mix(under, vec3f(0.0045, 0.0040, 0.0085) * e / PI, smoothstep(0.0, 0.10, deep)), v.ink);
+
   let nv = sat(dot(n, view));
-  let fr = min(0.02 + 0.98 * pow(1.0 - nv, 5.0), 0.36);
+  let fr = mix(min(0.02 + 0.98 * pow(1.0 - nv, 5.0), 0.36), 0.05 + 0.62 * pow(1.0 - nv, 3.0), v.ink);
   var r = reflect(-view, n);
   r.y = abs(r.y) + 0.004;
   r = normalize(r);
   let ssr = reflect_ssr(v.w + vec3f(0.0, 0.02, 0.0), r, v.pos.xy);
-  var refl = clouds(sky(r), r);
+  // Of the sky ink shows next to nothing, only what stands round it.
+  var refl = clouds(sky(r), r) * mix(1.0, 0.10, v.ink);
   refl = mix(refl, ssr.rgb, ssr.a);
   col = mix(col, refl, fr);
   // The sun on it: hard sparks, not a sheen.
@@ -141,7 +148,7 @@ fn reflect_ssr(pos: vec3f, dir: vec3f, px: vec2f) -> vec4f {
   let lace = smoothstep(0.03, -0.03, (q - 0.055) * 1.7 + abs(fn1 - 0.5) * 0.9 - abs(fn2 - 0.5) * 0.9 - 0.02);
   let lip = smoothstep(lap + 0.015, lap - 0.015, q) * lace;
   let line = smoothstep(0.035, 0.015, abs(q - lap - 0.17 - 0.05 * wave)) * smoothstep(0.42, 0.50, fn2);
-  col = mix(col, e / PI * vec3f(0.92, 0.98, 1.0), max(lip, line * 0.8) * smoothstep(0.0, 0.03, deep) * 0.90);
+  col = mix(col, e / PI * vec3f(0.92, 0.98, 1.0), max(lip, line * 0.8) * smoothstep(0.0, 0.03, deep) * 0.90 * (1.0 - v.ink));
   col = apply_fog(col, v.w);
   // Fade the last centimetres so the shoreline has no hard cut.
   return vec4f(mix(textureSampleLevel(scene, samp_clamp, uv, 0.0).rgb, col, smoothstep(0.0, 0.06, thick0)), 1.0);
@@ -203,35 +210,14 @@ fn rings(p: vec2f, t: f32, cell: f32) -> vec3f {
   return s;
 }
 
-// Whether anything falls on `p` from above: the light that comes down in the rain says so.
-fn under_sky(p: vec3f) -> f32 {
-  let z = dot(p - frame.cam.xyz, frame.cam_fwd.xyz);
-  let c = select(select(0, 1, z > frame.shadow_far.x), 2, z > frame.shadow_far.y);
-  let s = frame.shadow_mat[c] * vec4f(p + frame.light_dir.xyz * frame.shadow_texel[c] * 2.0, 1.0);
-  let uv = vec2f(s.x * 0.5 + 0.5, 0.5 - s.y * 0.5);
-  if (lum(frame.light_col.rgb) < 1e-3 || any(uv < vec2f(0.001)) || any(uv > vec2f(0.999))) { return 1.0; }
-  return textureSampleCompareLevel(shadow_map, samp_cmp, uv, c, s.z);
-}
-
 @fragment fn fs_wet(v: Full) -> @location(0) vec4f {
   let px = vec2i(v.pos.xy);
   let d = textureLoad(g_depth, px, 0);
+  if (d <= 0.0) { discard; }
   let pos = world_pos(v.uv, d);
   let still = frame.wind.w > 1.5;
-  // How the ground lies, and what its stones make of that.
-  var lie = normalize(cross(dpdy(pos), dpdx(pos)));
-  lie *= sign(lie.y);
-  let gm = textureLoad(g_mat, px, 0);
-  let stones = oct_dec(textureLoad(g_normal, px, 0).xy);
-  // A black pool lies at height nought. A street goes by its paint.
-  let open = !still && gm.r < 0.085;
-  let wet = select(gm.r < 0.20 && gm.g < 0.10, abs(pos.y) < 0.012, still);
-  if (d <= 0.0 || !wet || stones.y < 0.8 || gm.a > 0.018) { discard; }
-  if (lie.y < 0.8) { lie = stones; }
-  // Under a roof it is only damp.
-  let sky = select(1.0, under_sky(pos + lie * 0.02), !still && !open && frame.light_dir.w > 0.0);
-  let soak = select(sat(frame.wind.w), 1.0, still || open) * mix(0.25, 1.0, sky);
-  if (soak <= 0.0) { discard; }
+  let step = min(abs(pos.y), select(abs(pos.y - 0.14), 9.0, still));
+  if (step > 0.012 || oct_dec(textureLoad(g_normal, px, 0).xy).y < 0.9 || textureLoad(g_mat, px, 0).a > 0.018) { discard; }
   let under = textureLoad(scene, px, 0).rgb;
   let vv = frame.cam.xyz - pos;
   let dist = length(vv);
@@ -246,24 +232,18 @@ fn under_sky(p: vec3f) -> f32 {
     let r = length(q);
     let w = sin(r * 9.0 - t * 5.0) * smoothstep(3.2, 0.2, r);
     n = normalize(vec3f(q.x / max(r, 0.05) * w * 0.012, 1.0, q.y / max(r, 0.05) * w * 0.012));
-  } else if (open) {
-    let sl = ripple(pos.xz - vec2f(0.0, frame.street.y), t) * mix(1.9, 0.7, smoothstep(20.0, 120.0, dist));
-    n = normalize(vec3f(-sl.x, 1.0, -sl.y));
   } else {
-    let g = pos.xz - vec2f(0.0, frame.street.y);
-    let a = textureSampleLevel(noise_tex, samp, g / 19.0, 0.0).r;
-    let b = textureSampleLevel(noise_tex, samp, g / 5.3 + 0.4, 0.0).g;
+    let a = textureSampleLevel(noise_tex, samp, pos.xz / 19.0, 0.0).r;
+    let b = textureSampleLevel(noise_tex, samp, pos.xz / 5.3 + 0.4, 0.0).g;
     pool = smoothstep(0.500, 0.525, a * 0.72 + b * 0.28);
     let near = smoothstep(26.0, 9.0, dist);
-    let r1 = rings(g, t, 0.42) + rings(g + 7.3, t * 1.13, 0.29);
-    line = r1.z * near * frame.light_dir.w * sky;
+    let r1 = rings(pos.xz, t, 0.42) + rings(pos.xz + 7.3, t * 1.13, 0.29);
+    line = r1.z * near * frame.light_dir.w;
     // Asphalt is rough: what it shows is drawn out towards us. Pools are flat but for the rings.
     let h = hash22(v.pos.xy + 0.61803 * (frame.jitter.z % 64.0)) - 0.5;
     let away = normalize(vec2f(view.x, view.z) + 1e-4);
     let rough = away * h.x * 0.17 + vec2f(-away.y, away.x) * h.y * 0.030;
-    // Every stone has a back of its own, and what stands between them has not.
-    let back = (stones - lie) * mix(0.42, 0.06, pool) * smoothstep(40.0, 6.0, dist);
-    n = normalize(lie + back + vec3f(r1.x * 0.22 * near, 0.0, r1.y * 0.22 * near) + vec3f(rough.x, 0.0, rough.y) * mix(1.0, 0.05, pool));
+    n = normalize(vec3f(r1.x * 0.22 * near, 1.0, r1.y * 0.22 * near) + vec3f(rough.x, 0.0, rough.y) * mix(1.0, 0.05, pool));
   }
   let nv = sat(dot(n, view));
   var r = reflect(-view, n);
@@ -271,14 +251,13 @@ fn under_sky(p: vec3f) -> f32 {
   r = normalize(r);
   let hit = mirror(pos + vec3f(0.0, 0.004, 0.0), r, v.pos.xy);
   // Drawn water shows more than real water would.
-  let fr = mix(0.10, 0.92, pow(1.0 - nv, 2.2)) * select(mix(0.42, 1.0, pool), 0.62, still) * soak;
+  let fr = mix(0.10, 0.92, pow(1.0 - nv, 2.2)) * select(mix(0.42, 1.0, pool), 0.62, still);
   // Beyond the picture there is only haze.
   let haze = frame.fog_col.rgb * select(1.6, 1.0, still);
   let refl = mix(haze, hit.rgb, hit.a);
-  var col = under * mix(1.0, select(select(0.55, 0.92, open), 0.35, still), pool * 0.8 * soak) * (1.0 - fr) + refl * fr;
+  var col = under * mix(1.0, select(0.55, 0.35, still), pool * 0.8) * (1.0 - fr) + refl * fr;
   col += (frame.ambient.rgb * 0.9 + refl * 0.7) * line * mix(0.35, 1.0, pool);
-  let far = select(vec2f(60.0, 110.0), vec2f(150.0, 260.0), open);
-  return vec4f(mix(col, under, smoothstep(far.x, far.y, dist)), 1.0);
+  return vec4f(mix(col, under, smoothstep(60.0, 110.0, dist)), 1.0);
 }
 
 // Rain hangs on five cylinders round the lens, each a curtain of short strokes, and it carries the
@@ -295,7 +274,6 @@ fn under_sky(p: vec3f) -> f32 {
     let r = 1.3 * pow(1.85, f);
     let depth = r / level * dot(dir, frame.cam_fwd.xyz);
     if (depth > z || depth < 0.1) { continue; }
-    if (under_sky(frame.cam.xyz + dir * (r / level)) < 0.5) { continue; }
     let y = frame.cam.y + dir.y / level * r;
     let n = floor(TAU * r / 0.17);
     let u = az * n + y * 0.075 * n / (TAU * r) * 1.0;
