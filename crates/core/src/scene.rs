@@ -149,6 +149,11 @@ pub struct Env {
     pub sky: f32,
     /// How much there is in the air to catch the light of a lamp: 1 a halo round each, 0 clean air.
     pub dust: f32,
+    /// Indoors, how much of the sky in the windows lies on whatever stands outside of them: 0 leaves a
+    /// street out there in the light of the room, 1 puts it under that sky.
+    pub outside: f32,
+    /// How far the street outside has gone by, in metres along z, so that its puddles go with it.
+    pub gone: f32,
     pub fog_color: Vec3,
     /// Indoors one light falls in from outside: the way towards it and its colour.
     pub key: Vec3,
@@ -163,9 +168,11 @@ pub struct Env {
     /// How bright the player wants it, 1 = as it is meant.
     pub light: f32,
     pub wind: Vec2,
-    /// Indoors, how the floor mirrors: 1 is a street in the rain, 2 a still black pool.
+    /// Indoors, what mirrors. Up to 1 it is a street in the rain: whatever is painted with a roughness
+    /// below 0.2 and lies flat, on a slope as well, and below 0.08 it is water that is always there.
+    /// 2 is a still black pool at height nought.
     pub wetness: f32,
-    /// How hard it rains, 0..1.
+    /// How hard it rains, 0..1. It falls where the light of `key` comes down, so not under a roof.
     pub rain: f32,
     /// The world as a page out of a manga, ink and screentone, 0..1.
     pub ink: f32,
@@ -204,6 +211,8 @@ impl Default for Env {
             windows: [Window::default(); WINDOWS],
             sky: 0.0,
             dust: 1.0,
+            outside: 0.0,
+            gone: 0.0,
             fog_color: Vec3::ZERO,
             key: Vec3::Y,
             key_color: Vec3::ZERO,

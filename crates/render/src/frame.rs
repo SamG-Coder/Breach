@@ -50,6 +50,7 @@ pub struct Frame {
     pub hero: Vec4,
     pub room: Vec4,
     pub windows: [[Vec4; 3]; WINDOWS],
+    pub street: Vec4,
 }
 
 /// The windows of a room the way the shaders want them, the real ones first, and how many there are.

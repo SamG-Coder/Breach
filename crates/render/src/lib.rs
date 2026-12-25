@@ -537,6 +537,7 @@ impl Renderer {
             hero: e.hero,
             room: Vec4::new(e.sky, count as f32, e.dust, (e.bounce.max_element() > 0.0) as u32 as f32),
             windows,
+            street: Vec4::new(e.outside, e.gone, 0.0, 0.0),
         };
         let atmo = Atmo {
             sun: e.sun.normalize().extend(sun_power),
