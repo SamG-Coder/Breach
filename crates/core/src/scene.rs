@@ -122,6 +122,70 @@ impl Window {
 /// So many windows a room can have.
 pub const WINDOWS: usize = 4;
 
+/// Colours that belong to the game rather than to a thing: the light along the edge of the crack from
+/// one end to the other, the red of the stamp, the flame of a lamp.
+pub const CYAN: Vec3 = Vec3::new(0.212, 0.791, 1.000);
+pub const VIOLET: Vec3 = Vec3::new(0.392, 0.262, 1.000);
+pub const STAMP_RED: Vec3 = Vec3::new(1.000, 0.070, 0.027);
+pub const AMBER: Vec3 = Vec3::new(1.000, 0.468, 0.065);
+
+/// The crack in the sky over the east, from high above down to the sea, and the other sky in it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Breach {
+    /// 0 gone, 1 as it always hangs there, up to 2 when it has something to say.
+    pub strength: f32,
+    /// How far it gapes: 0 a hair, 1 a gate.
+    pub opening: f32,
+    /// A beat of light that runs along its edges, from the middle outwards, while this falls from 1 to 0.
+    pub pulse: f32,
+    /// To be seen from places that do not lie on the Marches, too. Nobody in the city ever has.
+    pub abroad: bool,
+}
+
+impl Default for Breach {
+    fn default() -> Self {
+        Breach { strength: 1.0, opening: 0.36, pulse: 0.0, abroad: false }
+    }
+}
+
+/// So many pieces of the land can be on their way at the same time.
+pub const FOLDS: usize = 6;
+
+/// A piece of the land that is struck like a stage flat: a rectangle with a hinge along one side. It
+/// tips up round the hinge with everything that stands on it, and past [`Fold::GONE`] it is not there.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Fold {
+    /// The middle of the hinge, at the height of the land.
+    pub hinge: Vec3,
+    /// Level, from the hinge across the piece.
+    pub out: Vec3,
+    /// How long the hinge is, and how far the piece reaches from it. Without a width there is no piece.
+    pub width: f32,
+    pub depth: f32,
+    /// 0 lies as it always lay, PI / 2 stands on edge.
+    pub angle: f32,
+}
+
+impl Fold {
+    /// 95 degrees: over the top, and out of the world.
+    pub const GONE: f32 = 1.658;
+}
+
+/// So many strokes of the eraser at once.
+pub const RUBS: usize = 8;
+
+/// One broad stroke of an eraser across the picture, from one place on the screen to another (both from
+/// 0, 0 at the top left to 1, 1).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Rub {
+    pub from: Vec2,
+    pub to: Vec2,
+    /// How broad it is, in heights of the picture. Nothing is no stroke.
+    pub width: f32,
+    /// How hard it presses: up to a half the ink comes off, from there on the colour, too.
+    pub press: f32,
+}
+
 /// Sky, air and mood.
 #[derive(Clone, Copy, Debug)]
 pub struct Env {
@@ -174,10 +238,26 @@ pub struct Env {
     pub hurt: f32,
     pub low_health: f32,
     pub saturation: f32,
-    /// The instant a heavy blow lands: where, and which of its two drawings is up, 0 being none.
-    /// From 3 to 4 it is a black frame that fills with cuts instead.
+    /// The instant a heavy blow lands: where, and which drawing of it is up, 0 being none. 1 and 2 are the
+    /// two drawings of a heavy blow or an entry. From 3 to 4 it is a black frame that fills with cuts, from
+    /// 5 to 6 one that breaks along red cracks, for a broken word. `docs/PICTURE.md`, part 4, has the times.
     pub impact: Vec4,
     pub impact_color: Vec3,
+    /// How far from the lens whoever is hit stands: what lies more than a step behind him is erased. 0 is as
+    /// far as the spot itself. And the radius of the blank in the middle, in heights of the picture.
+    pub impact_at: Vec2,
+    /// For people whom flashes hurt: no drawing covers the picture any more.
+    pub calm: bool,
+    /// What somebody remembers: the same picture as lines only, grey on paper, 0..1.
+    pub memory: f32,
+    /// The crack in the sky.
+    pub breach: Breach,
+    /// 1 is a night without moon and stars, in which only lamps show anything.
+    pub dark: f32,
+    /// Pieces of the land that are being folded away.
+    pub folds: [Fold; FOLDS],
+    /// Where the picture has been rubbed out.
+    pub rubs: [Rub; RUBS],
     pub scan: Vec4,
     pub scan_color: Vec4,
     /// A lens for scenes: how far away it is sharp, how much the rest blurs as a share of the picture's
@@ -223,6 +303,13 @@ impl Default for Env {
             saturation: 1.06,
             impact: Vec4::ZERO,
             impact_color: Vec3::ONE,
+            impact_at: Vec2::ZERO,
+            calm: false,
+            memory: 0.0,
+            breach: Breach::default(),
+            dark: 0.0,
+            folds: [Fold::default(); FOLDS],
+            rubs: [Rub::default(); RUBS],
             scan: Vec4::ZERO,
             scan_color: Vec4::ZERO,
         }
@@ -253,11 +340,41 @@ pub struct Light {
     /// Size of the source: softens the falloff right next to it. Less than nothing for a light
     /// that is meant for the ground and leaves figures nearly alone.
     pub size: f32,
+    /// If there is one, the light ends here, so many metres from the foot of the lamp, and one sees a
+    /// line on the ground.
+    pub edge: f32,
+    pub pad: [f32; 3],
 }
 
 impl Light {
     pub fn new(pos: Vec3, radius: f32, color: Vec3) -> Self {
-        Light { pos: pos.into(), radius, color: color.into(), size: 0.12 }
+        Light { pos: pos.into(), radius, color: color.into(), size: 0.12, edge: 0.0, pad: [0.0; 3] }
+    }
+}
+
+/// A small flame that is seen from far away: a lamp of the Avenue, a lantern in somebody's hand. There
+/// may be hundreds. The nearest are real lights, the others only shine on what lies around them, and
+/// nobody sees where the one becomes the other.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Pod, Zeroable)]
+pub struct Wick {
+    pub pos: [f32; 3],
+    /// Nothing is lit beyond this distance.
+    pub reach: f32,
+    /// As for a [`Light`].
+    pub color: [f32; 3],
+    /// 0 out, 1 burning, a little more in the moment it catches.
+    pub burn: f32,
+    /// Half the width of the flame, in metres: 0.12 for a street lamp, 0.05 for a candle.
+    pub size: f32,
+    /// See [`Light::edge`].
+    pub edge: f32,
+    pub pad: [f32; 2],
+}
+
+impl Wick {
+    pub fn new(pos: Vec3, reach: f32, color: Vec3) -> Self {
+        Wick { pos: pos.into(), reach, color: color.into(), burn: 1.0, size: 0.10, edge: 0.0, pad: [0.0; 2] }
     }
 }
 
@@ -287,9 +404,36 @@ pub struct Actor {
     /// Tongues of power round the body: their colour, and how far they reach, 0 to 1. One more
     /// than that and the body burns in two colours, blue on its right and ember on its left.
     pub aura: Vec4,
+    /// Cracks of light that run over the body: their colour ([`CYAN`], or [`STAMP_RED`] for a broken
+    /// clause), and how far they have got, 0 whole to 1 all over.
+    pub cracks: Vec4,
+    /// 1 for whoever is folded out of a sheet of paper with writing on it.
+    pub paper: f32,
     pub center: Vec3,
     pub radius: f32,
     pub face: Expression,
+}
+
+impl Default for Actor {
+    fn default() -> Self {
+        Actor {
+            key: 0,
+            mesh: 0,
+            joints: (0, 0),
+            tint: Vec3::ONE,
+            spectral: 0.0,
+            dissolve: 0.0,
+            flash: 0.0,
+            glow: Vec3::ONE,
+            rim: 0.0,
+            aura: Vec4::ZERO,
+            cracks: Vec4::ZERO,
+            paper: 0.0,
+            center: Vec3::ZERO,
+            radius: 2.5,
+            face: Expression::default(),
+        }
+    }
 }
 
 /// What a face is doing right now.
@@ -397,6 +541,9 @@ pub mod mark {
     pub const TRAIL: f32 = 7.0;
     /// Ink that wells up out of the ground, for something to climb out of.
     pub const POOL: f32 = 8.0;
+    /// The word BREACH in a double frame, `radius` being half its width. `progress` runs from the moment it
+    /// lands (0) to the moment the ink is gone (1); between 0.1 and 0.8 it only lies there.
+    pub const STAMP: f32 = 9.0;
 }
 
 /// A picture projected onto the ground.
@@ -423,6 +570,9 @@ pub mod shape {
     pub const STONE: f32 = 5.0;
     /// Two colours rushing past behind a face.
     pub const RUSH: f32 = 6.0;
+    /// The stamp itself while it comes down: a [`ShapeMesh::Plate`], `scale` being half its width. It lies
+    /// along X and Y, so turn it by -PI / 2 round X to have it fall flat.
+    pub const STAMP: f32 = 7.0;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -434,6 +584,8 @@ pub enum ShapeMesh {
     /// A six-sided lance along +Z.
     Spike,
     Rock,
+    /// Upright, facing +Z, as high as it is wide: for things that are drawn in the shader.
+    Plate,
 }
 
 /// Glowing geometry: wards, gates, blasts, spears of light.
@@ -480,6 +632,8 @@ pub struct DrawList {
     pub actors: Vec<Actor>,
     pub joints: Vec<Joint>,
     pub lights: Vec<Light>,
+    /// Small flames, near and far. No need to sort them or to leave any out.
+    pub wicks: Vec<Wick>,
     pub particles: Vec<Particle>,
     pub ribbons: Vec<RibbonVert>,
     pub marks: Vec<Mark>,
@@ -495,6 +649,7 @@ impl DrawList {
         self.actors.clear();
         self.joints.clear();
         self.lights.clear();
+        self.wicks.clear();
         self.particles.clear();
         self.ribbons.clear();
         self.marks.clear();

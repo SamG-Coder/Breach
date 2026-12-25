@@ -318,6 +318,7 @@ fn who(args: &[String]) {
                 center: Vec3::new(x, 1.0, 0.0),
                 radius: 2.5,
                 face: moods.get(i).copied().unwrap_or(mood),
+                ..Default::default()
             };
             let scale = if let Doll::Human(r) = doll { r.scale } else { 1.0 };
             let world = Mat4::from_scale_rotation_translation(Vec3::splat(scale), Quat::from_rotation_y(PI), Vec3::new(x, 0.0, 0.0));
@@ -471,6 +472,7 @@ fn set(args: &[String]) {
                 center: pos + Vec3::Y,
                 radius: 2.5 * rig.scale,
                 face: Mood::of(*who).still(),
+                ..Default::default()
             });
         }
         for i in 0..warm(args) {
@@ -606,6 +608,7 @@ fn reel(args: &[String]) {
                 center: Vec3::new(x, 1.0, 0.0),
                 radius: 3.0,
                 face: Expression::default(),
+                ..Default::default()
             };
             let place = |scale: f32, turn: f32| Mat4::from_scale_rotation_translation(Vec3::splat(scale), Quat::from_rotation_y(PI + yaw + turn), Vec3::new(x, 0.0, 0.0));
             match &doll {

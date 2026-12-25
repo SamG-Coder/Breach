@@ -116,7 +116,7 @@ impl Gpu {
             .create_bind_group(&BindGroupDescriptor { label: Some(label), layout, entries: &entries })
     }
 
-    pub fn shader(&self, label: &str, parts: &[&str]) -> ShaderModule {
+    pub fn shader(&self, label: &str, parts: &[crate::shaders::File]) -> ShaderModule {
         let src = crate::shaders::join(parts);
         self.device
             .create_shader_module(ShaderModuleDescriptor { label: Some(label), source: ShaderSource::Wgsl(src.into()) })
