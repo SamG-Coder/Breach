@@ -1,6 +1,8 @@
 //! Dev tool: draws maps and frames of the game to PNG files.
 #![cfg(not(target_arch = "wasm32"))]
 
+mod giants;
+
 use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 use breach_core::beast::{self, Quad, GELS};
 use breach_core::doll::{Mood, Stage};
@@ -11,9 +13,6 @@ use breach_core::scene::{joint, Actor, DrawList, Env, Expression, Inst, Library,
 use breach_core::world::{crypt, crypt_env, Clock, LampKind, World};
 use breach_core::{anim, body, cast, gesture, math::*, sets, terrain::*};
 use breach_render::{Gpu, Quality, Renderer};
-
-mod fx;
-mod views;
 
 fn save(path: &str, w: u32, h: u32, rgba: &[u8]) {
     let f = std::io::BufWriter::new(std::fs::File::create(path).expect("create png"));
@@ -399,12 +398,7 @@ fn set(args: &[String]) {
     let (zone, _, at) = sets::ZONES.into_iter().find(|z| z.1 == name).expect("no such place");
     let mut lib = Library::default();
     let t0 = std::time::Instant::now();
-    let mut world = World::only(zone, &mut lib);
-    // `knob=rows:3,desk:1` turns what the place lets a stretch turn.
-    for k in arg(args, "knob").unwrap_or("").split(',').filter(|k| !k.is_empty()) {
-        let (k, v) = k.split_once(':').expect("knob=rows:3");
-        world.knobs.insert(k.replace('_', " ").leak(), v.parse().expect("number"));
-    }
+    let world = World::only(zone, &mut lib);
     println!("built   {:?}: {} models, {} placed, {} lamps", t0.elapsed(), lib.models.len(), lib.statics.len(), world.lamps.len());
     if arg(args, "list").is_some() {
         let mut all: Vec<_> = world.spots.iter().collect();
@@ -444,7 +438,6 @@ fn set(args: &[String]) {
         lamps.sort_by(|a, b| a.pos.distance_squared(eye).total_cmp(&b.pos.distance_squared(eye)));
         list.lights = lamps.iter().take(60).map(|l| l.light(1.0)).collect();
         list.props.extend(lamps.iter().take(60).filter_map(|l| world.flame(l, 1.0, eye, 20.0)));
-        sets::draw(&world, eye, &air, &mut list);
         for (i, (who, rig, p)) in people.iter().enumerate() {
             let start = list.joints.len() as u32;
             let pos = at + Vec3::new(p[0], p[1], p[2]);
@@ -847,11 +840,10 @@ fn main() {
         Some("land") => land(&args),
         Some("who") => who(&args),
         Some("reel") => reel(&args),
+        Some("giants") => giants::giants(&args),
         Some("props") => props(&args),
         Some("place") => set(&args),
-        Some("views") => views::views(&args),
         Some("play") => play(&args),
-        Some("fx") => fx::run(&args),
         _ => println!("usage: shot map out.png [span]\n       shot land out%.png view=x,z,yaw,pitch[,up];... hour=9.5 size=1600,900"),
     }
 }

@@ -1,1 +1,1 @@
-shot views .work/out/ante%.png at=ante fast=1 size=960,540 warm=6 'v=step=0 who=nell:0,0,0,3.1 under=dom knob=terms:0.4 | step=1 who=nell:0,0,0,99 knob=- | step=1.5 | step=2 | step=3 | step=4 | step=5 knob=sheets:0 | step=5 knob=sheets:0,gate:0 | knob=sheets:0,gate:1 | step=- eye=-2.4,1.6,-1.3 look=-3.3,1.4,-3.6 fov=0.72 knob=terms:1,tick:1 who=-'
+shot giants .work/out/k2.png who=toll 'do=rise*12;overhead@0.3-1.5*6;sweep@0.4-3.0*6' at=0.45,14,1.8,2.8 size=330,330 cols=6 man=-1.5,6 fast=1 warm=4
