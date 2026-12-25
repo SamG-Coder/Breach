@@ -472,7 +472,7 @@ impl Body {
             .map(|u| {
                 let pts = (0..=s.links).map(|k| at(*u, lerp(s.start, 1.0, k as f32 / s.links as f32))).collect();
                 let here = self.rig.chains.len();
-                let next = if here + 1 < first + s.strings.len() { Some(here + 1) } else { Some(first).filter(|_| s.wrap) };
+                let next = if here + 1 < first + s.strings.len() { Some(here + 1) } else { s.wrap.then_some(first) };
                 self.rig.chains.push(Chain { parent: s.parent, pts, stiff: s.stiff, drag: s.drag, gravity: s.gravity, wind: s.wind, keep: s.keep, swing: s.swing, next });
                 self.rig.chain_base(self.rig.chains.len() - 1)
             })
