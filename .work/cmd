@@ -1,1 +1,1 @@
-cg test -- every_shader a_piece_tips frustum cascades
+shot office .work/out/rf_a%.png what=roof,roofdoor,house,noon,plan,loft,herbs,beds fast=1 warm=4

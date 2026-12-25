@@ -1422,7 +1422,7 @@ fn cloud() -> Mesh {
         b.with(Mat { color: hex(0x86b6ea).lerp(hex(0xffffff), k), ..Mat::glow(0xffffff, lerp(0.74, 1.25, k)) });
         b.vert(*p, n, Vec2::ZERO);
     }
-    for t in tris.chunks_exact(3) {
+    for t in tris.as_chunks::<3>().0 {
         b.tri(t[0], t[1], t[2]);
     }
     b.finish()

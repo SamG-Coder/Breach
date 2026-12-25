@@ -1,5 +1,9 @@
 // Deferred lighting: one fullscreen pass over the G-buffer.
 
+struct Light {
+  pos: vec4f,   // xyz, radius of influence
+  col: vec4f,   // rgb intensity, source size
+};
 @group(1) @binding(0) var g_albedo: texture_2d<f32>;
 @group(1) @binding(1) var g_normal: texture_2d<f32>;
 @group(1) @binding(2) var g_mat: texture_2d<f32>;
@@ -74,7 +78,7 @@ fn scan_glow(pos: vec3f) -> vec3f {
     let dir = normalize(ray);
     let behind = select(1.0, frame.room.x, frame.ambient.w > 0.5);
     if (behind <= 0.0) { return vec4f(frame.fog_col.rgb, 1.0); }
-    return vec4f(mix(frame.fog_col.rgb, clouds(banks(breach(sky_full(dir), dir), dir), dir), behind), 1.0);
+    return vec4f(mix(frame.fog_col.rgb, clouds(sky_full(dir), dir), behind), 1.0);
   }
   let ga = textureLoad(g_albedo, px, 0);
   let gn = textureLoad(g_normal, px, 0);
@@ -181,7 +185,8 @@ fn scan_glow(pos: vec3f) -> vec3f {
       let rad = li.pos.w;
       if (d2 > rad * rad) { continue; }
       let ld = to / sqrt(d2);
-      let att = lamplight(li, pos, n, d2);
+      let win = sq(sat(1.0 - sq(d2 / (rad * rad))));
+      let att = win / (d2 + li.col.w * li.col.w + 0.05);
       let nl = dot(n, ld);
       let e = li.col.rgb * att;
       let k = 0.12 + 0.88 * smoothstep(-0.15, 0.60, nl);
