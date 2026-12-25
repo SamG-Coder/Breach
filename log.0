@@ -1,19 +1,10 @@
-
-running 1 test
-game::pace::the_week_can_be_played --- FAILED
-
-failures:
-
----- game::pace::the_week_can_be_played stdout ----
-
-thread 'game::pace::the_week_can_be_played' (2576) panicked at crates/core/src/game/pace.rs:231:9:
-stuck in wed_night at walk: Walk with him (at Some(Vec3(330.0, 1.6, 75.4)), we are at [330.1, 1.6, 75.4] in Free, 0 foes, up None, talk None)
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
-
-failures:
-    game::pace::the_week_can_be_played
-
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 51 filtered out; finished in 2.12s
-
-error: test failed, to rerun pass `-p breach-core --lib`
+nell     208.715912ms: 113816 triangles, 119 joints
+dom      178.502274ms: 93858 triangles, 23 joints
+tam      166.215611ms: 86674 triangles, 23 joints
+halvard  252.580603ms: 122884 triangles, 23 joints
+gwen     176.117536ms: 100548 triangles, 125 joints
+osman    199.332363ms: 104052 triangles, 23 joints
+bea      182.37046ms: 85712 triangles, 80 joints
+sol      224.593003ms: 103832 triangles, 43 joints
+gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
+wrote .work/out/faces3.png
