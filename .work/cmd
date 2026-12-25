@@ -1,1 +1,1 @@
-shot giants .work/out/k1.png who=toll 'do=house@0.5;idle@2' 'at=0.0,12,1.8,2.6;0.75,12,1.8,2.6;0.0,4.4,1.7,3.9' size=560,470 cols=3 man=-2.6,2.6 fast=1 warm=4
+shot views .work/out/room%.png at=flat fast=1 size=960,540 warm=6 'v=spot=flat_eye down=0.75 hour=9.8 | hour=7.3 knob=parcel:1 | hour=21.5 | knob=up_chair:1,up_curtains:1,up_kettle:1,up_tree:1,up_lamp:1 | hour=14 storm=1 knob=- | spot=- eye=-0.2,1.5,-1.3 look=-0.2,1.32,-10 hour=9.8 storm=0 | hour=21.5 | spot=flat_eye_dive hour=1.25 down=0.6'

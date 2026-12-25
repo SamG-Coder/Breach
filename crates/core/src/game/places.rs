@@ -527,7 +527,7 @@ impl Game {
             .map(|f| f.pos + Vec3::Y * 1.5 * f.tall())
             .filter(|p| p.distance(head) < 5.0)
             .min_by(|a, b| a.distance(head).total_cmp(&b.distance(head)))
-            .or(Some(self.aldovic.pos).filter(|_| self.aldovic.speaking()));
+            .or(self.aldovic.speaking().then_some(self.aldovic.pos));
         self.use_key();
     }
 
