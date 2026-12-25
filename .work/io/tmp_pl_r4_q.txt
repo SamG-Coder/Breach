@@ -1,0 +1,4 @@
+who=quiet:charge:Knocker:Door;quiet:guard:Knocker:Door;quiet:slash1@0.4:Knocker:Door  gap=2.8  at=0.25,7.4,1.9,1.05;-0.9,7.6,1.9,1.05
+who=quiet:heavy@0.5:Knocker:Door;quiet:run:Knocker:Door;quiet:finisher@0.5:Knocker:Door  gap=2.8  at=0.25,7.4,1.9,1.05;2.9,7.4,1.9,1.05
+who=oona;pym;wick:own:Candlestaff  gap=0.80  at=0.15,2.1,1.6,1.36
+who=joss:own:TinyHammer;quince;carter  gap=0.95  at=0.15,2.4,1.75,1.50
