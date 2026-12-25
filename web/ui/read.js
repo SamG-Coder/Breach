@@ -101,6 +101,8 @@ export default function read(ui) {
     if (!all?.isConnected) return;
     all.style.setProperty('--to', `${Math.round(box.clientHeight * 0.47 - here.offsetTop - here.offsetHeight / 2)}px`);
     all.classList.add('runs');
+    // Until now it could not be seen, and what cannot be seen cannot have the cursor.
+    if (!el.contains(document.activeElement)) ui.first(el);
   };
   draw();
   app.sound.play(d.skin === 'board' || d.skin === 'poster' ? 'point' : 'paper', 0.7);
