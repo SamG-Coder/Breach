@@ -1,20 +1,8 @@
+error[E0451]: field `grid` of struct `world::World` is private
+    --> crates/core/src/sets/ante.rs:1065:35
+     |
+1065 |             let mut w = World { ..World::only(Zone::Ante, &mut Library::default()) };
+     |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ field `grid` is private
 
-running 6 tests
-.. 2/6
-monsters::giants::tests::nothing_jumps_or_leaves --- FAILED
-...
-failures:
-
----- monsters::giants::tests::nothing_jumps_or_leaves stdout ----
-
-thread 'monsters::giants::tests::nothing_jumps_or_leaves' (2554) panicked at crates/core/src/monsters/giants.rs:784:21:
-breach at 0.48: joint 15 of 0 moves 0.84 m in a sixtieth
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
-
-failures:
-    monsters::giants::tests::nothing_jumps_or_leaves
-
-test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.29s
-
-error: test failed, to rerun pass `-p breach-core --lib`
+For more information about this error, try `rustc --explain E0451`.
+error: could not compile `breach-core` (lib test) due to 1 previous error
