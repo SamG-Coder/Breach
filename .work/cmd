@@ -1,1 +1,1 @@
-shot folk .work/out/chest3.png who=gwen,bea,sol,dom see=chest,front,left tile=560,520 fast=1 warm=4
+cg test every_shader

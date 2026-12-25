@@ -3,7 +3,6 @@
 //! Everything is modelled point up around the grip, which is the origin; a mask or a visor around the
 //! middle of a head of size one.
 
-use super::office_things as office;
 use crate::cast::Gear;
 use crate::mesh::Builder;
 
@@ -30,20 +29,15 @@ pub(crate) fn build(g: Gear, b: &mut Builder) -> bool {
         Gear::Lamppole => stand_in(Gear::Spear, b),
         Gear::Snuff => stand_in(Gear::Spear, b),
         Gear::Halberd => stand_in(Gear::Spear, b),
-        Gear::Lantern => made(office::lantern, b),
-        Gear::Torch => made(|b| office::torch(b, true), b),
-        Gear::Mug => made(office::mug, b),
-        Gear::Tray => made(office::tray, b),
-        Gear::Broom => made(office::broom, b),
-        Gear::OfficeStamp => made(office::stamp, b),
-        Gear::Note => made(office::note, b),
-        Gear::Chopsticks => made(office::chopsticks, b),
-        Gear::Visor => made(office::visor, b),
-        Gear::Headphones => made(office::headphones, b),
-        Gear::Crutch => made(office::crutch, b),
-        Gear::Keyring => made(office::keyring, b),
-        Gear::Coat => made(office::coat, b),
-        Gear::Ladder => made(office::ladder, b),
+        Gear::Lantern => stand_in(Gear::Umbrella, b),
+        Gear::Torch => stand_in(Gear::Phone, b),
+        Gear::Mug => stand_in(Gear::Phone, b),
+        Gear::Tray => stand_in(Gear::Clipboard, b),
+        Gear::Broom => stand_in(Gear::Staff, b),
+        Gear::OfficeStamp => stand_in(Gear::Phone, b),
+        Gear::Note => stand_in(Gear::Phone, b),
+        Gear::Chopsticks => stand_in(Gear::Phone, b),
+        Gear::Visor => stand_in(Gear::Mask, b),
         Gear::Card => stand_in(Gear::Phone, b),
         Gear::CraneBody => stand_in(Gear::Phone, b),
         Gear::CraneWing => stand_in(Gear::Phone, b),
@@ -54,10 +48,6 @@ pub(crate) fn build(g: Gear, b: &mut Builder) -> bool {
     }
 }
 
-fn made(f: impl FnOnce(&mut Builder), b: &mut Builder) -> bool {
-    f(b);
-    true
-}
 /// Until the real one is made.
 fn stand_in(g: Gear, b: &mut Builder) -> bool {
     crate::cast::arm(g, b);
