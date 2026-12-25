@@ -133,11 +133,11 @@ pub(crate) fn quince() -> Body {
     let mut on = blouse.clone();
     on.prims.extend(whole.prims.iter().cloned());
     let out = b.j(ARM[L]).x * 0.80;
-    let way = [v3(out * 0.92, n.y - 0.250, -0.30), v3(out, n.y - 0.140, -0.24), v3(out, n.y - 0.050, -0.13), v3(out, n.y + 0.060, 0.0), v3(out, n.y - 0.050, 0.14), v3(out * 0.94, n.y - 0.200, 0.30)];
+    let way = [v3(out * 0.94, n.y - 0.205, -0.30), v3(out, n.y - 0.130, -0.24), v3(out, n.y - 0.050, -0.13), v3(out, n.y + 0.060, 0.0), v3(out, n.y - 0.050, 0.14), v3(out * 0.94, n.y - 0.200, 0.30)];
     let along = |t: f32| curve(&way, t);
     let strip: Vec<Vec3> = (0..=30).map(|i| along(i as f32 / 30.0)).collect();
-    b.band(&on, &strip, 0.108, 0.0060, 0.0050, cloth(0xfaf6ec));
-    for t in [0.035f32, 0.070, 0.105, 0.900, 0.935, 0.970] {
+    b.band(&on, &strip, 0.108, 0.0060, 0.0050, cloth(0xb9d6dc));
+    for t in [0.045f32, 0.085, 0.125, 0.880, 0.920, 0.960] {
         let line: Vec<Vec3> = (0..=6).map(|i| along(t) + Vec3::X * (i as f32 / 6.0 - 0.5) * 0.100).collect();
         b.band(&on, &line, 0.0120, 0.0030, 0.0095, cloth(0xc8402e));
     }

@@ -78,13 +78,12 @@ fn posed(stage: &Stage, p: &Player, time: f32) -> (Pose, f32, f32) {
             _ => panic!("no such pose: {name}"),
         },
     };
-    // A blow swings the door aside, as a run does; only who waits hides behind it.
-    let struck = anim::MOVES.iter().any(|m| m.1 == name);
-    let guard = (name == "guard") as u8 as f32;
+    let on = |yes: bool| yes as u8 as f32;
+    let (strike, guard) = (on(anim::MOVES.iter().any(|m| m.1 == name)), on(name == "guard"));
     if name == "charge" {
         anim::carry(rig, &mut out.0, anim::Load::Ram, 1.0);
     } else {
-        anim::laden(rig, &mut out.0, p.gear, p.off, if struck { 5.0 } else { out.2 }, guard);
+        anim::laden(rig, &mut out.0, (p.gear, p.off), out.2, guard, strike);
     }
     out
 }

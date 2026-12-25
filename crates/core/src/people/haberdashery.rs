@@ -110,6 +110,25 @@ pub(crate) fn lined(b: &mut Body, from: f32, to: f32, hem: f32, flare: f32, over
     });
 }
 
+/// The long point of a wide sleeve. It hangs straight down wherever the arm is, which is more than one
+/// can say of a ribbon.
+pub(crate) fn hanging_sleeve(b: &mut Body, s: usize, len: f32, w: (f32, f32), mat: Mat, trim: Option<(Mat, f32)>) {
+    let (e, q) = (b.j(FORE[s]), b.j(HAND[s]));
+    let side = (q - e).normalize();
+    let a = e.lerp(q, 0.62) + v3(0.0, -0.040, 0.0);
+    let down = v3(SIDE[s] * 0.06, -1.0, 0.02).normalize();
+    let out = side.cross(down);
+    b.sheet(
+        &Sheet { parent: FORE[s], cols: 6, rows: 16, strings: &[0.5], links: 4, hold: 0.10, stiff: 0.05, drag: 2.6, gravity: 1.5, wind: 0.10, swing: 2.6, outside: mat, inside: mat.tint(0.70), trim, size: Vec2::new(w.0, len), flip: SIDE[s] < 0.0, ..Sheet::default() },
+        &|u, v| {
+            // Cut to a point.
+            let u = u - 0.5;
+            let wide = lerp(w.0, w.1, (v * 2.0).min(1.0)) * (1.0 - smoothstep(0.45, 1.0, v) * 0.86);
+            a + down * len * v + side * u * wide + out * ((u * 7.0).cos() * 0.016 * (1.0 - v * 0.6))
+        },
+    );
+}
+
 /// Binds what was modelled along a line of points to a chain of its own, so that it swings, bends
 /// and is late. Whatever lies before the first point stays with the body.
 pub(crate) fn dangle(b: &mut Body, m: Builder, chain: Chain, pen: f32) {

@@ -162,8 +162,7 @@ pub(crate) fn passer1() -> Body {
         // Sleeves that end where her knees do.
         let (e, w) = (b.j(FORE[s]), b.j(HAND[s]));
         b.band(&robe, &hoop(e, w, 0.82, 0.12, 0.0, 0.0, 22), 0.0140, 0.0036, 0.0006, gilt);
-        let d = (w - e).normalize();
-        b.ribbon(FORE[s], e.lerp(w, 0.60) + v3(0.0, -0.040, 0.0), v3(SIDE[s] * 0.10, -1.0, 0.10).normalize(), d, 0.46, (0.130, 0.200), 4, plum.tint(0.92), 0.05);
+        hanging_sleeve(&mut b, s, 0.44, (0.120, 0.200), plum.tint(0.92), Some((gilt, 0.0034)));
     }
     // Under it an ordinary skirt, so that nobody sees that she walks like everybody else.
     skirt(&mut b, 0.0, 1.0, 0.030, 0.030, 0.0, cream, None);

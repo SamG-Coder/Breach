@@ -90,32 +90,30 @@ fn halo(b: &mut Body) {
     b.mesh.pen(from, 0.0);
 }
 
-/// Over each shoulder three crescents, like ripples from the stone that made the halo. They touch neither
-/// him nor one another, and when he turns they arrive one by one.
+/// Beside each shoulder two crescents: the stone that made the halo has made waves out here as well. They
+/// touch neither him nor each other, and when he turns they arrive one after the other.
 fn ripples(b: &mut Body, s: usize) {
     let x = SIDE[s];
-    let a = b.j(ARM[s]);
+    let c = b.head() + v3(0.0, -0.050, 0.030) * b.build.head;
     let white = steel(0xf4f3f0, 0.30);
-    // Radius, from where to where (0 is up, outwards positive), half width at the widest, and how far it is
-    // turned out of the plane of the shoulders.
-    for (r, from, to, w, fan, stiff) in [(0.124f32, -0.42f32, 1.62f32, 0.0180f32, -0.42f32, 15.0f32), (0.170, -0.12, 1.42, 0.0185, 0.0, 11.0), (0.218, 0.08, 1.20, 0.0170, 0.42, 8.0)] {
-        let turn = Quat::from_rotation_y(x * fan);
-        let c = a + v3(-x * 0.004, -0.012, 0.004);
+    // Radius, from where to where (0 is up, outwards positive), and half the width at the widest.
+    for (r, from, to, w, stiff) in [(0.350f32, 1.05f32, 2.34f32, 0.0250f32, 12.0f32), (0.432, 1.30, 2.06, 0.0190, 8.0)] {
+        let turn = Quat::from_rotation_y(x * -0.16);
         let at = |t: f32, off: f32| { let q = lerp(from, to, t); c + turn * v3(x * q.sin(), q.cos(), 0.0) * (r + off) };
-        const N: usize = 26;
-        let full = |t: f32| w * (t * PI).sin().max(0.0).powf(0.62);
+        const N: usize = 28;
+        let full = |t: f32| w * (t * PI).sin().max(0.0).powf(0.72);
         let line = |k: f32, more: f32| -> Vec<Vec3> { (0..=N).map(|i| { let t = i as f32 / N as f32; at(t, k * full(t) + more) }).collect() };
         let thin = |k: f32| -> Vec<f32> { (0..=N).map(|i| k * (0.35 + 0.65 * (i as f32 / N as f32 * PI).sin().max(0.0).sqrt())).collect() };
         let up = turn * Vec3::Z;
         let mut m = Builder::new();
         m.with(white);
-        m.tube(&line(0.0, 0.0), &(0..=N).map(|i| full(i as f32 / N as f32).max(0.0006)).collect::<Vec<_>>(), 8, 0.46, up, true);
+        m.tube(&line(0.0, 0.0), &(0..=N).map(|i| full(i as f32 / N as f32).max(0.0006)).collect::<Vec<_>>(), 8, 0.36, up, true);
         m.with(gold());
-        m.tube(&line(1.0, 0.0), &thin(0.0052), 6, 1.0, up, true);
+        m.tube(&line(1.0, 0.0), &thin(0.0060), 6, 1.0, up, true);
         // What holds it up there.
         m.with(crack());
-        m.tube(&line(-1.0, -0.0010), &thin(0.0036), 5, 1.0, up, true);
-        hovering(b, m, CLAV[s], c, at(0.5, 0.0), stiff);
+        m.tube(&line(-1.0, -0.0010), &thin(0.0042), 5, 1.0, up, true);
+        hovering(b, m, CHEST, c, at(0.5, 0.0), stiff);
     }
 }
 
@@ -124,12 +122,12 @@ fn ripples(b: &mut Body, s: usize) {
 fn cape(b: &mut Body) {
     let (n, a) = (b.j(NECK), b.j(ARM[L]));
     let hem = 0.215;
-    let (rx, rz) = (a.x.abs() + 0.062, 0.128);
+    let (rx, rz) = (a.x.abs() + 0.080, 0.136);
     let over = n.y + 0.030 - (a.y + 0.074);
     let long = n.y + 0.030 - over - hem;
     let cloth_ = Mat { emissive: 0.92, ..cloth(0xffffff) };
     let strings = [0.04f32, 0.22, 0.40, 0.58, 0.76, 0.94];
-    let arms = |u: f32, v: f32| -smoothstep(0.02, 0.22, u) * smoothstep(0.86, 0.60, u) * smoothstep(0.10, 0.20, v) * smoothstep(0.52, 0.26, v) * 0.62;
+    let arms = |u: f32, v: f32| -smoothstep(0.02, 0.22, u) * smoothstep(0.86, 0.60, u) * smoothstep(0.10, 0.20, v) * smoothstep(0.56, 0.30, v) * 0.80;
     let mut lines = Cord::drape(cloth_, 0.026, 5);
     for c in &mut lines {
         c.mat = Mat { emissive: 0.92, ..cloth_.tint(if c.r > 0.01 { 0.70 } else { 0.46 }) };

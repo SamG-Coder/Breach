@@ -217,15 +217,20 @@ pub(crate) fn quiet() -> Body {
     };
     b.face(&looks);
     let hair = Hair { root: 0x1d1516, tip: 0x9a5632, body: 5.0, ..Hair::default() };
+    eprintln!("TRIS face {}", b.mesh.idx.len() / 3);
     b.hair(&hair, &[]);
+    eprintln!("TRIS scalp {}", b.mesh.idx.len() / 3);
     mane(&mut b, &hair);
+    eprintln!("TRIS mane {}", b.mesh.idx.len() / 3);
     cap(&mut b, red, ink, gold, brass);
 
+    eprintln!("TRIS cap {}", b.mesh.idx.len() / 3);
     // ---- The coat
     let folds = b.creases(0.0056);
     b.wear_folded(&pants, 0.0135, 0.04, Some(&folds), &|_, _| ink);
     b.trousers(&pants, ink);
     b.wear_folded(&coat, 0.0112, 0.045, Some(&folds), &|_, _| red);
+    eprintln!("TRIS coat+pants {}", b.mesh.idx.len() / 3);
     b.seams(&coat, red, true, &[]);
     b.elbows(&coat, red);
     for s in 0..2 {
@@ -250,6 +255,7 @@ pub(crate) fn quiet() -> Body {
         b.band(&coat, &row, 0.0125, 0.0044, 0.0006, gold);
         buttons(&mut b, &coat, v3(-w, y, -0.3), v3(w, y, -0.3), 3, 0.0125, brass);
     }
+    eprintln!("TRIS braid {}", b.mesh.idx.len() / 3);
     // White leather over both shoulders, crossed before and behind.
     let k = b.build.shoulders;
     let mid = lerp(h.y + 0.05, n.y, 0.52);
@@ -280,12 +286,14 @@ pub(crate) fn quiet() -> Body {
     for s in 0..2 {
         epaulette(&mut b, s, gold);
     }
+    eprintln!("TRIS belts+epaulettes {}", b.mesh.idx.len() / 3);
     // Two tails, lined with white, for turning round in.
     for (from, to) in [(-0.215f32, -0.010f32), (0.010, 0.215)] {
         let edge = |v0: f32, v1: f32, u: f32| Cord { mat: gold, r: 0.0050, path: (0..=12).map(|i| Vec2::new(u, lerp(v0, v1, i as f32 / 12.0))).collect(), taper: false };
         let inner = if from < 0.0 { 0.93 } else { 0.07 };
         b.skirt(&Skirt { from, to, top: 0.022, hem: 0.52, r0: Vec2::new(0.168, 0.142), r1: Vec2::new(0.245, 0.250), folds: 0.8, cols: 12, strings: 3, links: 4, wrap: false, clear: 0.0, stiff: 2.6, wind: 0.55, outside: red, inside: white, trim: Some((gold, 0.0044)), rag: 0.0, cords: vec![edge(0.06, 0.90, inner)] });
     }
+    eprintln!("TRIS tails {}", b.mesh.idx.len() / 3);
     // ---- Gloves and boots, white, so that three hundred people can see the beat
     b.wear(&gloves, 0.0066, 0.010, &|_, _| white);
     for s in 0..2 {
@@ -293,6 +301,7 @@ pub(crate) fn quiet() -> Body {
         b.band(&gloves, &hoop(e, w, 0.545, 0.085, 0.0, 0.0, 24), 0.016, 0.0045, 0.0004, hide);
         b.band(&gloves, &hoop(e, w, 0.93, 0.060, 0.0, 0.0, 20), 0.0070, 0.0022, 0.0004, gold);
     }
+    eprintln!("TRIS gloves {}", b.mesh.idx.len() / 3);
     b.boots(0.018, 0.94, hide, Mat::hex(0x2a2130, layer::NONE, 0.9), None);
     for s in 0..2 {
         let (q, f) = (b.j(SHIN[s]), b.j(FOOT[s]));

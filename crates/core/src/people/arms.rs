@@ -1075,6 +1075,7 @@ fn hand_lantern(b: &mut Builder) {
 /// What is left of a candle, for the best player in the world.
 fn stub(b: &mut Builder) {
     let wax = Mat::hex(0xf7ecd2, layer::NONE, 0.42);
+    b.push(Mat4::from_scale(Vec3::splat(1.30)));
     b.with(wax);
     b.lathe(&rounded(&[(0.0, -0.050), (0.0190, -0.048), (0.0185, 0.0), (0.0195, 0.052), (0.0205, 0.070), (0.0165, 0.076), (0.0105, 0.070), (0.0, 0.068)], 18), 16, false);
     for (a, len, r) in [(0.5f32, 0.050f32, 0.0062f32), (2.1, 0.078, 0.0070), (3.4, 0.036, 0.0052), (4.6, 0.064, 0.0066)] {
@@ -1083,7 +1084,8 @@ fn stub(b: &mut Builder) {
     }
     b.with(Mat::hex(0x2c2018, layer::NONE, 0.9));
     b.cylinder(v3(0.0, 0.066, 0.0), v3(0.003, 0.088, 0.0), 0.0022, 0.0018, 5, true);
-    flame(b, v3(0.003, 0.080, 0.0), 0.074);
+    flame(b, v3(0.003, 0.080, 0.0), 0.088);
+    b.pop();
 }
 
 /// For putting lights out: a bell on a long handle. It has a hinge, so that it always hangs straight.

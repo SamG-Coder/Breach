@@ -152,6 +152,7 @@ fn dressed(gloved: bool) -> Body {
     // Nobody ever sees the sides of it, so it has none.
     for x in [-1.0f32, 1.0] {
         vest.push(Solid::Limb { a: v3(x * 0.170, n.y - 0.020, -0.040), b: v3(x * 0.172, h.y + 0.060, -0.040), ra: 0.076, rb: 0.076 }, CHEST, 0.004, true);
+        vest.push(Solid::Limb { a: v3(x * 0.140, n.y + 0.010, 0.020), b: v3(x * 0.200, n.y - 0.080, 0.010), ra: 0.078, rb: 0.090 }, CHEST, 0.004, true);
     }
     let mut coat = top(&b, &Top { g: 0.032, female: 0.0, sleeve: 0.915, cuff: 0.012, bare: false });
     for x in [-1.0f32, 1.0] {

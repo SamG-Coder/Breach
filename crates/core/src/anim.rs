@@ -195,9 +195,10 @@ impl Manner {
 pub enum Load {
     /// Somebody's front door on the left arm: 0 it stands on the ground beside her, 1 she is behind it.
     Door(f32),
-    /// The same door on the way somewhere, beside one like a suitcase. That is also where it goes
-    /// while the other arm strikes.
+    /// The same door on the way somewhere, beside one like a suitcase.
     Luggage,
+    /// And while the other arm strikes, it does what doors do: it stands open.
+    Open,
     /// And the same door in a charge.
     Ram,
     /// A lantern in the right hand, as high as the chest.
@@ -240,19 +241,23 @@ pub fn carry(rig: &Rig, p: &mut Pose, what: Load, k: f32) {
             }
             let go = p.hips * rig.leg_len();
             let stands = v(-sh.x - 0.170, 1.125, -0.100);
-            let before = v(-0.060, (1.140 + go.y).max(1.115), -0.185 + go.z);
+            let before = v(-0.150, (1.140 + go.y).max(1.115), -0.185 + go.z);
             place(rig, p, L, stands.lerp(before, up), v(0.02, 1.0, 0.03), v(-1.0, lerp(0.32, -0.20, up), lerp(0.48, -0.10, up)), whole);
         }
         Load::Luggage => place(rig, p, L, v(-sh.x - 0.100, 1.250, -0.100) + go * 0.5, v(0.04, 1.0, 0.14), v(-0.30, -0.20, 1.0), k),
+        Load::Open => place(rig, p, L, v(-sh.x - 0.440, 1.275, 0.030) + go * 0.5, v(0.10, 1.0, 0.0), v(-0.10, -1.0, 0.25), k),
         Load::Ram => {
-            // All of her behind it, at a slant, as far ahead as an arm goes: the legs need room.
-            p.lean.x += 0.10 * k;
-            p.torso.x += 0.22 * k;
+            // All of her behind it, at a slant, as far ahead as an arm goes: the legs need room. She looks
+            // past it, or she would only be a door in a hurry.
+            p.lean.x += 0.08 * k;
+            p.torso.x += 0.14 * k;
             p.torso.y *= 1.0 - 0.6 * k;
-            p.head.x -= 0.26 * k;
+            p.head.x -= 0.20 * k;
             let g = rig.solve(p);
             let far = g.pos[bone::ARM[L] as usize];
-            place(rig, p, L, v(-0.090, (far.y - 0.300).max(1.150), far.z - 0.395), v(0.0, 1.0, 0.16), v(-1.0, -0.55, -0.10), k);
+            place(rig, p, L, v(-0.235, (far.y - 0.330).max(1.130), far.z - 0.390), v(-0.06, 1.0, 0.20), v(-1.0, -0.55, -0.10), k);
+            // And what one beats time with goes up.
+            place(rig, p, R, v(far.x.abs() + 0.200, far.y + 0.330, far.z - 0.080), v(-0.10, 0.75, -0.65), v(1.0, -0.35, 0.30), k);
         }
         Load::Lantern => place(rig, p, R, v(0.090, sh.y + 0.005, -0.345) + go, Vec3::Y, v(0.75, -1.0, 0.25), k),
         Load::Candle => {
@@ -268,14 +273,16 @@ pub fn carry(rig: &Rig, p: &mut Pose, what: Load, k: f32) {
 }
 
 /// Whatever somebody has in their hands, laid over a pose in one call, before it is solved: a door, a
-/// lantern, a candle. `speed` is how fast they go, `guard` how much they hide behind it.
-pub fn laden(rig: &Rig, p: &mut Pose, right: Option<Gear>, left: Option<Gear>, speed: f32, guard: f32) {
-    if let Some(Gear::Door | Gear::HalfDoor) = left {
-        carry(rig, p, Load::Door(guard), 1.0);
-        carry(rig, p, Load::Luggage, smoothstep(0.4, 1.4, speed) * (1.0 - guard));
+/// lantern, a candle. `speed` is how fast they go, `guard` how much they hide behind it, `strike` how
+/// much the right hand is busy with somebody else. For a charge there is [`Load::Ram`].
+pub fn laden(rig: &Rig, p: &mut Pose, held: (Option<Gear>, Option<Gear>), speed: f32, guard: f32, strike: f32) {
+    if let Some(Gear::Door | Gear::HalfDoor) = held.1 {
+        carry(rig, p, Load::Door(guard * (1.0 - strike)), 1.0);
+        carry(rig, p, Load::Luggage, smoothstep(0.4, 1.4, speed) * (1.0 - guard) * (1.0 - strike));
+        carry(rig, p, Load::Open, strike);
     }
-    match right {
-        Some(Gear::Lantern) if guard < 0.5 => carry(rig, p, Load::Lantern, smoothstep(0.0, 1.0, speed)),
+    match held.0 {
+        Some(Gear::Lantern) if strike < 0.5 => carry(rig, p, Load::Lantern, smoothstep(0.0, 1.0, speed) * (1.0 - strike)),
         Some(Gear::Stub) => carry(rig, p, Load::Candle, 1.0),
         _ => {}
     }
@@ -386,7 +393,7 @@ pub fn bearing(rig: &Rig, m: Manner, time: f32) -> Pose {
         Manner::Lowered => {
             wide(&mut p);
             put(&mut p, R, v(sh + 0.150, hip - 0.055, 0.060), v(0.46, -0.66, 0.60), v(0.65, 0.0, 1.0));
-            put(&mut p, L, v(sh + 0.075, hip - 0.030, -0.020), v(-0.25, -0.25, -0.95), v(0.55, 0.0, 1.0));
+            put(&mut p, L, v(sh + 0.050, hip - 0.040, -0.030), v(-0.25, -0.25, -0.95), v(0.40, 0.0, 1.0));
             p.torso.x -= 0.03;
         }
         Manner::Lantern => carry(rig, &mut p, Load::Lantern, 1.0),
