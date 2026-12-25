@@ -1,10 +1,5 @@
-nell     188.911771ms: 113816 triangles, 119 joints
-dom      163.935398ms: 93858 triangles, 23 joints
-tam      149.917402ms: 86674 triangles, 23 joints
-halvard  234.047389ms: 122884 triangles, 23 joints
-gwen     161.491297ms: 100548 triangles, 125 joints
-osman    181.826968ms: 104052 triangles, 23 joints
-bea      168.304329ms: 85712 triangles, 80 joints
-sol      205.381851ms: 103832 triangles, 43 joints
+built   26.070184ms: 86 models, 27 placed, 0 lamps
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/feet3.png
+wrote .work/out/tr_e0.png
+wrote .work/out/tr_e1.png
+wrote .work/out/tr_e2.png
