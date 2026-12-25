@@ -203,7 +203,56 @@ fn rings(p: vec2f, t: f32, cell: f32) -> vec3f {
   return s;
 }
 
+// No floor at all but the skin of a pool of ink, and below it a second world that hangs head down from
+// the first. Whoever wants such a room (`wetness` 3) builds everything twice; this only lays the skin over it.
+fn ink(v: Full) -> vec4f {
+  let ray = ray_dir(v.uv);
+  if (frame.cam.y <= 0.0 || ray.y > -1e-4) { discard; }
+  let k = -frame.cam.y / ray.y;
+  let d = textureLoad(g_depth, vec2i(v.pos.xy), 0);
+  if (d > 0.0 && view_z(d) < k) { discard; }
+  let pos = frame.cam.xyz + ray * k;
+  let dist = length(ray) * k;
+  let nv = sat(-normalize(ray).y);
+  let t = frame.cam.w;
+  // Whoever stands on it sends out one slow ring after another; rain sends small ones.
+  let q = pos.xz - frame.hero.xz;
+  let r = length(q);
+  var lean = q / max(r, 0.05) * sin(r * 9.0 - t * 4.0) * smoothstep(3.4, 0.3, r) * 0.012;
+  var line = 0.0;
+  if (frame.light_dir.w > 0.0) {
+    let near = smoothstep(16.0, 5.0, dist);
+    let drops = rings(pos.xz, t, 0.42) + rings(pos.xz + 7.3, t * 1.13, 0.29);
+    lean += drops.xy * 0.16 * near;
+    line = drops.z * near * frame.light_dir.w;
+  }
+  // Where it leans, what is below slides aside, further the deeper it hangs.
+  let deep = select(3.0, max(view_z(max(d, 1e-6)) - k, 0.0) * length(ray), d > 0.0);
+  let off = vec3f(lean.x, 0.0, lean.y) * min(deep, 4.0) * 1.6;
+  let c = clip_uv(frame.view_proj * vec4f(pos + ray / length(ray) * deep + off, 1.0));
+  var uv = clamp(c, vec2f(0.001), vec2f(0.999));
+  let d2 = textureLoad(g_depth, vec2i(uv * frame.size.xy), 0);
+  if (d2 > 0.0 && view_z(d2) < k * 0.98) { uv = v.uv; }
+  let under = textureSampleLevel(scene, samp_clamp, uv, 0.0).rgb;
+  // One sees faintly what hangs right below one's feet, and nearly everything far away.
+  let drowned = exp(-max(-(pos.y + ray.y / length(ray) * deep), 0.0) * 0.10);
+  var col = mix(frame.fog_col.rgb, under, mix(0.42, 0.94, pow(1.0 - nv, 1.7)) * drowned);
+  // The light that falls on it, with somebody's shadow in it.
+  let l = frame.light_dir.xyz;
+  if (l.y > 0.02 && lum(frame.light_col.rgb) > 1e-3) {
+    let pool = opening(through(pos)) * smoothstep(0.02, 0.30, l.y);
+    if (pool > 0.0) { col += frame.light_col.rgb * pool * sun_shadow(pos, vec3f(0.0, 1.0, 0.0), v.pos.xy, 12.0) * vec3f(0.0095, 0.0095, 0.0120); }
+  }
+  // The disc one stands on: a ring drawn with a pen, and a breath of light inside of it.
+  let wide = max(0.0048, dist * frame.cam_up.w * 2.0 * frame.size.w * 0.9 / max(nv, 0.25));
+  let ring = smoothstep(wide, wide * 0.35, abs(r - 1.08)) * (0.80 + 0.20 * sin(t * 0.9));
+  col += vec3f(0.62, 0.70, 0.80) * ring + vec3f(0.018, 0.021, 0.030) * smoothstep(1.08, 0.1, r);
+  col += (frame.ambient.rgb * 0.6 + 0.10) * line;
+  return vec4f(col, 1.0);
+}
+
 @fragment fn fs_wet(v: Full) -> @location(0) vec4f {
+  if (frame.wind.w > 2.5) { return ink(v); }
   let px = vec2i(v.pos.xy);
   let d = textureLoad(g_depth, px, 0);
   if (d <= 0.0) { discard; }

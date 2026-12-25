@@ -292,7 +292,7 @@ pub enum Gear {
     Pen,
     /// Somebody's front door, number 14, worn on the left arm.
     Door,
-    /// The mace of a drum major. Its head used to be a door knocker.
+    /// A mace that used to be a door knocker.
     Knocker,
     /// A staff with a candle that never burns down.
     Candlestaff,
@@ -332,52 +332,9 @@ pub enum Gear {
     CraneTail,
     /// Addie unfolded: one page, creased.
     Sheet,
-    /// What is left of the door on Friday, still on her arm: the half with the 1 on it.
-    HalfDoor,
-    /// And the half with the 4, which is not.
-    DoorPiece,
-    /// The black glove of Kind Regards by itself, thrown down before three hundred people.
-    Glove,
-    /// The stub of a candle, lit.
-    Stub,
-    /// The cart of the carter, without its wheels.
-    Cart,
-    /// One of them.
-    Wheel,
-    /// The first four weapons after Monday night, each with the notch that will not be ground out.
-    Long0Cut,
-    Twin0Cut,
-    Gavel0Cut,
-    Pike0Cut,
-    /// The hammer of Joss Ferrow.
-    TinyHammer,
-    /// Addie as a kite that carries somebody: it is held by the bar at its lower end.
-    Kite,
-    /// Addie as a shield.
-    PaperShield,
-    /// Addie as a lantern.
-    PaperLantern,
-    /// A small crane in one piece, for a hundred of them.
-    SmallCrane,
-    /// Her other wing, spread to the left.
-    CraneWingLeft,
-    /// Her left wing, folded again on Friday by somebody who had never folded one.
-    CrookedWing,
-    /// The four quarters of the sheet, which fold onto each other.
-    Quarter0,
-    Quarter1,
-    Quarter2,
-    Quarter3,
-    /// The creases that Monday, Tuesday, Wednesday and Thursday have left on her.
-    Scar0,
-    Scar1,
-    Scar2,
-    Scar3,
-    /// As much of the red stamp as shows on a wing.
-    StampMark,
 }
 
-pub const GEAR: &[Gear] = &[Gear::Rusty, Gear::Guild, Gear::Starfall, Gear::Wooden, Gear::Spear, Gear::Club, Gear::Cleaver, Gear::Knight, Gear::King, Gear::Hammer, Gear::Staff, Gear::Umbrella, Gear::Phone, Gear::Clipboard, Gear::Stamp, Gear::Holy, Gear::Opener, Gear::Mask, Gear::Long0, Gear::Long1, Gear::Long2, Gear::Twin0, Gear::Twin1, Gear::Twin2, Gear::Gavel0, Gear::Gavel1, Gear::Gavel2, Gear::Pike0, Gear::Pike1, Gear::Pike2, Gear::Vantage, Gear::Pen, Gear::Door, Gear::Knocker, Gear::Candlestaff, Gear::Lamppole, Gear::Snuff, Gear::Halberd, Gear::Lantern, Gear::Torch, Gear::Mug, Gear::Tray, Gear::Broom, Gear::OfficeStamp, Gear::Note, Gear::Chopsticks, Gear::Visor, Gear::Card, Gear::CraneBody, Gear::CraneWing, Gear::CraneNeck, Gear::CraneTail, Gear::Sheet, Gear::HalfDoor, Gear::DoorPiece, Gear::Glove, Gear::Stub, Gear::Cart, Gear::Wheel, Gear::Long0Cut, Gear::Twin0Cut, Gear::Gavel0Cut, Gear::Pike0Cut, Gear::TinyHammer, Gear::Kite, Gear::PaperShield, Gear::PaperLantern, Gear::SmallCrane, Gear::CraneWingLeft, Gear::CrookedWing, Gear::Quarter0, Gear::Quarter1, Gear::Quarter2, Gear::Quarter3, Gear::Scar0, Gear::Scar1, Gear::Scar2, Gear::Scar3, Gear::StampMark];
+pub const GEAR: &[Gear] = &[Gear::Rusty, Gear::Guild, Gear::Starfall, Gear::Wooden, Gear::Spear, Gear::Club, Gear::Cleaver, Gear::Knight, Gear::King, Gear::Hammer, Gear::Staff, Gear::Umbrella, Gear::Phone, Gear::Clipboard, Gear::Stamp, Gear::Holy, Gear::Opener, Gear::Mask, Gear::Long0, Gear::Long1, Gear::Long2, Gear::Twin0, Gear::Twin1, Gear::Twin2, Gear::Gavel0, Gear::Gavel1, Gear::Gavel2, Gear::Pike0, Gear::Pike1, Gear::Pike2, Gear::Vantage, Gear::Pen, Gear::Door, Gear::Knocker, Gear::Candlestaff, Gear::Lamppole, Gear::Snuff, Gear::Halberd, Gear::Lantern, Gear::Torch, Gear::Mug, Gear::Tray, Gear::Broom, Gear::OfficeStamp, Gear::Note, Gear::Chopsticks, Gear::Visor, Gear::Card, Gear::CraneBody, Gear::CraneWing, Gear::CraneNeck, Gear::CraneTail, Gear::Sheet];
 
 /// What the villagers have with them.
 pub fn carries(who: Who) -> Option<Gear> {
@@ -387,19 +344,8 @@ pub fn carries(who: Who) -> Option<Gear> {
         Who::Tobb => Gear::Spear,
         Who::Pip => Gear::Wooden,
         Who::Noriko => Gear::Holy,
-        Who::Quiet => Gear::Knocker,
-        Who::Regards | Who::RegardsBare => Gear::Pen,
-        Who::Wick => Gear::Candlestaff,
-        Who::Vantage => Gear::Vantage,
-        Who::Joss => Gear::TinyHammer,
-        Who::Carter => Gear::Lantern,
         _ => return None,
     })
-}
-
-/// And in the left hand.
-pub fn carries_off(who: Who) -> Option<Gear> {
-    (who == Who::Quiet).then_some(Gear::Door)
 }
 
 /// Blade length from the grip, for trails and hit tests.
@@ -455,12 +401,6 @@ pub fn reach(g: Gear) -> f32 {
         Gear::CraneNeck => 0.30,
         Gear::CraneTail => 0.30,
         Gear::Sheet => 0.30,
-        Gear::HalfDoor => 0.60,
-        Gear::Long0Cut => 0.84,
-        Gear::Twin0Cut => 0.62,
-        Gear::Gavel0Cut => 0.95,
-        Gear::Pike0Cut => 1.30,
-        _ => 0.30,
     }
 }
 
@@ -1708,7 +1648,7 @@ pub enum Who {
     Sol,
     /// Big Quiet: an enormous knight with a door for a shield.
     Quiet,
-    /// Kind Regards: a grey coat, one white and one black glove, perfect manners.
+    /// Kind Regards: a grey coat, gloves, perfect manners.
     Regards,
     /// wickwatcher: small, robes, a rucksack of notes.
     Wick,
@@ -1744,10 +1684,6 @@ pub enum Who {
     Usher,
     /// The same, with epaulettes.
     HeadUsher,
-    /// Kind Regards after he has thrown down the black glove.
-    RegardsBare,
-    /// A carter who has to get through here, whoever is fighting.
-    Carter,
 }
 
 impl Who {
@@ -1815,8 +1751,6 @@ pub const ALL: &[(Who, &str)] = &[
     (Who::Snuffer, "snuffer"),
     (Who::Usher, "usher"),
     (Who::HeadUsher, "headusher"),
-    (Who::RegardsBare, "regards_bare"),
-    (Who::Carter, "carter"),
 ];
 
 pub fn make(who: Who) -> Body {
@@ -1882,7 +1816,5 @@ fn dress(who: Who) -> Body {
         Who::Snuffer => crate::monsters::folk::snuffer(),
         Who::Usher => crate::monsters::folk::usher(),
         Who::HeadUsher => crate::monsters::folk::headusher(),
-        Who::RegardsBare => crate::people::players::regards_bare(),
-        Who::Carter => crate::people::town::carter(),
     }
 }

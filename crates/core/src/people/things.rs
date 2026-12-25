@@ -8,9 +8,6 @@ use crate::mesh::Builder;
 
 /// Builds one of them. False if it is not one of ours.
 pub(crate) fn build(g: Gear, b: &mut Builder) -> bool {
-    if crate::people::arms::build(g, b) {
-        return true;
-    }
     match g {
         Gear::Long0 => stand_in(Gear::Rusty, b),
         Gear::Long1 => stand_in(Gear::Guild, b),
