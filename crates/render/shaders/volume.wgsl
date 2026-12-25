@@ -1,6 +1,6 @@
 // Light shafts: marches the shadow map through the air at half resolution.
 
-struct Light { pos: vec4f, col: vec4f, more: vec4f };
+struct Light { pos: vec4f, col: vec4f };
 @group(1) @binding(0) var g_depth: texture_depth_2d;
 @group(1) @binding(1) var shadow_map: texture_depth_2d_array;
 @group(1) @binding(2) var samp_cmp: sampler_comparison;
@@ -19,7 +19,7 @@ struct Light { pos: vec4f, col: vec4f, more: vec4f };
   // Indoors only the piece of the ray inside the beam counts.
   var t0 = 0.0;
   var t1 = dist;
-  if (indoor && lum(frame.light_col.rgb) > 1e-3 && frame.window.w > 0.0) {
+  if (indoor && lum(frame.light_col.rgb) > 1e-3) {
     let q0 = through(frame.cam.xyz);
     let q1 = through(frame.cam.xyz + dir) - q0;
     let a = max(dot(q1.xy, q1.xy), 1e-7);
@@ -70,11 +70,11 @@ struct Light { pos: vec4f, col: vec4f, more: vec4f };
     let k = clamp(dir.y / 7.0, -0.02, 1.0);
     let depth = select((1.0 - exp(-k * dist)) / k, dist, abs(k) < 1e-4);
     let veil = 1.0 - exp(-max(depth - 5.0, 0.0) * 0.013);
-    col += irradiance(vec3f(0.0, 1.0, 0.0)) / PI * veil * night * 0.26 * (1.0 - 0.7 * frame.breach.w);
+    col += irradiance(vec3f(0.0, 1.0, 0.0)) / PI * veil * night * 0.26;
   }
 
   // Halo around each lamp: closed-form scattering for a point light in even fog.
-  let count = select(0, i32(frame.tiles.z), frame.room.z > 0.0);
+  let count = i32(frame.tiles.z);
   for (var i = 0; i < count; i++) {
     let li = lights[i];
     let q = li.pos.xyz - frame.cam.xyz;
@@ -86,7 +86,7 @@ struct Light { pos: vec4f, col: vec4f, more: vec4f };
     let a0 = atan(-b / h);
     let a1 = atan((dist - b) / h);
     let win = sq(sat(1.0 - h2 / (rad * rad)));
-    col += li.col.rgb * (a1 - a0) / h * win * select(0.0011, 0.0013, indoor) * frame.room.z * li.more.y;
+    col += li.col.rgb * (a1 - a0) / h * win * select(0.0011, 0.0013, indoor);
   }
   return vec4f(col, 1.0);
 }

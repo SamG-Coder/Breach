@@ -12,7 +12,7 @@ use breach_core::world::{crypt, crypt_env, Clock, LampKind, World};
 use breach_core::{anim, body, cast, gesture, math::*, sets, terrain::*};
 use breach_render::{Gpu, Quality, Renderer};
 
-mod fx;
+mod archive;
 
 fn save(path: &str, w: u32, h: u32, rgba: &[u8]) {
     let f = std::io::BufWriter::new(std::fs::File::create(path).expect("create png"));
@@ -317,7 +317,6 @@ fn who(args: &[String]) {
                 center: Vec3::new(x, 1.0, 0.0),
                 radius: 2.5,
                 face: moods.get(i).copied().unwrap_or(mood),
-                ..Default::default()
             };
             let scale = if let Doll::Human(r) = doll { r.scale } else { 1.0 };
             let world = Mat4::from_scale_rotation_translation(Vec3::splat(scale), Quat::from_rotation_y(PI), Vec3::new(x, 0.0, 0.0));
@@ -439,6 +438,9 @@ fn set(args: &[String]) {
         lamps.sort_by(|a, b| a.pos.distance_squared(eye).total_cmp(&b.pos.distance_squared(eye)));
         list.lights = lamps.iter().take(60).map(|l| l.light(1.0)).collect();
         list.props.extend(lamps.iter().take(60).filter_map(|l| world.flame(l, 1.0, eye, 20.0)));
+        if zone == sets::Zone::Archive {
+            archive::stage(args, &world, &mut list);
+        }
         for (i, (who, rig, p)) in people.iter().enumerate() {
             let start = list.joints.len() as u32;
             let pos = at + Vec3::new(p[0], p[1], p[2]);
@@ -465,7 +467,6 @@ fn set(args: &[String]) {
                 center: pos + Vec3::Y,
                 radius: 2.5 * rig.scale,
                 face: Mood::of(*who).still(),
-                ..Default::default()
             });
         }
         for i in 0..warm(args) {
@@ -601,7 +602,6 @@ fn reel(args: &[String]) {
                 center: Vec3::new(x, 1.0, 0.0),
                 radius: 3.0,
                 face: Expression::default(),
-                ..Default::default()
             };
             let place = |scale: f32, turn: f32| Mat4::from_scale_rotation_translation(Vec3::splat(scale), Quat::from_rotation_y(PI + yaw + turn), Vec3::new(x, 0.0, 0.0));
             match &doll {
@@ -846,7 +846,6 @@ fn main() {
         Some("props") => props(&args),
         Some("place") => set(&args),
         Some("play") => play(&args),
-        Some("fx") => fx::run(&args),
         _ => println!("usage: shot map out.png [span]\n       shot land out%.png view=x,z,yaw,pitch[,up];... hour=9.5 size=1600,900"),
     }
 }
