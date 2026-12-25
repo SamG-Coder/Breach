@@ -1,1 +1,1 @@
-shot row .work/out/c%.png jobs=.work/io/tmp_pl_r4_c.txt size=960,540 fast=1 warm=4
+shot folk .work/out/feet3.png see=feet tile=480,420 fast=1 warm=4

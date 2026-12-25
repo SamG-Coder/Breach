@@ -181,7 +181,7 @@ fn pour(list: &mut DrawList, aura: Vec4, key: u32, size: f32, roots: &[(Vec3, f3
 }
 
 impl Look {
-    pub(crate) fn actor(&self, key: u32, mesh: u16, joints: (u32, u32), center: Vec3, radius: f32) -> Actor {
+    fn actor(&self, key: u32, mesh: u16, joints: (u32, u32), center: Vec3, radius: f32) -> Actor {
         Actor {
             key,
             mesh,
@@ -285,9 +285,8 @@ impl Mood {
             Tam => (0.20, 0.65, 0.25),
             Halvard => return Mood { lids: 0.18, ..Mood::new(0.22, 0.30) },
             Gwen | Osman | Bea | Sol => (0.05, 0.25, 0.05),
-            // Nothing about her is quiet.
-            Quiet => return Mood { gape: 0.80, ..Mood::new(0.10, 0.95) },
-            Regards | RegardsBare => return Mood { lids: 0.22, ..Mood::new(-0.05, 0.10) },
+            Quiet => (-0.15, 0.55, 0.0),
+            Regards => return Mood { lids: 0.22, ..Mood::new(-0.05, 0.10) },
             Wick => (0.30, 0.45, 0.20),
             Vantage => return Mood { lids: 0.14, ..Mood::new(-0.30, 0.05) },
             Passer0 | Passer1 | Passer2 | Passer3 | Passer4 | Passer5 => (0.05, 0.30, 0.05),
@@ -295,7 +294,6 @@ impl Mood {
             Joss => (0.0, 0.60, 0.20),
             Quince => (0.15, 0.45, 0.20),
             Pym => (0.35, 0.10, 0.0),
-            Carter => return Mood { lids: 0.24, ..Mood::new(0.30, -0.05) },
             // He does not look at anybody. He looks for somebody.
             Hal => return Mood { lids: 0.55, ..Mood::new(0.35, 0.05) },
             Wickling | Snuffer => (-0.20, 0.30, 0.0),
@@ -344,6 +342,38 @@ fn warp(j: &mut Joint, m: &Mat4) {
 /// Keys of weapons lie this far from their bearer's.
 const GEAR_KEY: u32 = 1 << 20;
 
+/// What somebody always has about them and moves from one place on them to another, and where it is
+/// now, in the space of the model: headphones round the neck (`worn` 0), over both ears (1), or slipped
+/// off the left one so as to hear what is being said (2).
+pub fn kept(rig: &Rig, kind: Kind, s: &Solved, worn: f32) -> Option<(Gear, Mat4)> {
+    if kind != Kind::Person(cast::Who::Nell) {
+        return None;
+    }
+    let hs = rig.head;
+    let on = |b: u8| Mat4::from_rotation_translation(s.rot[b as usize], s.pos[b as usize]) * Mat4::from_translation(-rig.rest[b as usize]);
+    // Everything turns about the line from one cup to the other.
+    let ears = Vec3::new(0.0, -0.024, 0.015);
+    let put = |at: Vec3, turn: Quat| Mat4::from_scale_rotation_translation(Vec3::splat(hs), turn, at) * Mat4::from_translation(-ears);
+    let head = rig.rest[bone::HEAD as usize] + (Vec3::new(0.0, 0.117, -0.008) + ears) * hs;
+    let slip = smoothstep(1.0, 2.0, worn);
+    // Askew it hangs on the right ear, and the other cup sits behind the left one.
+    let hinge = Vec3::X * 0.080 * hs;
+    let askew = Quat::from_rotation_y(0.44 * slip) * Quat::from_rotation_z(-0.06 * slip);
+    let over = on(bone::HEAD) * put(head + hinge - askew * hinge, askew * Quat::from_rotation_x(-0.46));
+    let round = on(bone::CHEST) * put(rig.rest[bone::NECK as usize] + Vec3::new(0.0, 0.020, -0.038), Quat::from_rotation_x(2.02));
+    let t = smoothstep(0.0, 1.0, worn);
+    let m = match t {
+        0.0 => round,
+        1.0 => over,
+        _ => {
+            // Up behind the head and over it.
+            let ((k, a, p), (_, b, q)) = (round.to_scale_rotation_translation(), over.to_scale_rotation_translation());
+            Mat4::from_scale_rotation_translation(k, a.slerp(b, t), p.lerp(q, t))
+        }
+    };
+    Some((Gear::Headphones, m))
+}
+
 /// Anyone on two legs, golems included.
 #[derive(Clone)]
 pub struct Human {
@@ -364,6 +394,8 @@ pub struct Human {
     pub drawn: bool,
     /// Over the face.
     pub mask: Option<Gear>,
+    /// Nell's headphones: 0 round the neck, 1 over the ears, 2 only over the right one. See [`kept`].
+    pub worn: f32,
     /// What the eyes follow.
     pub look: Option<Vec3>,
     gaze: Vec2,
@@ -396,6 +428,7 @@ impl Human {
             off: None,
             drawn: true,
             mask: None,
+            worn: 0.0,
             look: None,
             gaze: Vec2::ZERO,
             speak: 0.0,
@@ -613,6 +646,12 @@ impl Human {
             let m = self.held(stage, L);
             list.joints.push(joint(&flat.map_or(m, |f| f * m)));
             list.actors.push(look.actor(key + 3 * GEAR_KEY, stage.mesh(Kind::Gear(g)), (start, 1), center, radius + 1.5));
+        }
+        if let Some((g, m)) = kept(rig, self.kind, &self.solved, self.worn) {
+            let start = list.joints.len() as u32;
+            let m = self.world * m;
+            list.joints.push(joint(&flat.map_or(m, |f| f * m)));
+            list.actors.push(look.actor(key + 4 * GEAR_KEY, stage.mesh(Kind::Gear(g)), (start, 1), center, radius));
         }
         if let Some(g) = self.mask {
             let start = list.joints.len() as u32;
