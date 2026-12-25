@@ -1,20 +1,51 @@
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-setup    1.744626976s
-wrote .work/out/f_body0.png
-wrote .work/out/f_body1.png
-wrote .work/out/f_body2.png
-body     18.974432929s
-wrote .work/out/f_paper0.png
-paper    2.973931584s
-wrote .work/out/f_reshape0.png
-from 3 to 55960 triangles
-reshape 136.936µs
-wrote .work/out/f_reshape1.png
-wrote .work/out/f_reshape2.png
-wrote .work/out/f_reshape3.png
-reshape  9.97725112s
-wrote .work/out/f_shard0.png
-wrote .work/out/f_shard1.png
-shard    4.233725956s
-wrote .work/out/f_ring0.png
-ring     2.568131103s
+
+running 14 tests
+........ 8/14
+people::hal_moves::tests::nothing_jumps --- FAILED
+. 10/14
+people::hal_moves::tests::the_pole_goes_where_the_hands_are --- FAILED
+people::hal_stage::tests::he_can_do_everything_anywhere --- FAILED
+people::hal_stage::tests::the_pole_is_a_road --- FAILED
+people::hal_stage::tests::he_is_made_of_what_the_stage_thinks --- FAILED
+
+failures:
+
+---- people::hal_moves::tests::nothing_jumps stdout ----
+
+thread 'people::hal_moves::tests::nothing_jumps' (2866) panicked at crates/core/src/people/hal_moves.rs:1073:9:
+
+thrusts at 2.33: the head jumps, 0.36 m
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- people::hal_moves::tests::the_pole_goes_where_the_hands_are stdout ----
+
+thread 'people::hal_moves::tests::the_pole_goes_where_the_hands_are' (2867) panicked at crates/core/src/people/hal_moves.rs:1073:9:
+
+sweep at 0.65: the left hand is off the pole, 0.32 m
+
+---- people::hal_stage::tests::he_can_do_everything_anywhere stdout ----
+
+thread 'people::hal_stage::tests::he_can_do_everything_anywhere' (2869) panicked at crates/core/src/people/hal_stage.rs:337:9:
+he is too heavy: 147104
+
+---- people::hal_stage::tests::the_pole_is_a_road stdout ----
+
+thread 'people::hal_stage::tests::the_pole_is_a_road' (2871) panicked at crates/core/src/people/hal_stage.rs:337:9:
+he is too heavy: 147104
+
+---- people::hal_stage::tests::he_is_made_of_what_the_stage_thinks stdout ----
+
+thread 'people::hal_stage::tests::he_is_made_of_what_the_stage_thinks' (2870) panicked at crates/core/src/people/hal_stage.rs:337:9:
+he is too heavy: 147104
+
+
+failures:
+    people::hal_moves::tests::nothing_jumps
+    people::hal_moves::tests::the_pole_goes_where_the_hands_are
+    people::hal_stage::tests::he_can_do_everything_anywhere
+    people::hal_stage::tests::he_is_made_of_what_the_stage_thinks
+    people::hal_stage::tests::the_pole_is_a_road
+
+test result: FAILED. 9 passed; 5 failed; 0 ignored; 0 measured; 101 filtered out; finished in 0.66s
+
+error: test failed, to rerun pass `-p breach-core --lib`
