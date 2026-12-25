@@ -1,7 +1,24 @@
-Wolf(5): 34919 triangles, 24.012681ms
-Person(Avatar): 55960 triangles, 124.07606ms
-Slime(5): 25248 triangles, 18.18848ms
-Slime(6): 26096 triangles, 19.817379ms
-Slime(7): 27912 triangles, 20.037252ms
+warning: function `arm_lamp` is never used
+   --> crates/core/src/sets/office_bits.rs:753:15
+    |
+753 | pub(super) fn arm_lamp(b: &mut Builder, at: Vec3, yaw: f32, c: u32) -> Vec3 {
+    |               ^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `bulb` is never used
+   --> crates/core/src/sets/office_desks.rs:172:4
+    |
+172 | fn bulb(lit: &mut Builder, xf: Mat4, at: Vec3, yaw: f32) {
+    |    ^^^^
+
+built   60.303879ms: 103 models, 48 placed, 429058 triangles
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/a.png
+wrote .work/out/of_d0.png
+wrote .work/out/of_d1.png
+wrote .work/out/of_d2.png
+wrote .work/out/of_d3.png
+wrote .work/out/of_d4.png
+wrote .work/out/of_d5.png
+wrote .work/out/of_d6.png
+wrote .work/out/of_d7.png
