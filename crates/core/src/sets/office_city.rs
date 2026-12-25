@@ -676,7 +676,7 @@ pub(super) fn little_tram(night: bool) -> Mesh {
     b.finish()
 }
 
-/// Captain Moss is never late unless somebody is running with a cake. Along X.
+/// The ferry is never late, unless somebody on the quay is running with a cake. Along X.
 pub(super) fn ferry(night: bool) -> Mesh {
     let mut b = Builder::new();
     if night {

@@ -19,11 +19,11 @@
 //! after dark. [`KNOBS`] says what a stretch may turn, [`MOVERS`] what it may carry away.
 
 use super::office_bits::*;
-use super::office_city;
 use super::office_desks;
 use super::office_lobby;
 use super::office_rooms;
 use super::office_shell;
+use super::office_town as town;
 use super::Air;
 use crate::math::*;
 use crate::mesh::*;
@@ -310,7 +310,7 @@ pub fn draw(w: &World, eye: Vec3, air: &Air, list: &mut DrawList) {
         list.props.push((id("ladder folded"), here(Vec3::new(-X + 0.12, 0.0, -5.95), -PI * 0.5)));
     }
     your_desk(w, air, list);
-    outside(w, &l, air, list);
+    town::live(w, AT - Vec3::Y * UP, gone, air, list);
     if air.storm > 0.05 {
         rain(eye, air, list);
     }
@@ -372,45 +372,6 @@ fn your_desk(w: &World, air: &Air, list: &mut DrawList) {
 const YOU: usize = 9;
 
 // ---------------------------------------------------------------- Outside
-
-fn outside(w: &World, l: &Look, air: &Air, list: &mut DrawList) {
-    let id = |name: &str| w.moving[name];
-    let gone = dark(l, air);
-    let c = AT - Vec3::Y * UP;
-    // Windows light up one house after the other, but from up here that is one curve.
-    let shine = smoothstep(0.10, 0.85, gone);
-    let lights = |list: &mut DrawList, name: u16, at: Inst| {
-        if shine > 0.02 {
-            list.props.push((name, at.glow(shine)));
-        }
-    };
-    for i in 0..office_city::SLICES {
-        lights(list, id("city lights") + i as u16, Inst::new(c, 0.0, 1.0));
-    }
-    let turn = air.time * TAU / 360.0;
-    let wheel = Inst::posed(c + office_city::WHEEL, Quat::from_rotation_z(turn), 1.0);
-    list.props.push((id("wheel"), wheel));
-    lights(list, id("wheel lights"), wheel);
-    for i in 0..18 {
-        let a = turn + i as f32 / 18.0 * TAU;
-        let p = office_city::WHEEL + Vec3::new(a.cos(), a.sin(), 0.0) * 27.0;
-        list.props.push((id("cabin") + (i % 3) as u16, Inst::new(c + p, 0.0, 1.0)));
-    }
-    // Two trams that never meet where one expects it, and the ferry, which leaves on the hour.
-    let (z0, z1) = office_city::TRACK_ENDS;
-    for (i, x) in office_city::TRACKS.into_iter().enumerate() {
-        let t = (air.time * 7.5 + 130.0 * i as f32).rem_euclid(z1 - z0 + 60.0) - 30.0;
-        let z = (if i == 0 { z0 + t } else { z1 - t }).clamp(z0, z1);
-        let at = Inst::new(c + Vec3::new(x, 0.0, z), 0.0, 1.0);
-        list.props.push((id("little tram"), at));
-        lights(list, id("little tram lights"), at);
-    }
-    let s = (air.time * 2.6 + 200.0).rem_euclid(660.0);
-    let (x, yaw) = if s < 330.0 { (-70.0 + s, 0.0) } else { (260.0 - (s - 330.0), PI) };
-    let at = Inst::new(c + Vec3::new(x, -2.0, 590.0 + 0.12 * x), yaw, 1.0);
-    list.props.push((id("ferry"), at));
-    lights(list, id("ferry lights"), at);
-}
 
 /// Rain beyond the glass, and what runs down it.
 fn rain(eye: Vec3, air: &Air, list: &mut DrawList) {
@@ -538,7 +499,7 @@ pub(crate) fn build(p: &mut Placer) {
     }
     movers(p);
     lamps(p);
-    town(p, AT - Vec3::Y * UP);
+    town::town(p, AT - Vec3::Y * UP);
 }
 
 /// Two islands of four, and Dom.
@@ -673,34 +634,6 @@ fn lamps(p: &mut Placer) {
     p.lib.place(id, Inst::new(AT, 0.0, 1.0));
 }
 
-/// The city, with the pavement under the office at `at`. Light from outside passes through it.
-pub(super) fn town(p: &mut Placer, at: Vec3) {
-    let c = office_city::city();
-    for m in c.day {
-        let id = p.shell("city", m, 9000.0);
-        p.lib.place(id, Inst::new(at, 0.0, 1.0));
-    }
-    for (name, m) in [("sea", c.sea), ("hills", c.hills)] {
-        let id = p.shell(name, m, 9000.0);
-        p.lib.place(id, Inst::new(at, 0.0, 1.0));
-    }
-    let first = c.night.into_iter().map(|m| p.shell("city lights", m, 9000.0)).min().expect("slices");
-    p.w.moving.insert("city lights", first);
-    for (name, m) in [
-        ("wheel", office_city::wheel(false)),
-        ("wheel lights", office_city::wheel(true)),
-        ("little tram", office_city::little_tram(false)),
-        ("little tram lights", office_city::little_tram(true)),
-        ("ferry", office_city::ferry(false)),
-        ("ferry lights", office_city::ferry(true)),
-    ] {
-        let id = p.shell(name, m, 9000.0);
-        p.w.moving.insert(name, id);
-    }
-    let first = office_city::CABINS.map(|c| p.shell("cabin", office_city::cabin(c), 9000.0)).into_iter().min().expect("cabins");
-    p.w.moving.insert("cabin", first);
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -714,32 +647,7 @@ mod tests {
 
     #[test]
     fn one_can_walk_everywhere() {
-        let (w, _) = alone();
-        // Wherever somebody 1.2 m wide fits, from the lift on, in steps of a hand.
-        let (step, wide) = (0.1f32, 0.6f32);
-        let free = |i: i32, k: i32| {
-            let p = AT + Vec3::new(i as f32 * step, 0.0, k as f32 * step);
-            w.push_out(p, wide).distance(p) < 0.02
-        };
-        let from = ((-11.8 / step) as i32, (-1.0 / step) as i32);
-        let mut seen = std::collections::HashSet::from([from]);
-        let mut todo = vec![from];
-        while let Some((i, k)) = todo.pop() {
-            for (a, b) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-                let q = (i + a, k + b);
-                if q.0.abs() < 130 && q.1.abs() < 90 && !seen.contains(&q) && free(q.0, q.1) {
-                    seen.insert(q);
-                    todo.push(q);
-                }
-            }
-        }
-        for (name, x, z, _) in SPOTS {
-            let near = seen.iter().map(|(i, k)| Vec2::new(*i as f32 * step, *k as f32 * step).distance(Vec2::new(x, z))).fold(f32::MAX, f32::min);
-            assert!(near < 1.05, "{name} is {near:.2} m from the nearest place with room");
-            // And there one can stand, or sit without being pushed off the chair.
-            let p = AT + Vec3::new(x, 0.0, z);
-            assert!(w.push_out(p, 0.3).distance(p) < 0.06, "{name} pushes by {}", w.push_out(p, 0.3) - p);
-        }
+        town::walkable(&alone().0, AT, Vec2::new(-11.8, -1.0), &SPOTS, 1.2);
     }
 
     #[test]
