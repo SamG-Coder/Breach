@@ -109,10 +109,13 @@ fn scan_glow(pos: vec3f) -> vec3f {
   let diff = alb * (1.0 - metal * 0.6) * (1.0 - smoothstep(0.30, 0.90, emis));
   let leaf = mdl == 1u;
   // Blossom keeps its pink in the shade, whatever colour the sky has.
-  let bloom = select(0.0, smoothstep(0.97, 0.86, alb.g / max(alb.r, 1e-4)), leaf);
+  let bloom = select(0.0, smoothstep(0.97, 0.86, alb.g / max(alb.r, 1e-4)) * smoothstep(-0.02, 0.05, (alb.b - alb.g) / max(alb.r, 1e-4)), leaf);
+  // Paper among the leaves stays paper in the shade: a little violet, not green.
+  let high = max(alb.r, max(alb.g, alb.b));
+  let paper = select(0.0, smoothstep(0.62, 0.30, (high - alb.b) / max(high, 1e-4)) * smoothstep(0.22, 0.50, high), leaf);
   let skyl = irradiance(normalize(vec3f(n.x * 0.3, 1.0, n.z * 0.3)));
   let dark = max(frame.ambient.w, frame.sun_dir.w);
-  let cool = mix(select(vec3f(0.86, 0.95, 1.13), vec3f(0.74, 1.02, 1.00), leaf), vec3f(0.97, 0.98, 1.03), dark);
+  let cool = mix(select(vec3f(0.86, 0.95, 1.13), mix(vec3f(0.80, 0.98, 0.98), vec3f(1.00, 0.94, 1.06), paper), leaf), vec3f(0.97, 0.98, 1.03), dark);
 
   // ---- Sun or moon
   let l = frame.light_dir.xyz;
