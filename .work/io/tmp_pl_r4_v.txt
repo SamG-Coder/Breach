@@ -1,0 +1,4 @@
+who=vantage:own:Vantage  at=0.25,3.8,1.6,1.05;3.3,3.8,1.75,1.05;1.4,3.8,1.6,1.1;0.6,1.9,1.7,1.55
+who=vantage:candle:Stub;vantage:run:Vantage;vantage:slash1@0.4:Vantage  gap=1.9  at=0.4,5.2,1.7,1.0
+who=regards:thrust@0.4:Pen;regards:guard:Pen;regards:slash2@0.4:Pen  gap=1.7  at=2.7,5.0,1.7,1.0
+who=passer1;quince  gap=1.1  at=0.15,3.2,1.65,1.12;2.9,3.4,1.65,1.12
