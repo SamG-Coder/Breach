@@ -5,11 +5,10 @@
 
 use super::office::*;
 use super::office_bits::*;
-use super::office_shell::*;
 use crate::kit::brass;
 use crate::math::*;
 use crate::mesh::*;
-use glam::{Quat, Vec3};
+use glam::{Quat, Vec2, Vec3};
 
 /// Half the width of the hole of a lift.
 pub(super) const LIFT: f32 = 0.58;
@@ -39,9 +38,9 @@ pub(super) fn lobby(lit: &mut Builder) -> Mesh {
         west(z).pen(&mut b, 0.0, 0.0, 0.0);
         b.with(steel(0xc6cecd));
         for s in [-1.0f32, 1.0] {
-            block(&mut b, (s * (LIFT + 0.055) - 0.055, s * (LIFT + 0.055) + 0.055), (0.0, 2.27), (-0.10, 0.035), 0.006);
+            block(&mut b, (s * (LIFT + 0.050) - 0.060, s * (LIFT + 0.050) + 0.060), (0.0, 2.27), (-0.155, 0.035), 0.006);
         }
-        block(&mut b, (-LIFT - 0.11, LIFT + 0.11), (2.16, 2.27), (-0.10, 0.035), 0.006);
+        block(&mut b, (-LIFT - 0.11, LIFT + 0.11), (2.15, 2.27), (-0.155, 0.035), 0.006);
         // On which floor it is. It is always on the fourteenth when nobody needs it.
         b.with(brass());
         block(&mut b, (-0.20, 0.20), (2.36, 2.58), (0.0, 0.030), 0.006);
@@ -93,7 +92,7 @@ pub(super) fn lobby(lit: &mut Builder) -> Mesh {
     b.pop();
     // The number of the floor, as high as somebody's ambition in 1998.
     west(1.35).pen(&mut b, 0.0, 1.55, 0.004);
-    b.with(paint(0x7ba5a1));
+    b.with(paint(0x8fb5b0));
     write(&mut b, "14", 1.30, 0.20, 0.0);
     b.pop();
 
@@ -116,6 +115,8 @@ pub(super) fn lobby(lit: &mut Builder) -> Mesh {
     }
     b.with(wood(0xd8b283));
     block(&mut b, (-half - 0.04, half + 0.04), (1.05, 1.09), (0.10, 0.43), 0.008);
+    grain(&mut b, (-half, half), (0.12, 0.41), 1.09, 0xd8b283);
+    b.with(wood(0xd8b283));
     block(&mut b, (-half + 0.025, half - 0.025), (0.705, 0.74), (-0.38, 0.32), 0.006);
     // On the ledge: a bell, a book for guests, sweets, a lamp that is always on.
     b.at(v(-0.35, 1.09, 0.27), Quat::IDENTITY);
@@ -218,7 +219,7 @@ pub(super) fn lobby(lit: &mut Builder) -> Mesh {
     }
 
     // ---- The badge corner: grey paper from a roll, as in every photo of anybody who ever worked here.
-    let (z0, z1) = (4.30f32, 6.50f32);
+    let (z0, z1) = (3.98f32, 6.82f32);
     let sheet: Vec<Vec3> = {
         let mut p = vec![v(-X + 0.30, 2.62, 0.0), v(-X + 0.30, 0.46, 0.0)];
         for i in 1..=7 {
@@ -370,13 +371,15 @@ pub(super) fn lobby(lit: &mut Builder) -> Mesh {
         write_at(&mut b, v(x, 0.88, 0.1922), &(i + 1).to_string(), 0.045, 0.17);
     }
     b.pop();
-    for (z, k, s, c) in [(3.40f32, Green::Spider, 0.36f32, 0xe9dcc0), (4.55, Green::Snake, 0.46, 0xd98c64), (6.75, Green::Rubber, 0.58, 0x7fa9a4)] {
+    for (z, k, s, c) in [(4.30f32, Green::Cactus, 0.22f32, 0xd98c64), (6.55, Green::Spider, 0.30, 0xe9dcc0), (7.00, Green::Snake, 0.42, 0x7fa9a4)] {
         b.at(v(-7.55, 1.20, z), Quat::from_rotation_y(z));
         plant(&mut b, k, s, c, (z * 10.0) as u64);
         b.pop();
     }
-    archive_box(&mut b, v(-7.56, 1.20, 5.35), PI * 0.5, "1998 A-K");
-    archive_box(&mut b, v(-7.56, 1.20, 5.82), PI * 0.5, "1998 L-Z");
+    archive_box(&mut b, v(-7.56, 1.20, 3.33), PI * 0.5, "1998 A-K");
+    archive_box(&mut b, v(-7.56, 1.20, 3.76), PI * 0.5, "1998 L-Z");
+    lookouts(&mut b);
+    directory(&mut b);
 
     // ---- Halvard's end.
     let keys = Face::new(v(-X, 0.0, -7.55), Vec3::X);
@@ -444,7 +447,7 @@ pub(super) fn lobby(lit: &mut Builder) -> Mesh {
     b.with(paint(PAPER));
     write_at(&mut b, v(0.0, 0.085, 0.0135), "ROOF", 0.060, 0.16);
     // Four steps going up.
-    line(&mut b, &[g(-0.10, -0.12), g(-0.05, -0.12), g(-0.05, -0.08), g(0.0, -0.08), g(0.0, -0.04), g(0.05, -0.04), g(0.05, 0.0), g(0.10, 0.0)].map(|p| p + glam::Vec2::ZERO), 0.006);
+    line(&mut b, &[(-0.10, -0.12), (-0.05, -0.12), (-0.05, -0.08), (0.0, -0.08), (0.0, -0.04), (0.05, -0.04), (0.05, 0.0), (0.10, 0.0)].map(|p: (f32, f32)| Vec2::new(p.0, p.1)), 0.006);
     b.pop();
     // Nine switches, one for every row, and a request.
     let sw = Face::new(v(LOBBY - 0.05, 0.0, -5.75), Vec3::NEG_X);
@@ -469,8 +472,99 @@ pub(super) fn lobby(lit: &mut Builder) -> Mesh {
     }
     b.finish()
 }
-fn g(x: f32, y: f32) -> glam::Vec2 {
-    glam::Vec2::new(x, y)
+
+/// Who else is in the house. Nobody has ever pressed thirteen.
+fn directory(b: &mut Builder) {
+    let f = Face::new(v(-X, 0.0, -4.78), Vec3::X);
+    f.pen(b, 0.0, 1.58, 0.0);
+    b.with(wood(0x9c6f49)).cube(v(0.0, 0.0, 0.010), v(0.40, 0.50, 0.010), 0.004);
+    b.with(paint(0x55707a));
+    card(b, v(0.0, 0.0, 0.0206), 0.76, 0.96);
+    const HOUSE: [(&str, &str); 9] = [
+        ("R", "ROOF: NO"), ("14", "BREACH NOTICES"), ("13", ""), ("12", "A DENTIST"), ("11", "HIS LAWYER"),
+        ("9", "MAPS, SECOND HAND"), ("5", "SILENCE LTD."), ("2", "UMBRELLAS"), ("1", "THE CAT"),
+    ];
+    for (i, (n, who)) in HOUSE.iter().enumerate() {
+        let y = 0.405 - 0.100 * i as f32;
+        b.with(paint(if i == 1 { 0xffc46a } else { 0xf4ede0 }));
+        b.at(v(-0.30, y, 0.0216), Quat::IDENTITY);
+        write(b, n, 0.050, 0.17, 0.0);
+        b.pop();
+        b.at(v(-0.215 + long(who).max(0.0) * 0.5 * 0.040, y, 0.0216), Quat::IDENTITY);
+        write(b, who, 0.040, 0.16, 0.0);
+        b.pop();
+    }
+    b.pop();
+}
+/// Three views of the town on the back of the lockers, from the time when the firm still had taste.
+fn lookouts(b: &mut Builder) {
+    for (i, z) in [3.85f32, 5.15, 6.45].into_iter().enumerate() {
+        let f = Face::new(v(-7.55 - 0.205, 0.0, z), Vec3::NEG_X);
+        f.pen(b, 0.0, 0.66, 0.0);
+        b.with(wood(0xc49a68)).cube(v(0.0, 0.0, 0.008), v(0.37, 0.47, 0.010), 0.004);
+        let (sky, low) = [(0xf0c98fu32, 0x5f918fu32), (0xbfe0e2, 0xe59a7c), (0xf4dfc0, 0x5f8fa8)][i];
+        b.with(paint(sky));
+        card(b, v(0.0, 0.0, 0.0186), 0.68, 0.88);
+        b.with(paint(low));
+        card(b, v(0.0, -0.30, 0.0192), 0.68, 0.28);
+        b.at(v(0.0, 0.0, 0.0198), Quat::IDENTITY);
+        match i {
+            0 => {
+                // The bridge at six in the evening.
+                b.with(paint(0xe0743f));
+                spot(b, v(0.13, 0.12, 0.0), 0.115, 26);
+                b.with(paint(0xfaf4e2));
+                b.at(v(0.0, 0.0, 0.0006), Quat::IDENTITY);
+                line(b, &[Vec2::new(-0.33, -0.16), Vec2::new(0.33, -0.16)], 0.010);
+                for x in [-0.13f32, 0.16] {
+                    line(b, &[Vec2::new(x, -0.22), Vec2::new(x, 0.22)], 0.011);
+                    for k in 1..5 {
+                        for s in [-1.0f32, 1.0] {
+                            line(b, &[Vec2::new(x, 0.21 - 0.03 * k as f32), Vec2::new((x + s * 0.035 * k as f32).clamp(-0.33, 0.33), -0.155)], 0.0022);
+                        }
+                    }
+                }
+                b.pop();
+            }
+            1 => {
+                // The wheel, which takes six minutes.
+                b.with(paint(0xfaf4e2));
+                let ring: Vec<Vec2> = (0..=36).map(|k| { let a = k as f32 / 36.0 * TAU; Vec2::new(a.cos(), a.sin()) * 0.215 + Vec2::Y * 0.06 }).collect();
+                line(b, &ring, 0.007);
+                for k in 0..6 {
+                    let a = k as f32 / 6.0 * PI;
+                    let d = Vec2::new(a.cos(), a.sin()) * 0.21;
+                    line(b, &[Vec2::Y * 0.06 - d, Vec2::Y * 0.06 + d], 0.0032);
+                }
+                line(b, &[Vec2::new(-0.12, -0.22), Vec2::new(0.0, 0.06), Vec2::new(0.12, -0.22)], 0.007);
+                for k in 0..12 {
+                    let a = k as f32 / 12.0 * TAU;
+                    b.with(paint([0xd4604c, 0xffc46a, 0x4f7f7e][k % 3]));
+                    card(b, v(a.cos() * 0.215, a.sin() * 0.215 + 0.06, 0.0006), 0.036, 0.030);
+                }
+            }
+            _ => {
+                // The light on the headland. It has been painted since.
+                b.with(paint(0x7fae90));
+                b.tri3(v(-0.34, -0.17, 0.0), v(0.20, -0.17, 0.0), v(-0.12, -0.02, 0.0));
+                for k in 0..5 {
+                    b.with(paint(if k % 2 == 0 { 0xfaf4e2 } else { 0xd4604c }));
+                    let (y0, y1) = (-0.06 + 0.062 * k as f32, -0.06 + 0.062 * (k + 1) as f32);
+                    let w = |y: f32| 0.050 - 0.055 * (y + 0.06);
+                    b.quad(v(-0.12 - w(y0), y0, 0.0006), v(-0.12 + w(y0), y0, 0.0006), v(-0.12 + w(y1), y1, 0.0006), v(-0.12 - w(y1), y1, 0.0006));
+                }
+                b.with(paint(0xffc46a));
+                card(b, v(-0.12, 0.272, 0.0006), 0.046, 0.034);
+                b.tri3(v(-0.095, 0.272, 0.0004), v(0.34, 0.175, 0.0004), v(0.34, 0.345, 0.0004));
+                b.with(paint(0xd4604c));
+                b.tri3(v(-0.158, 0.290, 0.0006), v(-0.082, 0.290, 0.0006), v(-0.12, 0.338, 0.0006));
+            }
+        }
+        b.with(paint(0xfaf4e2));
+        write_at(b, v(0.0, -0.355, 0.0010), ["THE BRIDGE", "THE WHEEL", "THE LIGHT"][i], 0.056, 0.17);
+        b.pop();
+        b.pop();
+    }
 }
 
 /// A badge: a face, a name, and the wrong department. On the local XY plane.
@@ -520,7 +614,7 @@ fn exit_sign(b: &mut Builder, at: Vec3, yaw: f32, way: f32) {
         card(b, v(0.0, 0.0, 0.0270), 0.44, 0.205);
         b.with(Mat::glow(0xf2fff6, 1.15));
         let s = side;
-        let q = |x: f32, y: f32| glam::Vec2::new(x * s, y);
+        let q = |x: f32, y: f32| Vec2::new(x * s, y);
         b.at(v(0.0, 0.0, 0.0278), Quat::IDENTITY);
         // The door, and light behind it.
         card(b, v(s * 0.135, 0.0, 0.0), 0.075, 0.165);
@@ -548,7 +642,7 @@ pub(super) fn solid() -> Vec<([f32; 4], f32)> {
         ([-10.06, -9.27, -4.96, -2.24], 1.1),
         ([-13.0, -12.60, -2.45, -2.05], 0.6),
         // The backdrop: one may stand on the paper, but not behind it.
-        ([-13.0, -12.50, 4.05, 6.75], 2.6),
+        ([-13.0, -12.50, 3.75, 7.05], 2.6),
         ([-9.95, -9.20, 5.05, 5.75], 1.4),
         ([-10.25, -9.85, 6.90, 7.30], 1.9),
         ([-8.65, -8.05, 6.42, 7.48], 0.74),
@@ -600,6 +694,3 @@ pub(super) fn ladder(open: bool) -> Mesh {
     }
     b.finish()
 }
-
-/// A wall to lean things on that belong together: how far apart they are.
-pub(super) const DADO_AT: u32 = DADO;

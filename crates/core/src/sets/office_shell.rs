@@ -6,8 +6,8 @@ use crate::math::*;
 use crate::mesh::*;
 use glam::{Quat, Vec3};
 
-pub(super) const WALL: u32 = 0xe9e1cf;
-pub(super) const DADO: u32 = 0x7ba5a1;
+const WALL: u32 = 0xf4efe5;
+const DADO: u32 = 0x9cbfba;
 /// Up to here a wall is painted teal, because chairs have backs.
 const RAIL: f32 = 1.02;
 /// One piece of the front, from the middle of a pier to the next.
@@ -34,12 +34,12 @@ fn wall(b: &mut Builder, f: Face, w: f32, holes: &[[f32; 4]], thick: f32, plain:
             if holes.iter().any(|h| cx > h[0] && cx < h[1] && cy > h[2] && cy < h[3]) {
                 continue;
             }
-            b.with(wash(if cy < RAIL && !plain { DADO } else { WALL }));
+            b.with(paint(if cy < RAIL && !plain { DADO } else { WALL }));
             f.pane(b, (x[0], x[1]), (y[0], y[1]), 0.0);
         }
     }
     for h in holes {
-        b.with(wash(WALL).tint(0.92));
+        b.with(paint(WALL).tint(0.92));
         let t = -thick;
         b.quad(f.at(h[0], h[2], 0.0), f.at(h[0], h[2], t), f.at(h[0], h[3], t), f.at(h[0], h[3], 0.0));
         b.quad(f.at(h[1], h[2], t), f.at(h[1], h[2], 0.0), f.at(h[1], h[3], 0.0), f.at(h[1], h[3], t));
@@ -81,7 +81,8 @@ fn bay(b: &mut Builder, seat: bool) {
     // The ledge: a board, and under it the radiator behind slats.
     b.with(wood(0xd2a876));
     block(b, (-w * 0.5, w * 0.5), (0.420, 0.460), (-0.62, -0.04), 0.008);
-    b.with(wash(0xd9d2c2));
+    grain(b, (-w * 0.5, w * 0.5), (-0.60, -0.31), 0.460, 0xd2a876);
+    b.with(paint(0xd9d2c2));
     if seat {
         // Here one can put one's feet back.
         block(b, (-w * 0.5, w * 0.5), (0.0, 0.42), (-0.26, -0.04), 0.0);
@@ -101,7 +102,7 @@ fn bay(b: &mut Builder, seat: bool) {
         }
     }
     // The wall below the glass, and what carries the ceiling.
-    b.with(wash(WALL));
+    b.with(paint(WALL));
     block(b, (-w * 0.5, w * 0.5), (0.0, GLASS.0 - 0.02), (-0.05, 0.14), 0.0);
     block(b, (-w * 0.5, w * 0.5), (GLASS.1, TOP), (-0.22, 0.14), 0.0);
     // Frames. The panes lie behind them, two to a bay, each with a flap at the top.
@@ -123,7 +124,7 @@ fn bay(b: &mut Builder, seat: bool) {
 }
 /// The pier between two bays.
 fn pier(b: &mut Builder) {
-    b.with(wash(WALL));
+    b.with(paint(WALL));
     block(b, (-0.21, 0.21), (0.46, TOP), (-0.30, 0.16), 0.012);
 }
 /// A blind that has come down by `drop`, for half a bay. Every slat is tilted a little.
@@ -171,7 +172,7 @@ pub(super) fn shell() -> Mesh {
     };
     lay(&mut b, -X, LOBBY, -Z, Z, 0.65, &mut |i, k, _, _| {
         let k = 0.96 + 0.05 * hash01(i, k, 3);
-        Mat::hex(0xd6cebd, layer::NONE, 0.36).tint(k)
+        Mat::hex(0xe4ddcd, layer::NONE, 0.36).tint(k)
     });
     lay(&mut b, LOBBY, X, -Z, Z, 0.5, &mut |i, k, x, z| {
         let t = 0.95 + 0.09 * hash01(i, k, 5);
@@ -179,16 +180,23 @@ pub(super) fn shell() -> Mesh {
             return Mat::hex(if (i + k) % 2 == 0 { 0xefe6d2 } else { 0x8fb7b1 }, layer::NONE, 0.36).tint(0.98 + 0.03 * hash01(i, k, 6));
         }
         if meeting(x, z) {
-            return cloth(0x739696).tint(t);
+            return cloth(0x9db9b6).tint(t);
         }
-        // Where people walk it is lighter, and where the coffee went it is not.
-        let worn = 0.07 * smoothstep(1.9, 0.6, (z - 1.0).abs()) + 0.05 * smoothstep(1.2, 0.3, (x + 1.1).abs()) * smoothstep(-3.0, 0.0, z);
+        // The way from the lift to the window in the east is a street of its own. Beside it carpet, and
+        // between the desks a path that no architect has drawn.
+        if (0.0..2.0).contains(&z) {
+            return cloth(0xb3c4be).tint(t + if (0.5..1.5).contains(&z) { 0.05 } else { 0.0 });
+        }
+        let worn = 0.05 * smoothstep(1.2, 0.3, (x + 1.1).abs()) * smoothstep(-3.0, 0.0, z);
         let new = hash01(i / 2, k / 2, 11) > 0.955;
-        cloth(if new { 0x8fa0a0 } else { 0x959c9f }).tint(t + worn)
+        cloth(if new { 0xb0bcba } else { 0xbabdbb }).tint(t + worn)
     });
     b.with(crate::kit::brass()).cube(v(LOBBY, 0.003, 0.55), v(0.022, 0.004, 2.24), 0.0);
+    for z in [0.0f32, 2.0] {
+        b.with(cloth(0xe6d9b8)).cube(v((LOBBY + X) * 0.5, 0.0015, z), v((X - LOBBY) * 0.5, 0.0025, 0.020), 0.0);
+    }
     // Coffee, 2009. Tea, 2016.
-    for (x, z, s, c) in [(-2.1f32, 2.6f32, 0.13f32, 0x7f7f7a), (0.3, 6.9, 0.09, 0x85807a), (4.4, 1.9, 0.11, 0x80827e)] {
+    for (x, z, s, c) in [(-2.1f32, 2.9f32, 0.13f32, 0xa9a69c), (0.3, 6.9, 0.09, 0xaea99c), (4.4, 2.6, 0.11, 0xa9aaa2)] {
         b.with(cloth(c));
         for k in 0..3 {
             b.at(v(x + s * 0.7 * k as f32, 0.002 + 0.0006 * k as f32, z + s * 0.4 * (k % 2) as f32), Quat::IDENTITY);
@@ -201,7 +209,7 @@ pub(super) fn shell() -> Mesh {
     mat(&mut b, -X - 0.4, X + 0.4, -Z - 0.4, Z + 0.2, -0.03);
 
     // ---- The ceiling: plates on a grid, one of which has had enough.
-    b.with(paint(0xb9b6aa));
+    b.with(paint(0xcfccc0));
     let down = |b: &mut Builder, x0: f32, x1: f32, z0: f32, z1: f32, y: f32| b.quad(v(x0, y, z0), v(x1, y, z0), v(x1, y, z1), v(x0, y, z1));
     down(&mut b, -X, X, -Z, Z, TOP + 0.02);
     let (sx, sz) = (26.0 / 22.0, 18.0 / 30.0);
@@ -210,10 +218,10 @@ pub(super) fn shell() -> Mesh {
             let (x, z) = (-X + sx * i as f32, -Z + sz * k as f32);
             let leak = i == 7 && k == 20;
             let t = 0.985 + 0.025 * hash01(i, k, 8);
-            b.with(paint(if leak { 0xe2d3b4 } else { 0xf2eee2 }).tint(t));
+            b.with(paint(if leak { 0xe9dcc0 } else { 0xf7f4ea }).tint(t));
             down(&mut b, x + 0.012, x + sx - 0.012, z + 0.012, z + sz - 0.012, TOP);
             if leak {
-                for (s, c) in [(0.21f32, 0xcdb58a), (0.18, 0xdcc8a0)] {
+                for (s, c) in [(0.21f32, 0xdcc9a2), (0.18, 0xe6d7b6)] {
                     b.with(paint(c));
                     b.at(v(x + sx * 0.5, TOP - 0.002 - (0.22 - s) * 0.05, z + sz * 0.5), Quat::IDENTITY);
                     b.disc(0.0, s, 14, false);
@@ -288,7 +296,7 @@ pub(super) fn shell() -> Mesh {
     wall(&mut b, Face::new(v(LOBBY - half, 0.0, (z0 + z1) * 0.5), Vec3::NEG_X), z1 - z0, &[], 0.0, false);
     wall(&mut b, Face::new(v(LOBBY + half, 0.0, (cz + z1) * 0.5), Vec3::X), z1 - cz, &[], 0.0, false);
     wall(&mut b, Face::new(v(LOBBY + half, 0.0, (cz - Z) * 0.5), Vec3::X), Z + cz, &[], 0.0, true);
-    b.with(wash(WALL).tint(0.95)).cube(v(LOBBY, TOP * 0.5, z1), v(half + 0.012, TOP * 0.5, 0.012), 0.0);
+    b.with(paint(WALL).tint(0.95)).cube(v(LOBBY, TOP * 0.5, z1), v(half + 0.012, TOP * 0.5, 0.012), 0.0);
     // The leaf of the cupboard door stands open; it has not been shut since the key went missing.
     b.at(v((LOBBY + cx) * 0.5 + door[0], 0.0, cz + 0.06), Quat::from_rotation_y(-PI * 0.5));
     b.with(paint(0x8db3ae));
@@ -306,7 +314,7 @@ pub(super) fn shell() -> Mesh {
     // ---- The meeting room: a wall up to the kitchen, and glass.
     wall(&mut b, Face::new(v(MEET.0 - half, 0.0, (-Z + SOLID) * 0.5), Vec3::NEG_X), SOLID + Z, &[], 0.0, false);
     wall(&mut b, Face::new(v(MEET.0 + half, 0.0, (-Z + SOLID) * 0.5), Vec3::X), SOLID + Z, &[], 0.0, false);
-    b.with(wash(WALL).tint(0.95)).cube(v(MEET.0, TOP * 0.5, SOLID), v(half + 0.012, TOP * 0.5, 0.012), 0.0);
+    b.with(paint(WALL).tint(0.95)).cube(v(MEET.0, TOP * 0.5, SOLID), v(half + 0.012, TOP * 0.5, 0.012), 0.0);
     glass(&mut b, v(MEET.0, 0.0, SOLID), v(MEET.0, 0.0, MEET.1), &[]);
     glass(&mut b, v(MEET.0, 0.0, MEET.1), v(X - 0.02, 0.0, MEET.1), &[(DOOR.0, DOOR.1)]);
 

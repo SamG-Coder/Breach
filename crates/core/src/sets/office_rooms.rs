@@ -6,7 +6,7 @@
 
 use super::office::*;
 use super::office_bits::*;
-use super::office_desks::{shown, star, Shown};
+use super::office_desks::star;
 use crate::kit::brass;
 use crate::math::*;
 use crate::mesh::*;
@@ -64,7 +64,6 @@ fn bartleby(b: &mut Builder, lit: &mut Builder) {
     // A sheet that has come out half way, and thought better of it.
     b.quad(v(-0.105, 0.655, 0.80), v(0.105, 0.655, 0.80), v(0.105, 0.690, 0.60), v(-0.105, 0.690, 0.60));
     b.quad(v(-0.105, 0.610, 0.905), v(0.105, 0.610, 0.905), v(0.105, 0.655, 0.80), v(-0.105, 0.655, 0.80));
-    print(b, v(0.0, 0.0, -10.0), 0.1, 0.1, 1, 0x8b929a);
     // The lid on top, and the glass under it.
     b.with(paint(body).tint(0.93));
     block(b, (-0.40, 0.40), (1.02, 1.075), (0.02, 0.76), 0.010);
@@ -115,7 +114,7 @@ fn bartleby(b: &mut Builder, lit: &mut Builder) {
     write_at(lit, v(-0.17, 0.012, 0.0140), "NOT TO", 0.034, 0.17);
     lit.pop();
     for i in 0..12 {
-        b.with(paint([0xe9e2d0, 0xe9e2d0, 0xe9e2d0, 0x7fb58f][if i == 11 { 3 } else { 0 }]));
+        b.with(paint(if i == 11 { 0x7fb58f } else { 0xe9e2d0 }));
         b.cube(v(0.155 + 0.046 * (i % 4) as f32, 0.075 - 0.046 * (i / 4) as f32, 0.016), v(0.016, 0.014, 0.006), 0.004);
     }
     for i in 0..5 {
@@ -325,10 +324,9 @@ pub(super) fn north(lit: &mut Builder) -> Mesh {
     b.with(paint(0x8b929a));
     write_at(&mut b, v(-0.115, -0.165, 0.0134), "WELL DONE EVERYBODY", 0.034, 0.15);
     b.pop();
-    // Three pictures of the firm: Mr. Pell, Mr. Ardent, and the employee of the month, who hums.
-    for (i, x) in [-0.62f32, 1.18].into_iter().enumerate() {
-        b.at(v([-2.62, -1.18][i], 1.98, -Z + 0.02), Quat::IDENTITY);
-        let _ = x;
+    // The founders, one to either side of him: Mr. Pell, Mr. Ardent.
+    for (i, x) in [-2.72f32, -1.08].into_iter().enumerate() {
+        b.at(v(x, 1.98, -Z + 0.02), Quat::IDENTITY);
         b.with(wood(0x9c6f49)).cube(Vec3::ZERO, v(0.17, 0.215, 0.014), 0.006);
         b.with(paint(0xe6dcc0));
         card(&mut b, v(0.0, 0.0, 0.0146), 0.285, 0.375);
@@ -358,6 +356,7 @@ pub(super) fn north(lit: &mut Builder) -> Mesh {
     b.at(v(-1.9, 0.0, -4.60), Quat::IDENTITY);
     b.with(wood(0xcfa87a));
     block(&mut b, (-1.50, 1.50), (0.86, 0.91), (-0.48, 0.48), 0.008);
+    grain(&mut b, (-1.48, 1.48), (-0.46, 0.46), 0.91, 0xcfa87a);
     b.with(paint(0x8fb0ac));
     for (x, z) in [(-1.42f32, -0.40f32), (1.42, -0.40), (-1.42, 0.40), (1.42, 0.40)] {
         block(&mut b, (x - 0.030, x + 0.030), (0.0, 0.86), (z - 0.030, z + 0.030), 0.004);
@@ -694,6 +693,7 @@ pub(super) fn kitchen(lit: &mut Builder) -> Mesh {
     }
     b.with(wood(0xd2a876));
     block(&mut b, (x0 - 0.03, x1 + 0.02), (0.87, 0.91), (-8.97, -8.34), 0.008);
+    grain(&mut b, (x0, x1), (-8.95, -8.37), 0.91, 0xd2a876);
     // The sink, with the mugs of people who meant to do it later.
     b.with(steel(0xc9d2d2));
     b.at(v(3.22, 0.911, -8.66), Quat::IDENTITY);
@@ -940,7 +940,19 @@ pub(super) fn kitchen(lit: &mut Builder) -> Mesh {
     b.lathe(&[(0.1365, 0.23), (0.1385, 0.24), (0.1385, 0.255), (0.1365, 0.265)], 18, true);
     b.pop();
     b.pop();
-    lit.with(Mat::glow(0xffb070, 0.0));
+    // It warms things up. Its clock has said midnight since the last power cut.
+    b.at(v(2.80, 0.91, -8.70), Quat::IDENTITY);
+    b.with(gloss(0xe9e2d2)).cube(v(0.0, 0.135, 0.0), v(0.225, 0.135, 0.170), 0.012);
+    b.with(gloss(0x6f8086)).cube(v(-0.055, 0.135, 0.170), v(0.150, 0.100, 0.004), 0.004);
+    b.with(paint(0x55666e)).cube(v(0.160, 0.215, 0.171), v(0.045, 0.018, 0.002), 0.0);
+    for i in 0..6 {
+        b.with(paint(0xcfc8b8)).cube(v(0.138 + 0.044 * (i % 2) as f32, 0.165 - 0.040 * (i / 2) as f32, 0.172), v(0.015, 0.012, 0.003), 0.003);
+    }
+    lit.push(b.xf);
+    lit.with(Mat::glow(0x9ff0c0, 1.2));
+    write_at(lit, v(0.160, 0.215, 0.1745), "0:00", 0.022, 0.16);
+    lit.pop();
+    b.pop();
     b.finish()
 }
 
@@ -1060,9 +1072,9 @@ pub(super) fn meeting(lit: &mut Builder) -> Mesh {
     b.with(wood(0xc4946a));
     b.prism(&outline, 0.0, 0.036);
     b.pop();
+    grain(&mut b, (-hw * 0.88, hw * 0.88), (-hl * 0.92, hl * 0.92), 0.74, 0xc4946a);
     b.with(paint(0x8f9c9e));
     for z in [-0.95f32, 0.95] {
-        b.lathe(&[(0.0, 0.0)], 3, false);
         b.at(v(0.0, 0.0, z), Quat::IDENTITY);
         b.lathe(&[(0.0, 0.0), (0.25, 0.0), (0.24, 0.022), (0.055, 0.050), (0.048, 0.66), (0.17, 0.704), (0.0, 0.704)], 20, true);
         b.pop();
@@ -1314,9 +1326,12 @@ pub(super) fn ledge() -> Mesh {
         b.with(paint(c).tint(0.75));
         cushion(&mut b, v(SILL.0 + s * 0.42, y + 0.047, 8.66), v(0.011, 0.004, 0.011), 2.0, 1);
     }
-    b.with(cloth(0xe9d9b8));
-    b.at(v(SILL.0 - 1.17, y + 0.17, 8.72), Quat::from_rotation_z(0.22) * Quat::from_rotation_y(0.35));
-    cushion(&mut b, Vec3::ZERO, v(0.17, 0.17, 0.060), 3.0, 3);
+    // One more to lean on, square, with a stripe.
+    b.at(v(SILL.0 - 1.22, y + 0.175, 8.80), Quat::from_rotation_x(0.20));
+    for (half, c) in [(0.17f32, 0xe6d3a6), (0.045, 0xc98f77)] {
+        b.with(cloth(c));
+        cushion(&mut b, Vec3::ZERO, v(half, 0.17 + (0.17 - half) * 0.02, 0.055 + (0.17 - half) * 0.03), 6.0, 3);
+    }
     b.pop();
     // West to east: magazines for the lobby, then plants, glasses to watch the ferry with, a radio.
     for (x, k, s, c, seed) in [
@@ -1407,7 +1422,7 @@ pub(super) fn odds() -> Mesh {
     }
     b.pop();
     // The fan, whose third speed has been taped over.
-    b.at(v(0.12, 0.0, 7.72), Quat::from_rotation_y(PI - 0.35));
+    b.at(v(0.10, 0.0, 3.05), Quat::from_rotation_y(0.0));
     b.with(paint(0x7ba5a1));
     b.lathe(&[(0.0, 0.0), (0.17, 0.0), (0.165, 0.025), (0.025, 0.045), (0.018, 0.08), (0.016, 1.10), (0.0, 1.10)], 18, true);
     b.at(v(0.0, 1.20, 0.05), Quat::from_rotation_x(PI * 0.5));
@@ -1551,11 +1566,6 @@ pub(super) fn solid() -> Vec<([f32; 4], f32)> {
         ([-7.12, -6.78, -7.15, -6.81], 0.46),
         // Coats, fan.
         ([LOBBY, LOBBY + 0.46, -5.28, -2.72], 0.5),
-        ([-0.05, 0.29, 7.55, 7.89], 1.2),
+        ([-0.07, 0.27, 2.88, 3.22], 1.2),
     ]
-}
-const _: Shown = Shown::Door;
-#[allow(dead_code)]
-fn _unused(b: &mut Builder) {
-    shown(b, 0.1, Shown::Door, 0);
 }

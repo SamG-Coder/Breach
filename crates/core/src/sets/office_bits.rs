@@ -21,16 +21,31 @@ pub(super) fn gloss(c: u32) -> Mat {
 pub(super) fn cloth(c: u32) -> Mat {
     Mat::hex(c, layer::CLOTH, 0.95).tint(1.18)
 }
-/// A wall, put on with a wide brush.
-pub(super) fn wash(c: u32) -> Mat {
-    Mat::hex(c, layer::PLASTER, 0.95).tint(1.05)
-}
-/// Furniture wood: long grain, no boards.
+/// Furniture wood. By day it is paler than one remembers it.
 pub(super) fn wood(c: u32) -> Mat {
-    Mat::hex(c, layer::BEAM, 0.62).tint(1.28)
+    let k = hex(c);
+    let grey = k.dot(Vec3::new(0.30, 0.60, 0.10));
+    Mat::new(k.lerp(Vec3::new(1.10, 1.0, 0.80) * grey, 0.50) * Vec3::new(1.10, 1.16, 1.08), layer::NONE, 0.62)
 }
+/// Long strokes of grain on a board that lies `y` high: from, to along x and along z.
+pub(super) fn grain(b: &mut Builder, x: (f32, f32), z: (f32, f32), y: f32, c: u32) {
+    let (w, d) = (x.1 - x.0, z.1 - z.0);
+    let mut r = Rng::new((w * 977.0 + d * 313.0 + x.0 * 71.0 + z.0 * 37.0).abs() as u64);
+    let n = (w * d * 13.0).ceil().clamp(5.0, 60.0) as usize;
+    for i in 0..n {
+        b.with(wood(c).tint(if i % 3 == 0 { 1.08 } else { 0.87 }));
+        let (long, wide) = (r.range(0.10, 0.34) * w.max(d).min(2.2), r.range(0.0022, 0.0055));
+        let y = y + 0.0007 + 0.00002 * i as f32;
+        let along = if w >= d { Vec3::X } else { Vec3::Z };
+        let across = if w >= d { Vec3::NEG_Z } else { Vec3::X };
+        let (l, s) = if w >= d { (w, d) } else { (d, w) };
+        let c = v((x.0 + x.1) * 0.5, y, (z.0 + z.1) * 0.5) + along * r.s() * (l * 0.5 - long * 0.5 - 0.02).max(0.0) + across * r.s() * (s * 0.5 - 0.02);
+        b.quad(c - along * long * 0.5, c - across * wide, c + along * long * 0.5, c + across * wide);
+    }
+}
+/// Brushed steel, painted: no blotches, only a shine.
 pub(super) fn steel(c: u32) -> Mat {
-    Mat { metal: 0.55, ..Mat::hex(c, layer::METAL, 0.45) }
+    Mat { metal: 0.30, ..Mat::hex(c, layer::NONE, 0.42) }
 }
 pub(super) const PAPER: u32 = 0xf4ede0;
 pub(super) const INK: u32 = 0x2a3340;
@@ -38,8 +53,7 @@ pub(super) const RED: u32 = 0xff4b2e;
 pub(super) const AMBER: u32 = 0xffb648;
 pub(super) const MANILA: u32 = 0xe2c78c;
 pub(super) const TEAL: u32 = 0x5f918f;
-pub(super) const DEEP: u32 = 0x3f6467;
-pub(super) const BIRCH: u32 = 0xd3ab78;
+pub(super) const BIRCH: u32 = 0xdcbb8b;
 /// By day nothing is black. This is as dark as a thing in the office gets.
 pub(super) const DARK: u32 = 0x46545c;
 
@@ -164,8 +178,12 @@ pub(super) fn write(b: &mut Builder, text: &str, h: f32, w: f32, deep: f32) {
                 line(b, &pts, w * h * 0.5);
             } else {
                 for q in pts.windows(2) {
-                    let d = (q[1] - q[0]).normalize_or(Vec2::X) * w * h * 0.46;
+                    let d = (q[1] - q[0]).normalize_or(Vec2::X) * w * h * 0.30;
                     b.beam((q[0] - d).extend(deep * 0.5), (q[1] + d).extend(deep * 0.5), w * h, deep, Vec3::Z, 0.0);
+                }
+                // Something round in every corner, so that none of them gapes.
+                for q in &pts[1..pts.len() - 1] {
+                    b.cylinder(q.extend(0.0), q.extend(deep * 1.002), w * h * 0.5, w * h * 0.5, 10, true);
                 }
             }
         }
@@ -406,20 +424,6 @@ pub(super) fn mug(b: &mut Builder, at: Vec3, yaw: f32, c: u32, full: Option<u32>
     }
     b.pop();
 }
-/// The shade of an enamel lamp that hangs from the ceiling on its cable; the origin is where its
-/// lower rim is. What burns inside is not part of it.
-pub(super) fn pendant(b: &mut Builder, up: f32, r: f32, c: u32) {
-    b.with(paint(DARK));
-    b.cylinder(v(0.0, r * 0.86, 0.0), v(0.0, up, 0.0), 0.006, 0.006, 5, false);
-    b.cylinder(v(0.0, up - 0.03, 0.0), v(0.0, up, 0.0), 0.05, 0.05, 10, true);
-    b.with(gloss(c));
-    b.lathe(&rounded(&[(r, 0.0), (r * 0.97, r * 0.16), (r * 0.70, r * 0.44), (r * 0.24, r * 0.60), (r * 0.17, r * 0.72), (r * 0.15, r * 0.88), (0.0, r * 0.90)], 14), 22, false);
-    // Inside it is white, and looks down.
-    b.with(paint(0xfaf4e6));
-    let inner: Vec<(f32, f32)> = rounded(&[(0.0, r * 0.52), (r * 0.40, r * 0.50), (r * 0.80, r * 0.26), (r * 0.985, 0.0)], 8);
-    b.lathe(&inner, 22, false);
-}
-
 // ---------------------------------------------------------------- Plants
 
 /// A leaf as it is drawn: broad in the middle, folded along its rib, pointed. `up` is its upper side.
@@ -602,11 +606,11 @@ pub(super) fn swivel(b: &mut Builder, c: u32) {
     b.with(steel(0x8b979c));
     b.tube(&[v(0.0, 0.375, 0.10), v(0.0, 0.385, 0.25), v(0.0, 0.46, 0.300), v(0.0, 0.70, 0.312)], &[0.016; 4], 6, 0.7, Vec3::X, true);
     b.with(cloth(c));
-    b.at(v(0.0, 0.80, 0.285), Quat::from_rotation_x(0.10));
+    b.at(v(0.0, 0.765, 0.285), Quat::from_rotation_x(0.10));
     b.blob(3, |d| {
         let a = d.abs();
         let k = (a.x.powf(4.0) + a.y.powf(4.0) + a.z.powf(4.0)).powf(-0.25);
-        let p = d * k * v(0.215, 0.235, 0.034);
+        let p = d * k * v(0.205, 0.190, 0.032);
         // Hollow like a hand.
         p - Vec3::Z * p.x * p.x * 0.75
     });
@@ -765,21 +769,20 @@ pub(super) fn arm_lamp(b: &mut Builder, at: Vec3, yaw: f32, c: u32) -> Vec3 {
     b.pop();
     at + turn * (h + v(0.0, -0.075, 0.03))
 }
-/// A power strip with whatever has been plugged into it since 1998.
-pub(super) fn power_strip(b: &mut Builder, r: &mut Rng) {
-    b.with(paint(0xefe9da)).cube(v(0.0, 0.020, 0.0), v(0.030, 0.020, 0.155), 0.006);
-    b.with(paint(0xd9574a)).cube(v(0.0, 0.041, 0.135), v(0.010, 0.004, 0.010), 0.0);
-    for i in 0..4 {
-        let z = 0.090 - 0.062 * i as f32;
-        b.with(paint(DARK).tint(1.2));
-        b.at(v(0.0, 0.0405, z), Quat::IDENTITY);
-        b.disc(0.0, 0.018, 10, true);
+/// Two rows of sockets and whatever has been plugged into them since 1998. It lies along Z.
+pub(super) fn power_strip(b: &mut Builder) {
+    b.with(paint(0xefe9da)).cube(v(0.0, 0.018, 0.0), v(0.046, 0.018, 0.150), 0.006);
+    b.with(paint(0xd9574a)).cube(v(0.0, 0.037, 0.130), v(0.012, 0.004, 0.010), 0.0);
+    for i in 0..8 {
+        let s = if i % 2 == 0 { -1.0f32 } else { 1.0 };
+        let (x, z) = (s * 0.022, 0.092 - 0.060 * (i / 2) as f32);
+        b.with(paint(0x8a969a));
+        b.at(v(x, 0.0365, z), Quat::IDENTITY);
+        b.disc(0.0, 0.016, 10, true);
         b.pop();
-        if i % 4 != 2 {
-            b.with(paint([0xefe9da, 0x6b777d, 0x6b777d][i % 3])).cube(v(0.0, 0.058, z), v(0.017, 0.018, 0.020), 0.005);
-            let s = if i % 2 == 0 { 1.0 } else { -1.0 };
-            let y = r.range(0.004, 0.010);
-            b.tube(&[v(0.0, 0.066, z), v(s * 0.045, 0.070, z), v(s * 0.085, 0.020, z - 0.02), v(s * 0.17, y, z - 0.06), v(s * 0.26, y, z - 0.16)], &[0.0045; 5], 5, 1.0, Vec3::Y, true);
+        if i % 3 != 2 {
+            b.with(paint([0xefe9da, 0x6b777d][i % 2])).cube(v(x, 0.050, z), v(0.014, 0.014, 0.017), 0.004);
+            b.tube(&[v(x, 0.058, z), v(s * 0.060, 0.060, z), v(s * 0.095, 0.020, z - 0.02), v(s * 0.17, 0.006, z - 0.07), v(s * 0.20, 0.006, z - 0.20)], &[0.0045; 5], 5, 1.0, Vec3::Y, true);
         }
     }
 }
@@ -840,7 +843,6 @@ mod tests {
         let mut b = Builder::new();
         let mut r = Rng::new(1);
         mug(&mut b, Vec3::ZERO, 0.0, PAPER, Some(DARK));
-        pendant(&mut b, 1.0, 0.2, TEAL);
         swivel(&mut b, TEAL);
         plain_chair(&mut b, TEAL);
         for k in [Green::Rubber, Green::Snake, Green::Spider, Green::Cactus, Green::Monstera, Green::Gone, Green::Seedling] {

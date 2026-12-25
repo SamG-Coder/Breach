@@ -20,7 +20,7 @@ pub(super) const SHORT: f32 = 0.046;
 /// The foot of that leg, as you sit.
 pub(super) const LEG: Vec2 = Vec2::new(HALF - 0.045, NEAR - 0.05);
 
-/// Paper that is nobody's in particular.
+/// A place on top of the desk.
 fn on(x: f32, z: f32) -> Vec3 {
     v(x, HIGH, z)
 }
@@ -29,6 +29,7 @@ fn on(x: f32, z: f32) -> Vec3 {
 pub(super) fn desk(b: &mut Builder, top: u32, drawers: Option<(f32, u32)>, short: bool) {
     b.with(wood(top));
     block(b, (-HALF, HALF), (HIGH - 0.032, HIGH), (FAR + 0.005, NEAR), 0.007);
+    grain(b, (-HALF, HALF), (FAR + 0.02, NEAR - 0.02), HIGH, top);
     b.with(paint(0x9fabac));
     for z in [FAR + 0.05, NEAR - 0.05] {
         block(b, (-HALF + 0.05, HALF - 0.05), (HIGH - 0.075, HIGH - 0.032), (z - 0.014, z + 0.014), 0.0);
@@ -201,35 +202,37 @@ fn pinned(b: &mut Builder, at: Vec3, turn: f32, w: f32, h: f32, c: u32, f: impl 
 
 // ---------------------------------------------------------------- Yours
 
-/// What stands on your desk, each by itself, because on Friday it all goes different ways: its name,
-/// where it stands, and where it ends up and how it lies there.
-pub(super) struct Load {
-    pub mesh: Mesh,
-    pub at: Vec3,
-    pub end: Vec3,
-    pub turn: Quat,
-}
+/// What stands on your desk, each by itself, because on Friday it all goes different ways: where it
+/// stands, where it ends up on the floor, and how it lies there (turned about Y, then X, then Z).
+pub(super) const LOADS: [(Vec3, Vec3, [f32; 3]); 8] = [
+    (Vec3::new(-0.46, HIGH, -0.90), Vec3::new(0.05, 0.02, -0.75), [0.5, PI * 0.5, 0.0]),
+    (Vec3::new(-0.42, HIGH, -0.585), Vec3::new(0.42, 0.01, 0.10), [0.9, 0.0, 0.10]),
+    (Vec3::new(0.16, HIGH, -0.565), Vec3::new(0.95, 0.004, -0.10), [-0.7, 0.0, 0.0]),
+    (Vec3::new(0.565, HIGH, -0.475), Vec3::new(1.08, 0.02, 0.22), [0.0, 0.0, 1.4]),
+    (Vec3::new(0.595, HIGH, -0.925), Vec3::new(1.02, 0.13, -0.86), [0.0, 0.0, -PI * 0.5]),
+    (Vec3::new(-0.135, HIGH, -0.445), Vec3::new(0.66, 0.042, 0.42), [0.0, 0.0, -1.5]),
+    (Vec3::new(0.33, HIGH, -1.02), Vec3::new(0.62, 0.05, -1.05), [0.0, 0.0, -1.45]),
+    (Vec3::new(0.13, HIGH, -1.04), Vec3::new(0.48, 0.02, -0.62), [0.0, -1.5, 0.0]),
+];
 
 /// The desk by the window. The things on it are made with their foot on the origin.
-pub(super) fn yours(lit: &mut Builder) -> Vec<Load> {
-    let mut r = Rng::new(14);
+/// They come in the order of [`LOADS`].
+pub(super) fn yours(lit: &mut Builder) -> Vec<Mesh> {
     let mut all = vec![];
-    let mut add = |f: &mut dyn FnMut(&mut Builder), at: Vec3, end: Vec3, turn: Quat| {
+    let mut add = |f: &mut dyn FnMut(&mut Builder)| {
         let mut b = Builder::new();
         f(&mut b);
-        all.push(Load { mesh: b.finish(), at, end, turn });
+        all.push(b.finish());
     };
-    let x90 = Quat::from_rotation_x(PI * 0.5);
     // A screen, on the left, where it does not stand in the view.
-    let at = on(-0.46, -0.90);
     add(&mut |b| {
         monitor(b, Vec3::ZERO, 0.42, 0.44, 0x5d6b72);
         // A colleague says good morning.
         b.at(Quat::from_rotation_y(0.42) * v(0.17, 0.140, 0.017), Quat::from_rotation_y(0.42));
         note_with(b, Vec3::ZERO, 0.070, 0xffe08a, &["MORNING", "NELL"]);
         b.pop();
-    }, at, v(0.05, 0.02, -0.75), Quat::from_rotation_y(0.5) * x90);
-    lit.at(at, Quat::IDENTITY);
+    });
+    lit.at(LOADS[0].0, Quat::IDENTITY);
     on_screen(lit, Vec3::ZERO, 0.42, 0.44);
     shown(lit, 0.44, Shown::Text, 7);
     lit.pop();
@@ -237,7 +240,7 @@ pub(super) fn yours(lit: &mut Builder) -> Vec<Load> {
     add(&mut |b| {
         keyboard(b, Vec3::ZERO, 0.18, 0xe9e2d2);
         mouse(b, v(0.27, 0.0, 0.0), 0.1, 0xe9e2d2);
-    }, on(-0.42, -0.585), v(0.42, 0.01, 0.10), Quat::from_rotation_y(0.9) * Quat::from_rotation_z(0.10));
+    });
     // Two papers side by side on a green blotter: the promise, and what became of it.
     add(&mut |b| {
         b.with(paint(0x9db9a6));
@@ -250,7 +253,7 @@ pub(super) fn yours(lit: &mut Builder) -> Vec<Load> {
         sheet(b, v(0.120, 0.0055, 0.012), -0.03, 0.205, 0.29, 0xfaf4e2, 7);
         b.with(paint(INK));
         b.cylinder(v(0.02, 0.012, 0.06), v(0.055, 0.012, 0.19), 0.0045, 0.0045, 6, true);
-    }, on(0.16, -0.565), v(0.95, 0.004, -0.10), Quat::from_rotation_y(-0.7));
+    });
     // The stamp, on its pad.
     add(&mut |b| {
         b.with(paint(DARK)).cube(v(0.0, 0.009, 0.0), v(0.058, 0.009, 0.042), 0.004);
@@ -258,14 +261,14 @@ pub(super) fn yours(lit: &mut Builder) -> Vec<Load> {
         b.with(wood(0x9c6b46)).cube(v(0.0, 0.032, 0.0), v(0.040, 0.011, 0.018), 0.004);
         b.with(gloss(0xb5493a));
         b.lathe(&[(0.0, 0.040), (0.010, 0.042), (0.009, 0.066), (0.019, 0.084), (0.020, 0.098), (0.012, 0.108), (0.0, 0.110)], 12, false);
-    }, on(0.565, -0.475), v(1.08, 0.02, 0.22), Quat::from_rotation_z(1.4));
-    add(&mut |b| trays(b, Vec3::ZERO, 0.0, 0x7ba5a1, &mut Rng::new(5)), on(0.595, -0.925), v(1.02, 0.13, -0.86), Quat::from_rotation_z(-PI * 0.5));
+    });
+    add(&mut |b| trays(b, Vec3::ZERO, 0.0, 0x7ba5a1, &mut Rng::new(5)));
     add(&mut |b| {
         mug(b, v(0.0, 0.004, 0.0), 0.5, 0x5f8fa8, Some(0x8a5f43));
         b.with(cloth(0xd9a05a)).cylinder(Vec3::ZERO, v(0.0, 0.004, 0.0), 0.052, 0.052, 14, true);
-    }, on(-0.135, -0.445), v(0.66, 0.042, 0.42), Quat::from_rotation_z(-1.5));
+    });
     // A cactus, which has been here longer than you, and Memo in a frame.
-    add(&mut |b| plant(b, Green::Cactus, 0.17, 0xd98c64, 3), on(0.33, -1.02), v(0.62, 0.05, -1.05), Quat::from_rotation_z(-1.45));
+    add(&mut |b| plant(b, Green::Cactus, 0.17, 0xd98c64, 3));
     add(&mut |b| {
         frame(b, Vec3::ZERO, 0.0, 0.125, 0.155, 0xc99a5c);
         // Two ears, whiskers, contempt.
@@ -281,8 +284,7 @@ pub(super) fn yours(lit: &mut Builder) -> Vec<Load> {
             b.with(paint(0x6b6f7d));
         }
         b.pop();
-    }, on(0.13, -1.04), v(0.48, 0.02, -0.62), Quat::from_rotation_x(-1.5));
-    let _ = r.f();
+    });
     all
 }
 
@@ -698,7 +700,7 @@ pub(super) fn bea(b: &mut Builder, lit: &mut Builder) {
     b.with(brass());
     let ring: Vec<Vec3> = (0..=20).map(|i| { let a = i as f32 / 20.0 * TAU; v(0.048 * a.cos(), 0.048 * a.sin(), 0.0) }).collect();
     b.tube(&ring, &[0.0052; 21], 6, 1.0, Vec3::Z, false);
-    b.with(gloss(0xcfe6e6)).disc(-0.0, 0.0, 3, true);
+    b.with(gloss(0xcfe6e6));
     spot(b, v(0.0, 0.0, -0.001), 0.046, 18);
     b.with(wood(0x8a5a3c)).cylinder(v(0.0, -0.050, 0.0), v(0.0, -0.150, 0.0), 0.007, 0.011, 8, true);
     b.pop();
@@ -779,10 +781,11 @@ pub(super) fn ward(b: &mut Builder) {
 
 /// Dom's desk is older than the firm. Everything on it is at right angles.
 pub(super) fn dom(b: &mut Builder, lit: &mut Builder) {
-    let mut r = Rng::new(8);
     let w = wood(0xa87f58);
     b.with(w);
     block(b, (-0.90, 0.90), (HIGH - 0.045, HIGH), (FAR - 0.02, NEAR), 0.010);
+    grain(b, (-0.89, 0.89), (FAR, NEAR - 0.02), HIGH, 0xa87f58);
+    b.with(w);
     for s in [-1.0f32, 1.0] {
         block(b, (s * 0.64 - 0.21, s * 0.64 + 0.21), (0.05, HIGH - 0.045), (FAR + 0.02, NEAR - 0.05), 0.006);
         for (y0, y1) in [(0.09f32, 0.36f32), (0.38, 0.52), (0.54, 0.68)] {
@@ -848,7 +851,6 @@ pub(super) fn dom(b: &mut Builder, lit: &mut Builder) {
     b.with(paint(0x5a4028));
     write_at(b, v(0.0, 0.026, 0.0152), "D. VARGA", 0.024, 0.16);
     b.pop();
-    let _ = r.f();
 }
 
 // ---------------------------------------------------------------- Round about
