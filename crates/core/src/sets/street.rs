@@ -4,8 +4,8 @@ use super::Air;
 use crate::kit::*;
 use crate::math::*;
 use crate::mesh::*;
-use crate::scene::{Env, Inst};
-use crate::world::{LampKind, Placer, Spot};
+use crate::scene::{DrawList, Env, Inst};
+use crate::world::{LampKind, Placer, Spot, World};
 use glam::{Vec2, Vec3, Vec4};
 
 pub const AT: Vec3 = Vec3::new(-8000.0, 0.0, 6000.0);
@@ -34,6 +34,8 @@ pub fn env(eye: Vec3, _air: &Air) -> Env {
         ..Env::default()
     }
 }
+
+pub fn live(_w: &World, _air: &Air, _list: &mut DrawList) {}
 
 pub(crate) fn build(p: &mut Placer) {
     // A bare room until somebody furnishes it.

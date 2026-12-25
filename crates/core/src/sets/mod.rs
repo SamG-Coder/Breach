@@ -5,12 +5,14 @@
 //! everything is measured from `AT`: x to the right, y up, z towards whoever looks at the plan from
 //! the south. Named spots (see `docs/ARCHITECTURE.md`) are how the story finds its way about.
 
-use crate::scene::Env;
-use crate::world::Placer;
+use crate::scene::{DrawList, Env};
+use crate::world::{Placer, World};
 use glam::{Vec2, Vec3};
 
 pub mod ante;
 pub mod archive;
+mod bills;
+mod block;
 pub mod flat;
 pub mod office;
 pub mod roof;
@@ -95,6 +97,15 @@ pub fn env(eye: Vec3, air: &Air) -> Option<Env> {
         Zone::Ante => ante::env(eye - ante::AT, air),
         Zone::Archive => archive::env(eye - archive::AT, air),
     })
+}
+
+/// What moves or changes there by itself, and the lamps that go with the hour: for every picture.
+pub fn live(w: &World, eye: Vec3, air: &Air, list: &mut DrawList) {
+    match zone(eye) {
+        Zone::Tram => tram::live(w, air, &tram::ride(air.time), list),
+        Zone::Street => street::live(w, air, list),
+        _ => {}
+    }
 }
 
 pub(crate) fn build(p: &mut Placer) {
