@@ -1,1 +1,1 @@
-shot office .work/out/of_d%.png what=reception,halvard,bartleby,board,cupboard,dom,domsview,post fast=1 warm=4
+shot row .work/out/q%.png jobs=.work/io/tmp_pl_r2_q.txt size=960,540 fast=1 warm=4
