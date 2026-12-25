@@ -1,1 +1,1 @@
-cg test pace -- --nocapture
+shot looks .work/out/g%.png slot=you row=outfit turn=0.4,3.6 shot=whole cols=6 -- slot=you row=outfit set=bottoms:1,frame:5 turn=0.4 shot=whole cols=6 -- set=outfit:5,dye.a:1,dye.b:12,dye.c:5 row=frame:0.4.5.6.9.10 turn=0.3 shot=whole cols=6 -- set=hair.cut:16 row=outfit:0-10 turn=0.35 shot=bust cols=6 fast=1 warm=4

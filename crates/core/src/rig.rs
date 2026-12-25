@@ -82,6 +82,20 @@ impl Default for Build {
     }
 }
 
+/// How a body carries itself, whatever it is doing. Nothing at all is as the poses have it.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
+pub struct Stance {
+    /// Feet further apart, in leg lengths.
+    pub feet: f32,
+    /// Hanging arms further away from the sides, in arm lengths.
+    pub arms: f32,
+    /// Bent back, in radians; under 0 the chest is out.
+    pub stoop: f32,
+    /// The head pushed forward.
+    pub chin: f32,
+}
+
 #[derive(Clone, Debug)]
 pub struct Rig {
     pub rest: [Vec3; COUNT],
@@ -90,6 +104,7 @@ pub struct Rig {
     pub head: f32,
     /// How stout: cloth keeps this far from the legs.
     pub bulk: f32,
+    pub stance: Stance,
 }
 
 impl Rig {
@@ -122,7 +137,7 @@ impl Rig {
             p[FOOT[s] as usize] = v(x * (hx + 0.006), ankle, 0.018);
             p[TOE[s] as usize] = v(x * (hx + 0.012), 0.028, -0.125);
         }
-        Rig { rest: p, chains: vec![], scale: b.scale, head: b.head, bulk: b.bulk }
+        Rig { rest: p, chains: vec![], scale: b.scale, head: b.head, bulk: b.bulk, stance: Stance::default() }
     }
 
     pub fn arm_len(&self) -> f32 {
@@ -288,7 +303,25 @@ pub struct Solved {
 }
 
 impl Rig {
+    /// A pose as this body takes it.
+    fn held(&self, p: &Pose) -> Pose {
+        let (k, mut p) = (&self.stance, *p);
+        for s in 0..2 {
+            p.foot[s].x += SIDE[s] * k.feet;
+            p.sole[s].y += k.feet * 1.6;
+            // Only an arm that hangs has to go round the belly.
+            let hangs = smoothstep(-0.45, -0.85, p.hand[s].y);
+            p.hand[s].x += SIDE[s] * k.arms * hangs;
+            p.elbow[s].x += SIDE[s] * k.arms * 2.2 * hangs;
+        }
+        // The eyes stay on the horizon.
+        p.torso.x += k.stoop;
+        p.head.x += k.chin - k.stoop * 0.85;
+        p
+    }
+
     pub fn solve(&self, p: &Pose) -> Solved {
+        let p = &self.held(p);
         let r = &self.rest;
         let mut pos = *r;
         let mut rot = [Quat::IDENTITY; COUNT];

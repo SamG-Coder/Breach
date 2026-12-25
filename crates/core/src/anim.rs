@@ -110,15 +110,17 @@ pub enum Manner {
 impl Manner {
     pub fn of(who: Who) -> Manner {
         match who {
-            Who::Nell | Who::Wick => Manner::Folded,
-            Who::Dom => Manner::Akimbo,
-            Who::Tam => Manner::Curious,
-            Who::Halvard | Who::Regards => Manner::Behind,
-            Who::Gwen | Who::Joss => Manner::OneHip,
-            Who::Osman => Manner::Crossed,
-            Who::Bea | Who::Oona => Manner::Musing,
-            Who::Quince => Manner::Folded,
-            Who::Pym | Who::Usher | Who::HeadUsher => Manner::Post,
+            Who::Maren => Manner::Musing,
+            Who::Sylwen => Manner::Folded,
+            Who::Weaver => Manner::Curious,
+            Who::Bram => Manner::Akimbo,
+            Who::Mikka => Manner::OneHip,
+            Who::Potter => Manner::Crossed,
+            Who::Elder | Who::Farmer => Manner::Behind,
+            Who::Dagna | Who::Pip => Manner::Shouldered,
+            Who::Tobb => Manner::Post,
+            Who::Idris => Manner::Folded,
+            Who::Collector => Manner::Behind,
             _ => Manner::Easy,
         }
     }

@@ -3,7 +3,7 @@
 
 use crate::foliage::LeafAtlas;
 use crate::mesh::{Features, SkinMesh, SkinVertex};
-use crate::rig::{Chain, Keep, Rig};
+use crate::rig::{Chain, Keep, Rig, Stance};
 use crate::terrain::{Terrain, BIOME, GRID};
 use bytemuck::{cast_slice, pod_read_unaligned, AnyBitPattern};
 use glam::Vec3;
@@ -60,6 +60,8 @@ pub fn pack(mesh: &SkinMesh, rig: Option<&Rig>) -> Vec<u8> {
         o.f(r.scale);
         o.f(r.head);
         o.f(r.bulk);
+        let k = &r.stance;
+        [k.feet, k.arms, k.stoop, k.chin].into_iter().for_each(|x| o.f(x));
         o.u(r.chains.len());
         for c in &r.chains {
             o.u(c.parent as usize);
@@ -93,6 +95,7 @@ pub fn unpack(bytes: &[u8]) -> (SkinMesh, Option<Rig>) {
     }
     let rest = std::array::from_fn(|_| i.v());
     let (scale, head, bulk) = (i.f(), i.f(), i.f());
+    let stance = Stance { feet: i.f(), arms: i.f(), stoop: i.f(), chin: i.f() };
     let chains = (0..i.u())
         .map(|_| {
             let parent = i.u() as u8;
@@ -104,7 +107,7 @@ pub fn unpack(bytes: &[u8]) -> (SkinMesh, Option<Rig>) {
             Chain { parent, pts, stiff, drag, gravity, wind, keep, swing, next }
         })
         .collect();
-    (mesh, Some(Rig { rest, chains, scale, head, bulk }))
+    (mesh, Some(Rig { rest, chains, scale, head, bulk, stance }))
 }
 
 pub fn pack_land(t: &Terrain) -> Vec<u8> {

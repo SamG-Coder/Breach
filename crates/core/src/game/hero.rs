@@ -1,24 +1,20 @@
-//! Whoever plays: walking, fighting, and what happens when it goes wrong.
-//!
-//! The fighting is still that of the engine, one weapon for all: `docs/FIGHTING.md` is the law for
-//! whoever takes it from here. What stays is the shape: acts, a buffer for presses, a pose for each act.
+//! The player: running, fighting, casting, and what happens when it goes wrong.
 
 use super::data::*;
+use super::fate::Lot;
 use super::foe::State;
-use super::skills::Skill;
-use super::week::Disc;
+use super::spell::Spell;
 use super::{Btn, By, Game, Hit, Note};
 use crate::anim::{airborne, locomotion, stride, Loco, Move};
-use crate::cast::{Gear, Who};
 use crate::doll::{Human, Look, Mood, Stage};
-use crate::fx::{Elem, EMBER, STAMP};
+use crate::fx::{Elem, EMBER};
 use crate::gesture::Say;
 use crate::math::*;
 use crate::rig::Pose;
 use crate::scene::part;
 use crate::terrain::place;
-use crate::sets::{self, inside, Zone};
-use crate::world::World;
+use crate::city::away;
+use crate::world::{in_crypt, World};
 use glam::{Quat, Vec2, Vec3};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -37,13 +33,11 @@ pub enum Act {
     Dead,
     /// Plays a move and returns to `Free`.
     Do(Move),
-    /// Lies there: in the grass, on a bed.
+    /// Lying on a hill, new to all this.
     Lie,
-    /// Sits: on a chair, in a tram, on a step.
-    Sit,
     /// Told where to go by a scene.
     Led,
-    /// The last cut of Overtime.
+    /// The last cut of a Resonance.
     Sever,
 }
 
@@ -65,76 +59,106 @@ const JUMP: f32 = 6.4;
 const SIP: f32 = 0.45;
 const GRAVITY: f32 = 18.5;
 
-/// What the save file keeps about the fighter, night after night.
+/// What the save file keeps about the player.
 #[derive(Clone, Debug)]
 pub struct Sheet {
+    pub name: String,
     pub lvl: u32,
     pub xp: u32,
     pub points: u32,
-    /// In the order of [`STATS`].
-    pub stats: [u32; STATS.len()],
-    pub coin: u32,
-    pub things: [u32; THINGS.len()],
-    /// Which of the three weapons of the discipline, and how often Joss has had it on the anvil.
-    pub tier: usize,
+    pub stats: [u32; 5],
+    pub gold: u32,
+    pub items: [u32; ITEMS.len()],
+    pub weapon: usize,
+    pub owned: u32,
     pub plus: u32,
-    /// Everything learned so far, and which of it lies on the keys 1 to 4.
-    pub skills: Vec<Skill>,
-    pub arts: [Option<&'static str>; 4],
+    pub trinkets: u32,
+    pub spells: [Option<Spell>; 4],
+    pub echoes: Vec<(Breed, u32)>,
     pub kills: [u32; BREEDS.len()],
+    /// How well Aldovic knows each creature, 0..1.
+    pub known: [f32; BREEDS.len()],
     pub titles: Vec<String>,
 }
 
 impl Default for Sheet {
     fn default() -> Self {
-        let mut things = [0; THINGS.len()];
-        things[Thing::Draught as usize] = 3;
-        Sheet { lvl: 1, xp: 0, points: 0, stats: [5; STATS.len()], coin: 0, things, tier: 0, plus: 0, skills: vec![], arts: [None; 4], kills: [0; BREEDS.len()], titles: vec![] }
+        Sheet {
+            name: "Traveller".into(),
+            lvl: 1,
+            xp: 0,
+            points: 0,
+            stats: [5; 5],
+            gold: 0,
+            items: [0; ITEMS.len()],
+            weapon: 0,
+            owned: 1,
+            plus: 0,
+            trinkets: 0,
+            spells: [None, None, None, None],
+            echoes: vec![],
+            kills: [0; BREEDS.len()],
+            known: [0.0; BREEDS.len()],
+            titles: vec![],
+        }
     }
 }
 
 impl Sheet {
-    fn stat(&self, i: usize) -> f32 {
-        self.stats[i] as f32
+    pub fn str(&self) -> f32 {
+        self.stats[0] as f32
     }
-    pub fn vigour(&self) -> f32 {
-        self.stat(0)
+    pub fn agi(&self) -> f32 {
+        self.stats[1] as f32
     }
-    pub fn breath(&self) -> f32 {
-        self.stat(1)
+    pub fn vit(&self) -> f32 {
+        self.stats[2] as f32
     }
-    pub fn strength(&self) -> f32 {
-        self.stat(2)
+    pub fn int(&self) -> f32 {
+        self.stats[3] as f32
     }
-    pub fn swiftness(&self) -> f32 {
-        self.stat(3)
-    }
-    pub fn craft(&self) -> f32 {
-        self.stat(4)
-    }
-    pub fn luck(&self) -> f32 {
-        self.stat(5)
+    pub fn per(&self) -> f32 {
+        self.stats[4] as f32
     }
     pub fn max_hp(&self) -> f32 {
-        (72.0 + 10.0 * self.lvl as f32 + 7.0 * self.vigour()).round()
+        90.0 + 12.0 * self.lvl as f32 + 7.0 * self.vit()
+    }
+    pub fn max_mp(&self) -> f32 {
+        40.0 + 4.0 * self.lvl as f32 + 5.0 * self.int() + if self.has(Trinket::Charm) { 30.0 } else { 0.0 }
     }
     pub fn max_sp(&self) -> f32 {
-        84.0 + 4.0 * self.breath()
+        90.0 + 2.0 * self.agi()
+    }
+    pub fn atk(&self) -> f32 {
+        (WEAPONS[self.weapon].atk + 3.0 * self.plus as f32 + 1.7 * self.str() + self.lvl as f32) * if self.has(Trinket::Pass) { 1.08 } else { 1.0 }
     }
     pub fn magic(&self) -> f32 {
-        10.0 + 2.6 * self.craft() + 2.0 * self.lvl as f32
+        12.0 + 2.4 * self.int() + 2.0 * self.lvl as f32
     }
     pub fn def(&self) -> f32 {
-        1.2 * self.vigour() + self.lvl as f32
+        1.6 * self.vit() + self.lvl as f32
+    }
+    pub fn crit(&self) -> f32 {
+        (0.03 + 0.007 * self.agi()).min(0.5)
+    }
+    pub fn crit_dmg(&self) -> f32 {
+        1.45 + 0.02 * self.per()
     }
     pub fn tempo(&self) -> f32 {
-        (1.0 + 0.011 * (self.swiftness() - 5.0)).min(1.35)
+        (1.0 + 0.011 * (self.agi() - 5.0)).min(1.35)
     }
-    pub fn has(&self, t: Thing) -> u32 {
-        self.things[t as usize]
+    pub fn focus_time(&self) -> f32 {
+        3.4 + 0.14 * self.per()
     }
-    pub fn skill(&self, k: &str) -> Option<&Skill> {
-        self.skills.iter().find(|s| s.key == k)
+    pub fn has(&self, t: Trinket) -> bool {
+        self.trinkets & (1 << t as u32) != 0
+    }
+    /// How many Echoes Aldovic can hold in mind.
+    pub fn window(&self) -> usize {
+        1 + (self.lvl >= 9) as usize + (self.lvl >= 15) as usize + self.has(Trinket::Window) as usize
+    }
+    pub fn item(&self, i: Item) -> u32 {
+        self.items[i as usize]
     }
 }
 
@@ -172,7 +196,7 @@ pub struct Hero {
     pub body: Human,
     pub lock: Option<u32>,
     pub hp: f32,
-    /// Breath.
+    pub mp: f32,
     pub sp: f32,
     sp_wait: f32,
     pub ward: f32,
@@ -186,36 +210,31 @@ pub struct Hero {
     /// Red after the white: how much he still feels the last blow.
     pub sore: f32,
     pub hurt: f32,
-    /// Seconds until each art, Addie's help and the next draught are there again.
+    /// Long Thought left, 0..1.
+    pub focus: f32,
+    pub thinking: bool,
     pub cools: [f32; 4],
     pub assist: f32,
     pub potion: f32,
+    /// Aldovic can catch one fatal blow between rests.
+    pub net: bool,
     pub look: Look,
     /// Where the last cast was aimed.
     pub aim: Vec3,
+    /// Damage of the last few seconds, for Aldovic's remarks.
+    pub recent: f32,
     pub wet: f32,
     pub alone: f32,
-    /// Seconds of being pleased.
+    /// Seconds of being pleased with oneself.
     pub glee: f32,
-    /// What the hands do while somebody talks, or when nothing at all goes on.
+    /// What he does while somebody talks to him, or when nothing at all goes on.
     pub say: Option<Say>,
     /// Seconds of nothing going on.
     bored: f32,
     /// Who hurt the hero last.
     pub by: Option<Breed>,
-    /// The last place with dry feet.
-    dry: Vec3,
     /// Hangs there, wherever the ground may be.
     pub hang: bool,
-    /// Not in the picture: we look through these eyes.
-    pub hidden: bool,
-    /// A face the story has put on, whatever else goes on.
-    pub face: Option<Mood>,
-    /// Whose body it is: the one of the day, the one of the night, or somebody else's for a while.
-    pub who: Who,
-    /// Something in the right hand that is no weapon, and something in the left: a mug, a lantern.
-    pub holds: Option<Gear>,
-    pub off: Option<Gear>,
 }
 
 impl Hero {
@@ -244,9 +263,10 @@ impl Hero {
             push: Vec2::ZERO,
             down: (9.0, 0.0),
             step_at: 0.0,
-            body: Human::new(stage, crate::beast::Kind::Person(Who::Avatar), Some(weapon_of(Disc::Longblade, sheet.tier).gear), 0.3),
+            body: Human::new(stage, crate::beast::Kind::Person(crate::cast::Who::Hero), Some(WEAPONS[sheet.weapon].gear), 0.3),
             lock: None,
             hp: sheet.max_hp(),
+            mp: sheet.max_mp(),
             sp: sheet.max_sp(),
             sp_wait: 0.0,
             ward: 0.0,
@@ -258,24 +278,22 @@ impl Hero {
             flash: 0.0,
             sore: 0.0,
             hurt: 0.0,
+            focus: 1.0,
+            thinking: false,
             cools: [0.0; 4],
             assist: 0.0,
             potion: 0.0,
+            net: true,
             look: Look::default(),
             aim: Vec3::ZERO,
+            recent: 0.0,
             wet: 0.0,
             alone: 99.0,
             glee: 0.0,
             say: None,
             bored: 0.0,
             by: None,
-            dry: pos,
             hang: false,
-            hidden: false,
-            face: None,
-            who: Who::Avatar,
-            holds: None,
-            off: None,
         }
     }
     pub fn chest(&self) -> Vec3 {
@@ -312,7 +330,7 @@ impl Hero {
 
 /// Can feet go here? Deep water, cliffs and the edge of the map say no.
 pub fn walkable(w: &World, from: Vec3, to: Vec3) -> Result<(), Stop> {
-    if inside(to) {
+    if in_crypt(to) || away(to) {
         return Ok(());
     }
     let f = w.floor(to + Vec3::Y * 0.4);
@@ -323,11 +341,8 @@ pub fn walkable(w: &World, from: Vec3, to: Vec3) -> Result<(), Stop> {
         return Err(Stop::Edge);
     }
     let d = xz(to).distance(xz(from));
-    let ground = w.terrain.height(to.x, to.z);
-    let rise = ground - w.terrain.height(from.x, from.z);
-    // On a bridge it does not matter how steep things are underneath.
-    let bridge = f > ground + 0.3;
-    if !bridge && f > from.y - 0.5 && rise > 1.15 * d && rise > 0.02 && w.terrain.normal(to.x, to.z).y < 0.70 {
+    let rise = w.terrain.height(to.x, to.z) - w.terrain.height(from.x, from.z);
+    if f > from.y - 0.5 && rise > 1.15 * d && rise > 0.02 && w.terrain.normal(to.x, to.z).y < 0.70 {
         return Err(Stop::Cliff);
     }
     Ok(())
@@ -408,7 +423,7 @@ impl Game {
     }
 
     pub(super) fn start_swing(&mut self, i: u8) {
-        self.over.boost = 0.0;
+        self.reso.boost = 0.0;
         let wish = self.wish();
         let dir = if wish.length_squared() > 0.05 { wish.normalize() } else { yaw_dir(self.hero.yaw) };
         let target = self.seek(dir, 4.6);
@@ -430,29 +445,28 @@ impl Game {
         h.armed = 9.0;
         h.combo_left = 0.0;
         self.fx.sound_at("swing", self.hero.chest(), 0.55, [1.0, 1.08, 0.92, 0.84][i as usize]);
+        self.announce(["DIAGONAL CUT!", "OTHER DIAGONAL CUT!", "SLIGHTLY LOWER CUT!", "SPINNING ENDING!"][i as usize]);
     }
 
     pub fn step_hero(&mut self, dt: f32, real: f32) {
         // Nobody moves while the picture is only a pair of eyes.
-        if self.over.looking().is_some() {
+        if self.reso.looking().is_some() {
             let t0 = self.hero.t;
             self.hero.t += dt;
             return self.pose_hero(t0, dt);
         }
         self.hero_timers(dt, real);
-        let wish = if matches!(self.hero.act, Act::Led | Act::Lie | Act::Sit | Act::Dead) { Vec3::ZERO } else { self.wish() };
+        let wish = if matches!(self.hero.act, Act::Led | Act::Lie | Act::Dead) { Vec3::ZERO } else { self.wish() };
         // Remember the last press for a moment, so nothing gets lost between moves.
-        let calm = self.calm();
-        for b in [Btn::Attack, Btn::Dodge, Btn::Jump, Btn::Art1, Btn::Art2, Btn::Art3, Btn::Art4, Btn::Draught] {
-            // Nobody rolls through an office.
-            if self.input.pressed(b) && !calm {
+        for b in [Btn::Attack, Btn::Dodge, Btn::Jump, Btn::Spell1, Btn::Spell2, Btn::Spell3, Btn::Spell4, Btn::Potion] {
+            if self.input.pressed(b) {
                 self.hero.buffer = Some((b, 0.32));
             }
         }
         // Nobody asks for a draught in passing. In the middle of something else it comes right after that.
         let later = matches!(self.hero.act, Act::Flinch | Act::Down | Act::Rise | Act::Swing(_) | Act::Heavy | Act::Plunge | Act::Dodge | Act::Cast(_));
         if let Some((b, t)) = &mut self.hero.buffer {
-            if !(later && *b == Btn::Draught) {
+            if !(later && *b == Btn::Potion) {
                 *t -= real;
             }
             if *t <= 0.0 {
@@ -555,7 +569,7 @@ impl Game {
                 }
             }
             Act::Sever => self.sever(t0, wish),
-            Act::Dead | Act::Lie | Act::Sit | Act::Led => {}
+            Act::Dead | Act::Lie | Act::Led => {}
         }
         self.fall(dt);
         self.pose_hero(t0, dt);
@@ -563,13 +577,16 @@ impl Game {
 
     fn hero_timers(&mut self, dt: f32, real: f32) {
         let s = &self.sheet;
-        let (max_sp, max_hp) = (s.max_sp(), s.max_hp());
+        let (max_sp, max_mp, max_hp) = (s.max_sp(), s.max_mp(), s.max_hp());
+        let focus_time = s.focus_time() * if self.resonating() { 2.0 } else { 1.0 };
+        let mochi = s.has(Trinket::Charm);
         let h = &mut self.hero;
         h.safe = (h.safe - dt).max(0.0);
         h.flash = (h.flash - dt * 7.0).max(0.0);
         h.sore = (h.sore - dt * 2.6).max(0.0);
         h.down.0 += dt;
         h.hurt = (h.hurt - real * 1.9).max(0.0);
+        h.recent = (h.recent - dt * 8.0).max(0.0);
         h.assist = (h.assist - dt).max(0.0);
         h.potion = (h.potion - dt).max(0.0);
         h.armed = (h.armed - dt).max(0.0);
@@ -591,14 +608,36 @@ impl Game {
         if h.sp_wait <= 0.0 {
             h.sp = (h.sp + dt * if h.act == Act::Guard { 14.0 } else { 38.0 }).min(max_sp);
         }
+        h.mp = (h.mp + dt * (0.9 + max_mp * 0.012) * if mochi { 1.5 } else { 1.0 }).min(max_mp);
         h.alone += dt;
         if h.alone > 7.0 && h.act != Act::Dead {
             h.hp = (h.hp + dt * max_hp * 0.035).min(max_hp);
+            h.mp = (h.mp + dt * max_mp * 0.05).min(max_mp);
+        }
+        if h.thinking {
+            h.focus -= real / focus_time;
+            if h.focus <= 0.0 {
+                h.focus = 0.0;
+                self.stop_thinking();
+            }
+        } else {
+            h.focus = (h.focus + dt * 0.022).min(1.0);
+        }
+    }
+
+    pub fn stop_thinking(&mut self) {
+        if self.hero.thinking {
+            self.hero.thinking = false;
+            self.fx.ui("focus_off");
+            let t = self.thought;
+            self.emit(|j| {
+                j.str("e", "thought").num("t", t);
+            });
         }
     }
 
     fn lock_on(&mut self) {
-        if self.input.pressed(Btn::Lock) && !self.calm() && self.hero.lock.take().is_none() {
+        if self.input.pressed(Btn::Lock) && self.hero.lock.take().is_none() {
             let dir = yaw_dir(self.cam.yaw);
             self.hero.lock = self.seek(dir, 26.0).map(|i| self.foes[i].id);
             self.fx.ui(if self.hero.lock.is_some() { "lock" } else { "deny" });
@@ -624,6 +663,7 @@ impl Game {
                         self.hero.go(Act::Plunge, 0.10);
                         self.hero.armed = 9.0;
                         self.hero.vel.y = self.hero.vel.y.max(2.0);
+                        self.announce("COMING DOWN NOW!");
                     }
                 } else {
                     if !self.answer_back() {
@@ -637,47 +677,52 @@ impl Game {
             Btn::Jump => {
                 let can = self.hero.ground || self.hero.coyote > 0.0;
                 if can {
+                    let spring = self.spring();
                     let h = &mut self.hero;
                     h.go(Act::Free, 0.10);
-                    h.vel.y = JUMP;
+                    h.vel.y = JUMP * spring;
                     h.ground = false;
                     h.coyote = 0.0;
                     self.fx.sound("jump", self.hero.pos, 0.4);
+                    self.announce("JUMPING!");
                 }
                 can
             }
-            Btn::Art1 | Btn::Art2 | Btn::Art3 | Btn::Art4 => self.try_cast(b as usize - Btn::Art1 as usize),
-            Btn::Draught => {
-                if self.sheet.has(Thing::Draught) == 0 {
+            Btn::Spell1 | Btn::Spell2 | Btn::Spell3 | Btn::Spell4 => self.try_cast(b as usize - Btn::Spell1 as usize),
+            Btn::Potion => {
+                if self.sheet.item(Item::Potion) == 0 {
                     self.fx.ui("deny");
-                    self.say_once("no draughts", 20.0, "That was the last draught.");
+                    self.say_once("no potions", 20.0, "We're out of draughts. Sylwen brews them if you bring her glowcaps.");
                     self.hero.buffer = None;
                     return false;
                 }
-                if self.hero.hp >= self.sheet.max_hp() - 1.0 {
+                // For somebody of the wrong size it is medicine.
+                let full = self.hero.hp >= self.sheet.max_hp() - 1.0 && !self.under(Lot::Tiny);
+                if full {
                     // Said at once, and not kept for the next wound.
                     self.fx.ui("deny");
                     self.hero.buffer = None;
                     return false;
                 }
                 self.hero.go(Act::Drink, 0.12);
+                self.announce("REFRESHMENT!");
                 true
             }
             _ => false,
         };
-        if ok || matches!(b, Btn::Art1 | Btn::Art2 | Btn::Art3 | Btn::Art4) {
+        if ok || matches!(b, Btn::Spell1 | Btn::Spell2 | Btn::Spell3 | Btn::Spell4) {
             self.hero.buffer = None;
         }
         ok
     }
 
-    /// In Overtime nobody counts breaths.
+    /// Two breathe easier than one.
     fn thrift(&self) -> f32 {
-        if self.overtime() { 0.0 } else { 1.0 }
+        self.effort() * if self.resonating() { 0.5 } else { 1.0 }
     }
 
     fn dodge(&mut self, wish: Vec3) -> bool {
-        let cost = 19.0 * self.thrift();
+        let cost = if self.sheet.has(Trinket::Boots) { 13.0 } else { 19.0 } * self.thrift() * if self.under(Lot::Tiny) { 0.5 } else { 1.0 };
         if self.hero.sp < cost * 0.6 {
             self.fx.ui("deny");
             self.hero.buffer = None;
@@ -702,6 +747,7 @@ impl Game {
         let p = self.hero.pos;
         self.fx.sound("dodge", p, 0.6);
         self.kick_dust(p, 5, 0.22, 1.2);
+        self.announce("SIDESTEPPING!");
         true
     }
 
@@ -709,7 +755,7 @@ impl Game {
         if self.act_on_buffer(wish) {
             return;
         }
-        if self.hero.ground && self.input.held(Btn::Guard) && !self.calm() {
+        if self.hero.ground && self.input.held(Btn::Guard) {
             self.hero.go(Act::Guard, 0.06);
             self.hero.armed = 9.0;
             self.hero.sprint = false;
@@ -723,19 +769,20 @@ impl Game {
         } else if self.hero.t > 0.1 {
             self.hero.sprint = true;
         }
-        let max = if self.calm() {
-            // By day one walks, briskly if need be.
-            if self.hero.sprint { 3.3 } else { 1.95 }
+        let max = if self.story.past.is_some() {
+            // Somebody on their way home, with an umbrella.
+            if self.hero.sprint { 3.1 } else { 1.75 }
         } else if self.input.held(Btn::Walk) {
             1.7
         } else if self.hero.sprint {
-            SPRINT + 0.03 * self.sheet.swiftness()
+            SPRINT + 0.03 * self.sheet.agi()
         } else {
             RUN
         };
+        let max = max * self.pace();
         self.steer(wish, max, dt);
         // Sprinting in a fight costs breath.
-        if self.hero.sprint && self.hero.alone < 5.0 && self.hero.speed > 6.0 && !self.calm() {
+        if self.hero.sprint && self.hero.alone < 5.0 && self.hero.speed > 6.0 {
             self.hero.sp -= 13.0 * dt * self.thrift();
             self.hero.sp_wait = 0.4;
             if self.hero.sp <= 0.0 {
@@ -751,7 +798,7 @@ impl Game {
         // One step back from whoever is spoken to, with the eyes on them.
         let target = self.talk.as_ref().filter(|t| t.back.is_some() || flat(self.hero.vel).length() > 0.02).and_then(|t| t.with).map(|i| self.folk[i].pos).or(target);
         let h = &mut self.hero;
-        let deep = if inside(h.pos) { 0.0 } else { saturate((-h.pos.y - 0.15) / 1.0) };
+        let deep = if in_crypt(h.pos) { 0.0 } else { saturate((-h.pos.y - 0.15) / 1.0) };
         let push = wish.length().min(1.0);
         let want = wish.normalize_or(Vec3::ZERO) * max * push * (1.0 - 0.55 * deep);
         let rate = if h.ground { if push > 0.05 { 10.0 } else { 9.5 } } else { 2.2 };
@@ -798,6 +845,11 @@ impl Game {
         let loud = 0.16 + 0.035 * h.speed;
         let on = self.surface(p);
         self.fx.sound(on, p, loud);
+        if self.under(Lot::Lead) {
+            self.fx.sound_at("thud", p, 0.30, 1.25);
+            self.kick_dust(p, 4, 0.26, 1.0);
+            self.fx.jolt(0.05);
+        }
         if deep > 0.02 {
             self.fx.droplets(p + Vec3::Y * 0.1, Vec3::new(0.55, 0.75, 0.95), 7, 2.6, 0.03, -0.05);
         } else if self.hero.speed > 7.0 {
@@ -807,11 +859,8 @@ impl Game {
 
     /// Name of the footstep sound.
     pub fn surface(&self, p: Vec3) -> &'static str {
-        match sets::zone(p) {
-            Zone::Marches => {}
-            Zone::Office => return "step_carpet",
-            Zone::Flat | Zone::Tram => return "step_wood",
-            _ => return "step_stone",
+        if in_crypt(p) || away(p) {
+            return "step_stone";
         }
         let g = self.world.terrain.height(p.x, p.z);
         if p.y > g + 0.25 {
@@ -835,9 +884,7 @@ impl Game {
         Some(match self.surface(p) {
             "step_grass" => Vec3::new(0.50, 0.49, 0.31),
             "step_water" => return None,
-            // Somebody cleans in here.
-            _ if sets::zone(p).real() => return None,
-            "step_stone" if inside(p) => Vec3::new(0.42, 0.42, 0.48),
+            "step_stone" if in_crypt(p) || away(p) => Vec3::new(0.42, 0.42, 0.48),
             "step_stone" => Vec3::new(0.60, 0.54, 0.44),
             _ => Vec3::new(0.60, 0.47, 0.32),
         })
@@ -883,12 +930,13 @@ impl Game {
 
     fn fall(&mut self, dt: f32) {
         let floor = self.world.floor(self.hero.pos + Vec3::Y * 0.05);
+        let weight = self.weight();
         let h = &mut self.hero;
         if h.hang {
             h.ground = true;
             return;
         }
-        if matches!(h.act, Act::Led | Act::Lie | Act::Sit) {
+        if h.act == Act::Led || h.act == Act::Lie {
             h.pos.y = floor;
             h.ground = true;
             return;
@@ -907,7 +955,7 @@ impl Game {
         } else {
             h.coyote -= dt;
             // Down faster than up: nobody floats.
-            h.vel.y -= GRAVITY * if h.vel.y < 0.0 { 1.35 } else { 1.0 } * dt;
+            h.vel.y -= GRAVITY * if h.vel.y < 0.0 { 1.35 } else { 1.0 } * weight * dt;
             h.pos.y += h.vel.y * dt;
             if h.vel.y <= 0.0 && h.pos.y <= floor {
                 let hard = -h.vel.y;
@@ -926,22 +974,15 @@ impl Game {
                     let on = self.surface(p);
                     self.fx.sound(on, p, g);
                     self.kick_dust(p, 4, 0.18, 0.9);
+                    if self.under(Lot::Lead) && hard > 3.0 {
+                        self.quake(p);
+                    }
                 }
             }
         }
-        let h = &mut self.hero;
-        // Knocked off a bridge: back to where there was something underfoot.
-        if h.ground && h.pos.y > -0.95 {
-            h.dry = h.pos;
-        } else if h.pos.y < -1.7 && !inside(h.pos) {
-            let (p, yaw) = (h.dry, h.yaw);
-            self.fx.sound("splash", p, 0.8);
-            self.hero.place(p, yaw);
-            self.hero.hurt = 0.5;
-        }
         // Breathe the wading ripples.
         let h = &mut self.hero;
-        h.wet = damp(h.wet, if h.pos.y < -0.1 && !inside(h.pos) { 1.0 } else { 0.0 }, 3.0, dt);
+        h.wet = damp(h.wet, if h.pos.y < -0.1 && !in_crypt(h.pos) { 1.0 } else { 0.0 }, 3.0, dt);
     }
 
     fn swing(&mut self, i: u8, t0: f32, tempo: f32, wish: Vec3) {
@@ -1037,6 +1078,7 @@ impl Game {
             }
             let p = self.hero.chest();
             self.fx.sound_at("swing", p, 0.9, 0.7);
+            self.announce("VERY HEAVY CUT!");
         }
         let k = |t: f32| smoothstep(0.27, hit.0, t * tempo);
         let step = self.hero.lunge * (k(self.hero.t) - k(t0)) * (t > 0.27) as u8 as f32;
@@ -1084,7 +1126,11 @@ impl Game {
         self.hero.t = 0.0;
         self.hero.body.cross(0.04);
         self.melee(1.9, 2.5, PI, 36.0, 3.0, 1.4);
+        self.count(Lot::Feather, 1.0);
         let p = self.hero.pos;
+        if self.under(Lot::Lead) {
+            self.quake(p);
+        }
         self.fx.mark(crate::scene::mark::WAVE, p, 3.2, Vec3::new(1.8, 1.5, 1.1), 0.45, true);
         self.kick_dust(p, 12, 0.35, 2.6);
         self.fx.jolt(0.3);
@@ -1094,8 +1140,8 @@ impl Game {
     /// The blade passes: everyone in the arc is hit.
     fn melee(&mut self, mult: f32, reach: f32, half: f32, poise: f32, push: f32, weight: f32) {
         let (p, dir) = (self.hero.pos, yaw_dir(self.hero.yaw));
-        let reach = reach + (crate::cast::reach(self.weapon().gear) - 0.8);
-        let atk = self.atk() * (1.0 + std::mem::take(&mut self.over.boost)) * if self.overtime() { 1.5 } else { 1.0 };
+        let reach = reach + (crate::cast::reach(WEAPONS[self.sheet.weapon].gear) - 0.8);
+        let atk = self.sheet.atk() * (1.0 + std::mem::take(&mut self.reso.boost)) * if self.resonating() { 1.5 } else { 1.0 };
         let ids: Vec<u32> = self
             .foes
             .iter()
@@ -1119,8 +1165,11 @@ impl Game {
             self.hurt_foe(i, Hit { dmg, poise, from: p, at, push, elem, weight, by: By::Hero, magic: false });
         }
         if !ids.is_empty() {
-            self.wind_clock(0.016 * weight.max(1.0));
-            if self.overtime() {
+            let h = &mut self.hero;
+            h.mp = (h.mp + 2.5).min(self.sheet.max_mp());
+            h.focus = (h.focus + 0.018).min(1.0);
+            self.attune(0.016 * weight.max(1.0));
+            if self.resonating() {
                 self.follow_up(ids, atk * mult * 0.4);
             }
         }
@@ -1140,13 +1189,16 @@ impl Game {
             if !self.dodged && self.hero.t < 0.26 && foe.is_some() {
                 self.dodged = true;
                 self.hero.safe = 0.35;
+                self.hero.focus = (self.hero.focus + 0.14).min(1.0);
                 self.hero.sp = (self.hero.sp + 14.0).min(self.sheet.max_sp());
                 self.slow(0.22, 0.85);
                 let p = self.hero.chest();
-                self.fx.pop(p + Vec3::Y * 0.6, "Clean", "clean");
+                self.fx.pop(p + Vec3::Y * 0.6, "Perfect dodge", "word");
                 self.fx.ring(p, EMBER * 0.5, 0.3, 1.6, 0.5);
                 self.fx.ui("slowmo");
                 self.missed(foe);
+                self.count(Lot::Paper, 1.0);
+                self.count(Lot::Hiccups, 1.0);
                 self.note(Note::Dodge);
             }
             return;
@@ -1154,13 +1206,15 @@ impl Game {
         let facing = yaw_dir(self.hero.yaw).dot(to) > -0.2;
         if self.hero.act == Act::Guard && facing {
             let at = self.hero.chest() + to * 0.55;
-            if self.hero.t < PARRY * self.generous && parry {
-                self.fx.pop(at + Vec3::Y * 0.5, "Clean", "clean");
+            if self.hero.t < 0.19 && parry {
+                self.fx.pop(at + Vec3::Y * 0.5, "Parry", "word");
                 self.fx.strike(at, to, Vec3::new(4.0, 2.6, 1.2), 1.4);
                 self.fx.ring(at, Vec3::new(1.8, 1.3, 0.7), 0.15, 0.9, 0.28);
                 self.fx.sound("parry", at, 1.0);
                 self.fx.jolt(0.25);
                 self.hero.sp = (self.hero.sp + 26.0).min(self.sheet.max_sp());
+                self.hero.mp = (self.hero.mp + 6.0).min(self.sheet.max_mp());
+                self.hero.focus = (self.hero.focus + 0.10).min(1.0);
                 self.hero.safe = 0.25;
                 self.hero.t = 0.0;
                 self.stop(0.09);
@@ -1169,7 +1223,9 @@ impl Game {
                 if let Some(i) = foe.and_then(|id| self.foes.iter().position(|f| f.id == id)) {
                     self.parried(i);
                 }
-                self.wind_clock(0.18);
+                self.attune(0.18);
+                self.count(Lot::Paper, 1.0);
+                self.count(Lot::Hiccups, 1.0);
                 self.note(Note::Parry);
                 return;
             }
@@ -1186,7 +1242,10 @@ impl Game {
                 return;
             }
             self.hero.sp = 0.0;
-            self.fx.pop(at + Vec3::Y * 0.5, "Out of breath", "weak");
+            self.fx.pop(at + Vec3::Y * 0.5, "Guard broken", "word");
+        }
+        if self.shielded(from) {
+            return;
         }
         if self.hero.ward > 0.0 {
             let used = self.hero.ward.min(dmg);
@@ -1205,7 +1264,7 @@ impl Game {
             }
             return self.hurt_hero(dmg - used, from, foe, false, false);
         }
-        let d = dmg * self.harm * 100.0 / (100.0 + self.sheet.def());
+        let d = dmg * self.harm * self.taken() * 100.0 / (100.0 + self.sheet.def());
         self.stop(0.05);
         self.fx.strike(self.hero.chest(), -to, Vec3::new(4.0, 0.5, 0.35), 0.7);
         self.fx.sound("hurt", self.hero.chest(), 0.9);
@@ -1213,17 +1272,21 @@ impl Game {
         self.hero.flash = 1.0;
         self.hero.sore = 1.0;
         self.hero.hurt = (self.hero.hurt + 0.35 + 1.6 * d / self.sheet.max_hp()).min(1.0);
+        self.hero.recent += d;
         self.charge = 0.0;
         let big = heavy && d > self.sheet.max_hp() * 0.12;
-        let armour = matches!(self.hero.act, Act::Heavy) && !big;
+        let armour = (matches!(self.hero.act, Act::Heavy) && !big) || self.under(Lot::Lead);
+        if big {
+            self.count(Lot::Hiccups, 1.0);
+        }
         self.take(d, "hurt");
         if self.hero.act == Act::Dead {
             return;
         }
         if !armour {
-            // Knocked out of the hand before the first sip: that is worth another go afterwards.
+            // Knocked out of his hand before the first sip: once he stands again he takes another go at it.
             if self.hero.act == Act::Drink && self.hero.t < SIP {
-                self.hero.buffer.get_or_insert((Btn::Draught, 0.32));
+                self.hero.buffer.get_or_insert((Btn::Potion, 0.32));
             }
             self.hero.lunge = -to;
             self.hero.yaw = dir_yaw(to);
@@ -1231,8 +1294,29 @@ impl Game {
                 self.hero.go(if big { Act::Down } else { Act::Flinch }, 0.05);
             }
             self.hero.safe = if big { 1.0 } else { 0.55 };
+            if self.under(Lot::Feather) {
+                // Off he goes.
+                let h = &mut self.hero;
+                h.go(Act::Free, 0.10);
+                h.vel = -to * 11.5 + Vec3::Y * 6.5;
+                h.ground = false;
+                h.safe = 0.9;
+                self.fx.leaves(h.chest(), 8, 0.6);
+            }
         }
         self.note(Note::Hurt);
+    }
+
+    /// Everybody near looks down for a moment.
+    fn quake(&mut self, p: Vec3) {
+        let dmg = self.sheet.atk() * 0.5;
+        self.fx.mark(crate::scene::mark::WAVE, p, 3.6, Vec3::new(1.5, 1.1, 0.7), 0.45, true);
+        self.fx.mark(crate::scene::mark::CRACKS, p, 1.7, Vec3::new(0.5, 0.35, 0.2), 1.6, true);
+        self.kick_dust(p, 14, 0.40, 3.0);
+        self.fx.jolt(0.34);
+        self.fx.sound("thud", p, 1.0);
+        self.fx.sound("stone", p, 0.6);
+        self.burst(p + Vec3::Y * 0.4, 3.4, dmg, Elem::Earth, 38.0, 3.0, false);
     }
 
     /// Something that no guard helps against.
@@ -1252,13 +1336,34 @@ impl Game {
     fn take(&mut self, d: f32, kind: &'static str) {
         let d = d.max(1.0).round();
         let p = self.hero.chest() + Vec3::Y * 0.7;
-        self.number(p, format!("{d}"), kind);
+        self.fx.pop(p, format!("{d}"), kind);
         self.hero.hp -= d;
         if self.hero.hp > 0.0 {
             return;
         }
-        self.hero.hp = 0.0;
-        self.goes_down();
+        if self.hero.net && self.story.met && !self.others.duel() {
+            // Aldovic catches one.
+            self.hero.net = false;
+            self.hero.hp = self.sheet.max_hp() * 0.35;
+            self.hero.safe = 2.2;
+            self.hero.focus = (self.hero.focus + 0.5).min(1.0);
+            self.slow(0.15, 1.3);
+            let p = self.hero.pos;
+            self.fx.pillar(p, EMBER, 0.8, 5.0, 1.2);
+            self.fx.blast(Elem::Light, p + Vec3::Y, 2.2);
+            self.fx.ui("catch");
+            self.push_back(p, 5.0, 9.0);
+            self.note(Note::Caught);
+        } else if !self.not_yet() {
+            self.hero.hp = 0.0;
+            self.hero.go(Act::Dead, 0.10);
+            self.stop_thinking();
+            self.hero.lock = None;
+            self.slow(0.25, 1.6);
+            self.fx.ui("death");
+            self.dead_t = 0.0;
+            self.died_again();
+        }
     }
 
     pub fn heal(&mut self, d: f32) {
@@ -1267,15 +1372,16 @@ impl Game {
         self.hero.hp = (self.hero.hp + d).min(max);
         if d > 0.0 {
             let p = self.hero.chest() + Vec3::Y * 0.7;
-            self.number(p, format!("+{d}"), "heal");
+            self.fx.pop(p, format!("+{d}"), "heal");
         }
     }
 
     pub(super) fn drink(&mut self) {
-        if self.sheet.has(Thing::Draught) == 0 {
+        if self.sheet.items[Item::Potion as usize] == 0 {
             return;
         }
-        self.sheet.things[Thing::Draught as usize] -= 1;
+        self.sheet.items[Item::Potion as usize] -= 1;
+        self.count(Lot::Tiny, 1.0);
         let d = self.sheet.max_hp() * 0.45;
         self.heal(d);
         let p = self.hero.chest();
@@ -1289,25 +1395,31 @@ impl Game {
         let time = self.time;
         let tempo = self.tempo();
         let fighting = self.hero.armed > 0.0;
-        let one = self.overtime();
-        let looking = self.over.looking();
-        let gear = self.weapon().gear;
-        let calm_here = self.calm();
-        let twins = self.week.disc == Disc::Twins && self.hero.who == Who::Avatar;
+        let one = self.resonating();
+        let looking = self.reso.looking();
+        let great = self.great_one();
+        // One breath before the last blow.
+        let oath = self.last_blow();
+        let past = self.story.past.as_ref().map(|p| p.manner());
+        let gear = WEAPONS[self.sheet.weapon].gear;
         let partner = self.partner();
         let locked = self.hero.lock.and_then(|id| self.foes.iter().find(|f| f.id == id)).map(|f| f.pos + Vec3::Y * f.height() * 0.7);
         // A scarf streams best on a hilltop, behind a title.
         let wind = self.wind() * if self.title_on { 1.9 } else { 1.0 };
         let h = &mut self.hero;
+        h.body.gear = Some(gear);
         h.ready = damp(h.ready, if fighting { 1.0 } else { 0.0 }, 9.0, dt);
-        // The weapon changes places in the middle of the blend.
+        // The sword changes places in the middle of the blend.
         let was = h.body.drawn;
-        h.body.drawn = h.ready > 0.45 || h.holds.is_some();
-        // By day nobody carries a blade, and at the inn nobody has one in bed.
-        let armed = !calm_here && self.week.flag("armed");
-        h.body.gear = h.holds.or(if armed { Some(gear) } else { None });
-        h.body.off = h.off.or(if armed && twins && h.body.drawn { Some(gear) } else { None });
-        if was != h.body.drawn && h.act == Act::Free && armed && h.holds.is_none() {
+        h.body.drawn = h.ready > 0.45 && self.story.sword;
+        if !self.story.sword {
+            h.body.gear = None;
+        }
+        if let Some(p) = &past {
+            h.body.gear = p.gear.or(h.body.gear);
+            h.body.drawn |= p.gear.is_some();
+        }
+        if was != h.body.drawn && h.act == Act::Free && self.story.sword && past.is_none() {
             let p = h.chest();
             self.fx.sound(if fighting { "draw" } else { "sheathe" }, p, 0.4);
         }
@@ -1397,12 +1509,15 @@ impl Game {
                 p.hips.y += 0.004 * (time * 1.7).sin();
                 p
             }
-            Act::Sit => crate::anim::sit(time),
         };
         if look.is_none() && h.act == Act::Free && h.speed < 0.5 {
-            look = partner.or(self.gaze);
+            look = partner.or(great).or(self.gaze);
         }
-        feet &= !h.hang && h.act != Act::Sit;
+        if let Some(p) = &past {
+            p.pose(&mut pose, h.speed, time);
+            feet &= !h.hang;
+            look = p.look.or(look).filter(|_| p.phone < 0.5);
+        }
         // Knees take what the ground gives back.
         let soft = if h.down.0 < 0.13 { smoothstep(0.0, 0.13, h.down.0) } else { smoothstep(0.36, 0.13, h.down.0) } * h.down.1;
         if soft > 0.0 && h.act == Act::Free {
@@ -1421,7 +1536,7 @@ impl Game {
             h.say = (on && s.step(dt)).then_some(s);
         }
         // Left alone for a while, he does what people do.
-        let idle = self.talk.is_none() && self.cine.is_none() && h.act == Act::Free && h.ground && h.speed < 0.05 && h.ready < 0.05 && !self.title_on;
+        let idle = past.is_none() && self.talk.is_none() && self.story.cine.is_none() && h.act == Act::Free && h.ground && h.speed < 0.05 && h.ready < 0.05 && !self.title_on;
         if !idle {
             if h.bored < 0.0 && h.say.is_some() && self.talk.is_none() {
                 h.say = None;
@@ -1443,29 +1558,34 @@ impl Game {
         h.body.look = look;
         // The face says how it is going.
         h.glee = (h.glee - dt).max(0.0);
-        let calm = Mood::of(h.who);
+        let calm = Mood::of(crate::cast::Who::Hero);
         let mut mood = match h.act {
             Act::Swing(_) | Act::Heavy | Act::Plunge | Act::Cast(_) => Mood::ANGRY,
             Act::Guard | Act::Dodge | Act::Sever => Mood::KEEN,
             Act::Flinch | Act::Down | Act::Rise => Mood::HURT,
-            Act::Dead | Act::Lie | Act::Sit | Act::Drink => calm,
+            Act::Dead | Act::Lie | Act::Drink => calm,
             _ if h.glee > 0.0 => Mood::GLAD,
+            _ if great.is_some() => Mood::KEEN,
             _ => calm.lerp(Mood::KEEN, h.ready),
         };
         if h.hp < self.sheet.max_hp() * 0.28 {
             mood = mood.lerp(Mood::HURT, 0.35);
         }
         if let Some(t) = &self.talk {
-            let k = if t.who == "you" { 1.0 } else { 0.45 };
+            let k = if t.who == "hero" { 1.0 } else { 0.45 };
             mood = calm.plus(Mood::new(t.mood.brow * k, t.mood.smile * k));
         }
-        mood.glow = if one { 2.0 } else if h.edge.is_some() { 0.55 } else { 0.0 };
-        // The eyes open, and one of them is made of paper.
+        mood.glow = if one { 2.0 } else if h.thinking { 1.0 } else if h.edge.is_some() { 0.55 } else { 0.0 };
+        // He opens his eyes, and one of them is not his.
         if let (Some(k), true) = (looking, one) {
             mood = Mood { glow: mood.glow, ..Mood::KEEN };
             pose.lids = smoothstep(0.34, 0.20, k);
         }
-        if let Some(m) = h.face {
+        if let Some(t) = oath.filter(|t| *t < 1.05) {
+            pose.lids = smoothstep(0.03, 0.14, t) * smoothstep(0.62, 0.54, t);
+            mood = Mood { glow: smoothstep(0.50, 0.62, t), ..Mood::KEEN };
+        }
+        if let Some(m) = past.as_ref().and_then(|p| p.mood) {
             mood = m;
         }
         h.body.mood = mood;
@@ -1480,6 +1600,15 @@ impl Game {
             pose.mouth = pose.mouth.max(0.95 * smoothstep(a - 0.14, a - 0.04, t) * smoothstep(b + 0.22, b + 0.08, t));
         }
         let rot = Quat::from_rotation_y(h.yaw + spin);
+        if let Some(p) = &past {
+            h.body.size = p.size;
+        } else {
+            // The wrong size, a big head, no depth: he gets there with a wobble.
+            let grow = |now: f32, want: f32, rate: f32| if (now - want).abs() < 0.002 { want } else { damp(now, want, rate, dt) };
+            h.body.size = grow(h.body.size, if self.fate.under(Lot::Tiny) { 0.5 } else { 1.0 }, 5.0);
+            h.body.head = grow(h.body.head, if self.fate.under(Lot::Head) { 1.9 + 0.05 * (time * 2.3).sin() } else { 1.0 }, 4.0);
+            h.body.depth = grow(h.body.depth, if self.fate.under(Lot::Paper) { 0.10 } else { 1.0 }, 7.0);
+        }
         // Trails follow the blade in small steps, so fast cuts stay round.
         if let Some((m, a, b)) = trail {
             let c = &moves[m];
@@ -1487,7 +1616,7 @@ impl Game {
             let lo = c.keys.iter().find(|k| k.stop && k.t > 0.0 && k.t < c.hit.0).map_or(c.hit.0 - 0.05, |k| k.t);
             let (lo, hi) = (if m == Move::Finisher { 0.18 } else { lo }, c.hit.1 + 0.05);
             if b > lo && a < hi && b > a {
-                let color = h.edge.map_or(if one { STAMP } else { Vec3::new(0.95, 1.25, 1.7) }, |e| e.0.color() * 0.8);
+                let color = h.edge.map_or(if one { crate::fx::SYSTEM } else if h.thinking { EMBER * 0.8 } else { Vec3::new(0.95, 1.25, 1.7) }, |e| e.0.color() * 0.8);
                 for k in 1..=8 {
                     let t = lerp(a, b, k as f32 / 8.0);
                     if t > lo && t < hi {
@@ -1520,10 +1649,10 @@ impl Game {
         }
         let veil = self.cam.veil(self.hero.pos + Vec3::Y * 1.5, 0.0);
         // It burns lower as it runs out.
-        let left = self.over.left;
+        let left = self.reso.left;
         let aura = if one && looking.is_none() { Vec3::ONE.extend(1.0 + 0.95 * smoothstep(0.0, 2.5, left)) } else { glam::Vec4::ZERO };
         let h = &mut self.hero;
-        h.look = Look { dissolve: -veil, flash: smoothstep(0.55, 0.75, h.flash) * 0.85, rim: if one { 0.5 } else { 0.0 }, glow: Vec3::ONE, aura, tint: Vec3::ONE.lerp(Vec3::new(1.55, 0.46, 0.42), smoothstep(0.0, 0.7, h.sore)), ..Look::default() };
+        h.look = Look { dissolve: -veil, flash: smoothstep(0.55, 0.75, h.flash) * 0.85, rim: if h.thinking || one { 0.5 } else { 0.0 }, glow: Vec3::ONE, aura, tint: Vec3::ONE.lerp(Vec3::new(1.55, 0.46, 0.42), smoothstep(0.0, 0.7, h.sore)), ..Look::default() };
     }
 
     /// Everyone near is thrown back.
@@ -1542,26 +1671,26 @@ impl Game {
 
 #[cfg(test)]
 mod tests {
+    use super::super::bout::real_world;
     use super::super::input::Input;
-    use super::super::staging::field;
     use super::*;
 
     /// One tap has to be enough, also for somebody who is being knocked over at that moment.
     #[test]
     fn a_draught_asked_for_while_reeling_is_drunk_on_getting_up() {
-        let mut g = field();
+        let mut g = real_world();
         // Lets time go by, with one tap on the draught in the given picture.
         let run = |g: &mut Game, n: u32, tap: Option<u32>| {
             for i in 0..n {
                 let mut k = Input::default();
                 if tap == Some(i) {
-                    k.press(Btn::Draught);
+                    k.press(Btn::Potion);
                 }
                 g.update(1.0 / 60.0, k);
             }
         };
         for (heavy, tap) in [(false, 0), (false, 3), (false, 20), (true, 0), (true, 20), (true, 60), (true, 100)] {
-            g.sheet.things[Thing::Draught as usize] = 3;
+            g.sheet.items[Item::Potion as usize] = 3;
             g.hero.go(Act::Free, 0.0);
             g.hero.hp = g.sheet.max_hp();
             g.hero.safe = 0.0;
@@ -1570,13 +1699,31 @@ mod tests {
             g.hurt_hero(g.sheet.max_hp() * 0.6, from, None, heavy, false);
             assert!(g.hero.act == if heavy { Act::Down } else { Act::Flinch });
             run(&mut g, 200, Some(tap));
-            assert_eq!(g.sheet.has(Thing::Draught), 2, "heavy {heavy}, a tap in picture {tap}");
+            assert_eq!(g.sheet.item(Item::Potion), 2, "heavy {heavy}, a tap in picture {tap}");
         }
+        // Somebody strikes twice, and the second blow comes before the first sip.
+        g.sheet.items[Item::Potion as usize] = 3;
+        g.hero.hp = g.sheet.max_hp() * 0.5;
+        run(&mut g, 14, Some(0));
+        assert!(g.hero.act == Act::Drink && g.sheet.item(Item::Potion) == 3);
+        let from = g.hero.pos + Vec3::X;
+        g.hurt_hero(5.0, from, None, false, false);
+        assert!(g.hero.act == Act::Flinch);
+        run(&mut g, 100, None);
+        assert_eq!(g.sheet.item(Item::Potion), 2, "one tap, one draught");
+        // Whoever has had enough hears so at once, and drinks nothing later.
+        g.hero.hp = g.sheet.max_hp();
+        g.hero.safe = 0.0;
+        run(&mut g, 2, Some(0));
+        let from = g.hero.pos + Vec3::X;
+        g.hurt_hero(g.sheet.max_hp() * 0.6, from, None, true, false);
+        run(&mut g, 200, None);
+        assert_eq!(g.sheet.item(Item::Potion), 2, "not kept for the next wound");
     }
 
     #[test]
-    fn past_the_edge_of_the_stick_one_sprints_but_begins_no_sprint_in_a_fight() {
-        let mut g = field();
+    fn past_the_edge_of_the_stick_he_sprints_but_begins_no_sprint_in_a_fight() {
+        let mut g = real_world();
         let mut push = |fight: bool| {
             for _ in 0..60 {
                 g.hero.alone = if fight { 0.0 } else { 9.0 };
