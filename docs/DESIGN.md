@@ -18,7 +18,8 @@ This file is the law for everybody who builds the game. If something is not in h
    gives the night *means* (a perk, a hint, a friend). Night gives the day *consequences* (new lines,
    flickering lamps, gossip), never numbers.
 2. **The day job trains the night.** Spotting the broken clause on a desk is spotting the broken clause of
-   an oath. Nodding at the right moment in a meeting has the timing of a parry.
+   an oath, on the same page, with the same button. Nodding at the right moment in a meeting has the timing
+   of a parry.
 3. **Every day breaks one rule of the loop.** Monday sets it. Tuesday lets you use it. Wednesday takes the
    night away. Thursday begins with the night. Friday removes the border. Saturday lifts every limit.
 4. **Losing well is progress.** The first great enemy cannot be beaten on the first night, and being beaten
@@ -188,11 +189,23 @@ dodges with a counter, heavies and blows to a weak side wear it down. When it is
 cracks of light run over the body, time slows for a moment, it stands open for three seconds and takes far
 more; the first strike into it is an *entry*, one great blow with its own picture.
 
-**Oaths and clauses.** Great enemies have an oath with two to five clauses. Unknown ones are blacked out.
+**Oaths and the call.** Great enemies have an oath with two to five clauses. Unknown ones are blacked out.
 A clause gives them something (cannot fall, cannot be touched, must not strike) and says when it does not
-hold. Getting them to break one is worth more than any blow: the seal on the page cracks, the word **BREACH**
-goes through the picture, composure drops to nothing and the fight changes. Clauses come to light by watching,
-by asking at the office, from notes, and by Clerks for free.
+hold. Getting them to break one is worth more than any blow, *if somebody says so*: when it has happened a
+seal on the page trembles, and for four seconds one may **call it** (F, the same button as the stamp on the
+desk). The world slows to a tenth, the oath hangs in the air exactly as a contract lies on the desk, and one
+picks the clause that was broken. Right: a red stamp ten metres wide comes down out of the sky, **BREACH**
+goes through the picture, the seal cracks, composure drops to nothing and the fight changes. Wrong:
+OVERRULED, a small one, and the enemy gets its breath back. Clauses come to light by watching, by asking at
+the office, from notes, and by Clerks for free. This is what the whole game is about: the desk by day and the
+call by night are the same act.
+
+| | What it swore | How it is made to break it |
+|---|---|---|
+| Toll Keeper | "The Keeper shall strike no one before the bell" | Stand under the bell and let it miss you: it rings after the blow |
+| Dogear | "Three folds, then I lie flat" | Bait a fourth |
+| Registrar | "In opening hours I lose nothing" | Ring the closing bell |
+| Lamplighter | see section 6 | |
 
 **Disciplines** (choose one, change at Joss's from Tuesday):
 
@@ -242,9 +255,10 @@ You walk about as yourself: talk, use, sit, look. No fighting, no health, no bar
 
 - **The desk.** A contract of three to five clauses and a letter from somebody. Which clause was broken, or
   none? Drag or press the stamp onto it. 25 to 50 seconds a case. Wrong is funny and costs a little pay,
-  never the story. Cases are in `docs/research/05-office-games.md`.
-- **The meeting.** One button. Nod when the ring closes; do not nod at "so you'll take the weekend shift?".
-  The ring, the window and the sound are those of a parry.
+  never the story. Rules, controls and all cases are in `docs/research/05-office-games.md`; that file is the
+  law for both office games.
+- **The meeting.** One button. Nod on the beat; do not nod at "so you'll take the weekend shift?", because
+  here a nod counts as a signature. The window and the sound are those of a parry.
 - **Slots.** Offers with a face, a line and a "Tonight:" label. One choice each. What you leave returns in
   another form; no story fact can be missed.
 - **Friends** remember. Two or more slots with somebody and their help on Friday is better.

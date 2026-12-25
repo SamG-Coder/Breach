@@ -34,7 +34,7 @@ crates/core/src/
     mod.rs flow.rs week.rs     the loop, the stretches, the calendar and the save file
     stretch/*.rs               one stretch of the week each, with its script beside it (*.txt)
     hero.rs foe.rs data.rs shots.rs cam.rs       fighting
-    oath.rs                    clauses, composure, breach
+    oath.rs                    clauses, composure, breach, the call
     skills.rs overtime.rs      habits, arts, binding; the clock face
     party.rs addie.rs hal.rs   friends at one's side, the crane, the Lamplighter
     desk.rs meeting.rs         the two games of the day
