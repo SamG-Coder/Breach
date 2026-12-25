@@ -624,20 +624,6 @@ fn crack(r: f32, ang: f32, dir: f32, r0: f32, len: f32, width: f32, id: f32) -> 
       col = mix(col, t.mid * 1.2, cut(max(0.045, px * 1.6) - q, px));
       col = mix(col, t.core, cut(max(0.016, px * 0.8) - q, px));
     }
-    case 9: { // the stamp: it lands white hot, lies there in red, and the ink dries up
-      if (abs(p.x) > 1.02 || abs(p.y) > STAMP_HIGH + 0.02) { discard; }
-      let ink = stamp_ink(p, px, hash12(floor(m.pos.xz)));
-      let hot = smoothstep(0.10, 0.0, k);
-      // The whole plate marks the ground for a moment.
-      let press = cut(-plate(p, vec2f(-1.0, -STAMP_HIGH), vec2f(1.0, STAMP_HIGH), 0.035, true), px);
-      let gone = smoothstep(0.80, 1.0, k + 0.12 * (textureSampleLevel(noise_tex, samp, p * 0.8, 0.0).g - 0.5));
-      // Ink is not a light, but it must be read by night as by day.
-      let dry = pow(m.col.rgb / max(max(m.col.r, max(m.col.g, m.col.b)), 1e-3), vec3f(1.15));
-      let red = max(dry * daylight() * 0.72, dry * 0.62 * on_screen());
-      // White hot round the letters, so that one reads the word before one has seen the stamp.
-      col = mix(mix(t.core, red, ink), red, 1.0 - hot);
-      a = max(ink * 0.96, press * 0.80 * hot) * (1.0 - gone);
-    }
     default: { // Aldovic's path: a row of darts on the ground
       let f = vec2f(abs(p.x), p.y);
       let head = 0.62 - f.y - f.x * 0.95;
@@ -798,19 +784,6 @@ fn honeycomb(p: vec2f) -> f32 {
       col = mix(col, p.pale * 0.8, step(0.86, m));
       a = 1.0;
     }
-    case 7: { // the stamp on its way down: a pane of red light with the word in it
-      // From below one would read it backwards, and nobody has the time for that.
-      let p = vec2f(select(-v.uv.x, v.uv.x, dot(n, vd) > 0.0), v.uv.y);
-      let px = max(length(vec2f(dpdx(v.uv.x), dpdy(v.uv.x))), length(vec2f(dpdx(v.uv.y), dpdy(v.uv.y))));
-      let out = plate(p, vec2f(-1.0, -STAMP_HIGH), vec2f(1.0, STAMP_HIGH), 0.035, true);
-      if (out > px) { discard; }
-      let d = stamp_edge(p);
-      let ink = cut(-d, px);
-      let lip = cut(max(0.006, px) - abs(d), px);
-      col = mix(t.mid * 0.80, mix(t.mid * 1.15, t.pale, 0.18), ink);
-      col = mix(col, t.core, max(lip * 0.75, cut(max(0.010, px * 1.2) - abs(out + 0.006), px)));
-      a = max(0.30, max(ink * 0.96, lip * 0.9)) * cut(-out, px) * cut(zd - zs + 0.05, 0.05);
-    }
     case 5: { // a rock in the air, in the light of day
       let d = dot(n, normalize(frame.light_dir.xyz + vec3f(0.0, 0.3, 0.0)));
       let c = s.col.rgb * daylight();
@@ -827,53 +800,7 @@ fn honeycomb(p: vec2f) -> f32 {
     }
   }
   a = sat(a) * s.par.w * t.power;
-  if (i32(s.par.x + 0.5) == 5 || i32(s.par.x + 0.5) == 6) { a = 1.0; }
+  if (i32(s.par.x + 0.5) >= 5) { a = 1.0; }
   if (a < 0.002) { discard; }
   return fx_fog(vec4f(col * a, a), v.w);
-}
-
-// ---- Small flames, however many -------------------------------------------------
-
-struct Flame {
-  pos: vec4f,    // xyz, how far it lights
-  col: vec4f,    // rgb, how brightly it burns
-  more: vec4f,   // half the width of the flame
-};
-@group(2) @binding(3) var<storage, read> flames: array<Flame>;
-struct LOut {
-  @builtin(position) pos: vec4f,
-  @location(0) uv: vec2f,
-  @location(1) @interpolate(flat) id: u32,
-  @location(2) @interpolate(flat) size: vec3f,   // of the flame, of its halo, of a pixel, all in metres
-  @location(3) w: vec3f,
-};
-@vertex fn vs_flame(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> LOut {
-  let f = flames[ii];
-  let c = vec2f(f32(vi & 1u), f32(vi >> 1u)) * 2.0 - 1.0;
-  let to = frame.cam.xyz - f.pos.xyz;
-  let z = length(to);
-  let px = z * frame.cam_up.w * 2.0 * frame.size.w;
-  // However far away, it stays a dot that one can count.
-  let size = vec3f(max(f.more.x * 0.62, px * 1.15), max(f.more.x * 13.0, px * 6.0), px);
-  // In front of the glass it burns behind.
-  let w = f.pos.xyz + to / max(z, 1e-3) * min(f.more.x * 3.0, z * 0.5) + (frame.cam_right.xyz * c.x + frame.cam_up.xyz * c.y) * size.y;
-  return LOut(frame.view_proj_clean * vec4f(w, 1.0), c * size.y, ii, size, w);
-}
-@fragment fn fs_flame(v: LOut) -> @location(0) vec4f {
-  let f = flames[v.id];
-  let r = length(v.uv);
-  if (r > v.size.y) { discard; }
-  let time = frame.cam.w;
-  let own = hash12(f.pos.xz * 3.7);
-  let burn = f.col.a * (1.0 + 0.05 * sin(time * 11.0 + own * 40.0) + 0.05 * sin(time * 17.3 + own * 70.0));
-  let peak = max(max(f.col.r, max(f.col.g, f.col.b)), 1e-3);
-  let hue = f.col.rgb / peak;
-  let e = on_screen();
-  // A white heart, a flat ring of its colour round it, and a halo that thins out.
-  let heart = cut(v.size.x * mix(0.5, 1.0, sat(burn)) - r, v.size.z);
-  let ring = cut(v.size.x * 2.6 - r, max(v.size.x * 0.7, v.size.z)) * step(v.size.z * 2.0, v.size.x);
-  let halo = sq(1.0 - r / v.size.y);
-  let near = smoothstep(0.25, 1.2, length(frame.cam.xyz - f.pos.xyz));
-  let col = mix(hue * (0.42 * ring + 0.36 * halo * halo + 0.10 * halo), mix(hue, vec3f(1.0), 0.72) * 1.7, heart) * e * sat(burn * 1.4) * near;
-  return fx_fog(vec4f(col, heart * 0.85 * sat(burn * 2.0) * near), v.w);
 }

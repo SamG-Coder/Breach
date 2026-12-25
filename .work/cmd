@@ -1,1 +1,1 @@
-shot fx .work/out/a_%.png what=sky+dawn fast=1 dawn.hour=5.2,5.7,6.05,6.4 warm=4
+shot looks .work/out/b%.png row=hair.cut turn=0.6,1.57,3.14 shot=head cols=12 set=hair.tint:4 -- row=hat:1-8 set=hair.cut:4 turn=0,0.7,3.14 shot=bust cols=12 -- row=ears:1-7 set=hair.cut:2 turn=0,0.7,1.57 shot=head cols=9 fast=1 warm=4
