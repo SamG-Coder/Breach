@@ -1,1 +1,1 @@
-shot office .work/out/of_f%.png what=last,evening,storm,outage,exit,rows,lastdesk,gold fast=1 warm=4
+shot looks .work/out/c%.png row=horns:1-6 set=hair.cut:4 turn=0,0.7,1.57 shot=head cols=9 -- row=beard:1-8 set=face:13 turn=0,0.7,1.57 shot=face cols=8 -- row=skin turn=0,0.7 shot=face cols=12 -- row=wear.eyes:1-5 turn=0,0.7,1.57 shot=face cols=8 -- row=wear.face:1-3 turn=0,0.7,1.57 shot=bust cols=9 -- row=wear.neck:1-4 turn=0,0.7 shot=bust cols=8 fast=1 warm=4
