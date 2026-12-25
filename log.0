@@ -1,14 +1,8 @@
-error[E0592]: duplicate definitions with name `hunt`
-   --> crates/core/src/game/foe.rs:733:5
-    |
-733 |     fn hunt(&mut self, f: &mut Foe, to: Vec3, dist: f32, gap: f32, busy: &mut usize, want: &mut Vec3) {
-    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ duplicate definitions for `hunt`
-    |
-   ::: crates/core/src/game/staging.rs:179:5
-    |
-179 |     pub fn hunt(&self, goal: Goal) -> Goal {
-    |     -------------------------------------- other definition for `hunt`
-
-For more information about this error, try `rustc --explain E0592`.
-error: could not compile `breach-core` (lib) due to 1 previous error
-error: could not compile `breach-core` (lib test) due to 1 previous error
+Person(Hal) 200.801621ms: 147104 triangles
+Person(Avatar) 81.115695ms: 55960 triangles
+Gear(Lamppole) 3.054729ms: 9000 triangles
+Gear(Long0) 598.022µs: 1656 triangles
+Gear(Lantern) 542.71µs: 1142 triangles
+gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
+wrote .work/out/a-stand.png
+wrote .work/out/a-ready.png
