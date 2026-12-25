@@ -1,1 +1,1 @@
-cg test every_shader
+shot hal .work/out/m-%.png act=stop,tired1,tired2,tired3,hat,gives cam=player,side man=0,-5 size=260,260 n=9 fast=1 warm=4
