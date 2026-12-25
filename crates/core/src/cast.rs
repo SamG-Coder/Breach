@@ -344,7 +344,6 @@ pub fn carries(who: Who) -> Option<Gear> {
         Who::Tobb => Gear::Spear,
         Who::Pip => Gear::Wooden,
         Who::Noriko => Gear::Holy,
-        Who::Hal => Gear::Lamppole,
         _ => return None,
     })
 }
@@ -384,7 +383,7 @@ pub fn reach(g: Gear) -> f32 {
         Gear::Door => 0.60,
         Gear::Knocker => 0.72,
         Gear::Candlestaff => 0.90,
-        Gear::Lamppole => crate::people::hal_things::UP,
+        Gear::Lamppole => 1.55,
         Gear::Snuff => 1.10,
         Gear::Halberd => 1.45,
         Gear::Lantern => 0.30,
@@ -1677,8 +1676,6 @@ pub enum Who {
     Pym,
     /// Five metres of patience: a long dark coat, brass buttons, small lanterns on the brim of his hat, and the face of somebody one knows.
     Hal,
-    /// The same when his shift is over: shirtsleeves, and the coat over his arm.
-    HalHome,
     /// An imp with a candle for a head, which steals light.
     Wickling,
     /// The one that shouts at the others and carries the snuffer.
@@ -1750,7 +1747,6 @@ pub const ALL: &[(Who, &str)] = &[
     (Who::Quince, "quince"),
     (Who::Pym, "pym"),
     (Who::Hal, "hal"),
-    (Who::HalHome, "halhome"),
     (Who::Wickling, "wickling"),
     (Who::Snuffer, "snuffer"),
     (Who::Usher, "usher"),
@@ -1816,7 +1812,6 @@ fn dress(who: Who) -> Body {
         Who::Quince => crate::people::town::quince(),
         Who::Pym => crate::people::town::pym(),
         Who::Hal => crate::people::hal::hal(),
-        Who::HalHome => crate::people::hal::hal_home(),
         Who::Wickling => crate::monsters::folk::wickling(),
         Who::Snuffer => crate::monsters::folk::snuffer(),
         Who::Usher => crate::monsters::folk::usher(),

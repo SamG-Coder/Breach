@@ -316,6 +316,17 @@ fn bank(uv: vec2f, seed: f32) -> vec4f {
       col = mix(col, vec3f(0.01, 0.62, 0.52) * s, cut(heart, e));
       cover = 1.0;
     }
+    case 17: { // a bead of rain on a pane: whatever is behind it stands on its head, so it is light below and dark above
+      let low = smoothstep(0.15, -0.70, v.uv.y + v.uv.x * 0.25);
+      let rim = smoothstep(0.55, 0.92, r) * smoothstep(-0.35, 0.55, v.uv.y);
+      let glint = cut(0.19 - length(v.uv - vec2f(-0.32, 0.40)), ux + uy);
+      col = mix(v.col.rgb * mix(0.55, 1.55, low), v.col.rgb * 0.16, rim);
+      col = mix(col, vec3f(1.10) * on_screen(), glint);
+      a = cut(0.94 - r, ux + uy) * max(mix(0.34, 0.92, max(low, rim)), glint);
+      // Thinner than a pixel it is only a shimmer.
+      a *= sat(1.3 / max(ux, 0.3));
+      cover = 1.0;
+    }
     default: { // tongue of flame
       let y = v.uv.y * 0.5 + 0.5;
       let sway = sin(y * 3.0 + seed * 40.0 - frame.cam.w * 9.0) * 0.20 * y;
@@ -334,7 +345,7 @@ fn bank(uv: vec2f, seed: f32) -> vec4f {
   var near = smoothstep(0.35, 1.3, zs);
   // A cloud that would fill the picture thins out, so that one still sees the fight behind it.
   if (kind >= 8 && kind <= 10) { near *= 1.0 - 0.88 * smoothstep(0.20, 0.42, v.size / max(zs, 0.05)); }
-  if (kind == 0 || kind == 2 || kind == 9) { a = sat(a); } else { a = sat(a) * t.power; }
+  if (kind == 0 || kind == 2 || kind == 9 || kind == 17) { a = sat(a); } else { a = sat(a) * t.power; }
   a *= soft * near;
   if (a < 0.002) { discard; }
   return fx_fog(vec4f(col * a, a * cover), v.w);
