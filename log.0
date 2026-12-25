@@ -1,10 +1,12 @@
-built   34.267762ms: 96 models, 47 placed, 0 lamps
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/st_b0.png
-wrote .work/out/st_b1.png
-wrote .work/out/st_b2.png
-wrote .work/out/st_b3.png
-wrote .work/out/st_b4.png
-wrote .work/out/st_b5.png
-wrote .work/out/st_b6.png
-wrote .work/out/st_b7.png
+setup    1.712313285s
+wrote .work/out/d_ring0.png
+wrote .work/out/d_ring1.png
+wrote .work/out/d_ring2.png
+wrote .work/out/d_ring3.png
+ring     23.42767964s
+wrote .work/out/d_crowd0.png
+crowd    3.040455477s
+wrote .work/out/d_room0.png
+wrote .work/out/d_room1.png
+room     1.820066208s
