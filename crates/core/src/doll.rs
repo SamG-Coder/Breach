@@ -360,7 +360,7 @@ pub fn kept(rig: &Rig, kind: Kind, s: &Solved, worn: f32) -> Option<(Gear, Mat4)
     let hinge = Vec3::X * 0.080 * hs;
     let askew = Quat::from_rotation_y(0.44 * slip) * Quat::from_rotation_z(-0.06 * slip);
     let over = on(bone::HEAD) * put(head + hinge - askew * hinge, askew * Quat::from_rotation_x(-0.46));
-    let round = on(bone::CHEST) * put(rig.rest[bone::NECK as usize] + Vec3::new(0.0, 0.036, -0.030), Quat::from_rotation_x(1.76));
+    let round = on(bone::CHEST) * put(rig.rest[bone::NECK as usize] + Vec3::new(0.0, 0.020, -0.038), Quat::from_rotation_x(2.02));
     let t = smoothstep(0.0, 1.0, worn);
     let m = match t {
         0.0 => round,

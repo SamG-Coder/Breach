@@ -1,6 +1,7 @@
 //! The rest of the house: the caretaker, Accounts, Claims, Legal, and the noodle bar across the road.
 
 use super::office::strand;
+use super::office_print::*;
 use super::office_things as things;
 use super::office_wear::*;
 use crate::body::*;
@@ -174,8 +175,11 @@ pub(crate) fn halvard() -> Body {
     b.attach(HEAD, m);
 
     let folds = b.creases(0.0068);
+    let at = b.mesh.idx.len();
     b.wear_folded(&shirt, 0.0128, 0.045, Some(&folds), &|_, _| brick);
-    checked(&mut b, &shirt, 0.56, h.y + 0.10, brick.tint(0.42), milk);
+    let print = Print::of(&b, at);
+    let long = b.j(ARM[R]).distance(b.j(FORE[R])) + 0.53 * b.j(FORE[R]).distance(b.j(HAND[R]));
+    checked(&mut b, &print, &overall, waist - 0.02, long, brick.tint(0.42), milk);
     b.wear(&vest, 0.0090, 0.02, &|_, _| milk);
     b.band(&vest, &ring(n, n.y - 0.018, Vec2::splat(0.080), 0.0, 1.0, 26), 0.0130, 0.0036, 0.0006, milk.tint(0.88));
     b.elbows(&shirt, brick);
@@ -285,47 +289,44 @@ pub(crate) fn halvard() -> Body {
     b
 }
 
-/// Rings and lines on a shirt, broad dark ones and fine pale ones between them: sleeves down to `upto`,
-/// the trunk down to the height `foot`.
-fn checked(b: &mut Body, f: &Field, upto: f32, foot: f32, dark: Mat, pale: Mat) {
+/// A checked shirt: broad dark rows and fine pale ones, across and along, down to the height `foot` and
+/// `long` metres down the sleeves. What lies under `over` is not worth the ink.
+fn checked(b: &mut Body, on: &Print, over: &Field, foot: f32, long: f32, dark: Mat, pale: Mat) {
     const STEP: f32 = 0.0225;
-    let kind = |i: usize, broad: f32| if i.is_multiple_of(2) { (broad, dark) } else { (0.0036, pale) };
     let n = b.j(NECK);
-    for s in 0..2 {
-        let (a, e, w) = (b.j(ARM[s]), b.j(FORE[s]), b.j(HAND[s]));
-        let (l0, l1) = (a.distance(e), e.distance(w));
-        let long = l0 + l1 * upto;
-        for i in 0..((long - 0.052) / STEP) as usize {
-            let d = 0.052 + STEP * i as f32;
-            let ring = if d < l0 { around(a, e, d / l0, 0.085, 22) } else { around(e, w, (d - l0) / l1, 0.075, 22) };
-            let (wide, m) = kind(i, 0.0150);
-            b.band(f, &ring, wide, 0.0010, 0.0004, m);
-        }
-        let x = (e - a).normalize().cross(Vec3::Z).normalize();
-        for k in 0..10 {
-            let q = k as f32 / 10.0 * TAU;
-            let o = (x * q.cos() + Vec3::Z * q.sin()) * 0.085;
-            let line: Vec<Vec3> = (0..=16).map(|i| { let d = lerp(0.050, long - 0.012, i as f32 / 16.0); if d < l0 { a.lerp(e, d / l0) + o } else { e.lerp(w, (d - l0) / l1) + o } }).collect();
-            let (wide, m) = kind(k, 0.0135);
-            b.band(f, &line, wide, 0.0010, 0.0004, m);
-        }
+    let across = |i: usize| if i.is_multiple_of(2) { (0.0150, 0.0008, dark) } else { (0.0034, 0.0015, pale) };
+    let along = |i: usize| if i.is_multiple_of(2) { (0.0135, 0.0011, dark.tint(0.84)) } else { (0.0034, 0.0018, pale) };
+    let trunk = Chart::trunk(b).under(over);
+    for i in 0..((n.y - 0.034 - foot) / STEP) as usize {
+        let (w, lift, m) = across(i);
+        on.line(b, &trunk, &round(n.y - 0.034 - STEP * i as f32), w, lift, m);
     }
-    // Rows from side to side, in front and behind.
-    let rows = ((n.y - 0.072 - foot) / STEP) as usize;
-    for (z, d) in [(-0.4f32, Vec3::Z), (0.4, Vec3::NEG_Z)] {
-        for i in 0..rows {
-            let row: Vec<Vec3> = (0..=18).map(|k| meet(f, v3(lerp(-0.150, 0.150, k as f32 / 18.0), n.y - 0.072 - STEP * i as f32, z), d)).collect();
-            let (wide, m) = kind(i, 0.0150);
-            b.band(f, &row, wide, 0.0010, 0.0004, m);
-        }
-    }
-    // And lines that go up in front, over the shoulder and down again.
-    let mid = n.y - 0.170;
+    // Up in front, over the shoulder and down behind; and what is left of them at the sides.
+    let over_ = Chart::over(b, n.y - 0.170).under(over).only(|p| p.y > foot);
     for i in 0..13 {
-        let x = -0.135 + STEP * i as f32;
-        let line: Vec<Vec3> = (0..=28).map(|k| { let a = lerp(-0.62, PI + 0.62, k as f32 / 28.0); let o = v3(0.0, a.sin(), -a.cos()); meet(f, v3(x, mid, 0.0) + o * 0.34, -o) }).collect();
-        let (wide, m) = kind(i, 0.0135);
-        b.band(f, &line, wide, 0.0010, 0.0004, m);
+        let (w, lift, m) = along(i);
+        let line: Vec<Vec2> = (0..=24).map(|k| Vec2::new((i as f32 - 6.0) * STEP, lerp(-1.18, PI + 1.18, k as f32 / 24.0))).collect();
+        on.line(b, &over_, &line, w, lift, m);
+    }
+    for s in [-1.0f32, 1.0] {
+        for i in 0..5 {
+            let (w, lift, m) = along(i + 1);
+            let line: Vec<Vec2> = (0..=10).map(|k| Vec2::new(s * (1.26 + 0.155 * i as f32), lerp(foot, n.y - 0.120, k as f32 / 10.0))).collect();
+            on.line(b, &trunk, &line, w, lift, m);
+        }
+    }
+    for s in 0..2 {
+        let arm = Chart::sleeve(b, s);
+        for i in 0..((long - SEAM - 0.010) / STEP) as usize {
+            let (w, lift, m) = across(i + 1);
+            on.line(b, &arm, &round(SEAM + 0.010 + STEP * i as f32), w, lift, m);
+        }
+        for i in 0..14 {
+            let (w, lift, m) = along(i);
+            let line: Vec<Vec2> = (0..=16).map(|k| Vec2::new(i as f32 / 14.0 * TAU, lerp(SEAM + 0.001, long, k as f32 / 16.0))).collect();
+            on.line(b, &arm, &line, w, lift, m);
+        }
+        on.line(b, &arm, &round(SEAM + 0.0025), 0.0030, 0.0022, dark.tint(0.5));
     }
 }
 
@@ -442,6 +443,7 @@ pub(crate) fn gwen() -> Body {
         let far = x - 28.0;
         locks.push(l([30.0 + far * 0.10, 70.0], [x, y, front(x, y) + 8.0 + 0.05 * far.abs()], w, up, -far * 0.17));
     }
+    b.hair(&hair, &locks);
     // Earrings that arrive a moment after she does.
     for s in 0..2 {
         let ear = b.head() + v3(SIDE[s] * 0.0815, -0.0470, 0.0100) * b.build.head;
@@ -595,43 +597,34 @@ pub(crate) fn osman() -> Body {
     b.wear_folded(&pants, 0.0140, 0.04, Some(&folds), &|_, _| cloth(0x5b4d44));
     b.trousers(&pants, cloth(0x5b4d44));
     b.wear(&shirt, 0.0135, 0.04, &|_, _| cloth(0xbcd3ea));
+    let at = b.mesh.idx.len();
     b.wear_folded(&jumper, 0.0122, 0.045, Some(&folds), &|_, _| pine);
+    let print = Print::of(&b, at);
     b.seams(&jumper, pine, false, &[]);
     b.elbows(&jumper, pine);
     b.neckline(&whole, neck, 0.0200, pine.tint(0.62));
     b.flaps(&shirt, Vec2::new(0.058, 0.058), 0.040, 0.036, 0.052, 0.30, cloth(0xbcd3ea));
     openings(&mut b, 0.94, 0.036, [0.0560, 0.0500], pine.tint(0.72), 18);
     // The pattern: a yoke, a snowfall below it, and the same again round both arms. No reindeer were asked.
-    // Each row runs from one sleeve to the other, in front and then behind.
-    let row = |b: &mut Body, y: f32, w: f32, m: Mat, waves: Option<(f32, usize)>| {
-        let (high, k) = waves.unwrap_or((0.0, 12));
-        for (z, d) in [(-0.4f32, Vec3::Z), (0.4, Vec3::NEG_Z)] {
-            let path: Vec<Vec3> = (0..=k * 2).map(|i| meet(&whole, v3(lerp(-0.168, 0.168, i as f32 / (k * 2) as f32), y + high * if i % 2 == 0 { 0.5 } else { -0.5 }, z), d)).collect();
-            b.band(&whole, &path, w, 0.0010, 0.0004, m);
-        }
-    };
+    let trunk = Chart::trunk(&b);
     let y0 = c.y + 0.050;
-    row(&mut b, y0 - 0.052, 0.0080, milk, None);
-    row(&mut b, y0 - 0.030, 0.0058, milk, Some((0.022, 11)));
-    row(&mut b, y0 - 0.008, 0.0110, red, None);
-    row(&mut b, y0 + 0.020, 0.0064, milk, Some((0.030, 9)));
-    row(&mut b, y0 + 0.020, 0.0064, milk, Some((-0.030, 9)));
-    row(&mut b, y0 + 0.048, 0.0110, red, None);
-    row(&mut b, y0 + 0.068, 0.0058, straw, Some((0.018, 12)));
-    for (i, j) in (0..5).flat_map(|j| (0..12).map(move |i| (i, j))) {
-        let a = (i as f32 + 0.5 * (j % 2) as f32) / 12.0 * TAU;
+    for (y, w, m) in [(-0.054f32, 0.0080f32, milk), (-0.008, 0.0110, red), (0.048, 0.0110, red), (0.088, 0.0080, milk)] {
+        print.line(&mut b, &trunk, &round(y0 + y), w, 0.0009, m);
+    }
+    for (y, high, waves, w, m) in [(-0.031f32, 0.022f32, 27usize, 0.0056f32, milk), (0.020, 0.028, 20, 0.0060, milk), (0.020, -0.028, 20, 0.0060, milk), (0.068, 0.018, 30, 0.0054, straw)] {
+        print.line(&mut b, &trunk, &zigzag(y0 + y, high, waves), w, if high < 0.0 { 0.0013 } else { 0.0010 }, m);
+    }
+    for (i, j) in (0..5).flat_map(|j| (0..14).map(move |i| (i, j))) {
+        let a = (i as f32 + 0.5 * (j % 2) as f32) / 14.0 * TAU;
         flake(&mut b, &whole, v3(h.x + a.sin() * 0.3, h.y + 0.022 + 0.046 * j as f32, h.z + a.cos() * 0.3), milk);
     }
-    let rest = b.rig.rest;
     for s in 0..2 {
-        let (a, e, w) = (rest[ARM[s] as usize], rest[FORE[s] as usize], rest[HAND[s] as usize]);
-        for (p, q, t, wide, m) in [(a, e, 0.42f32, 0.0080f32, milk), (a, e, 0.58, 0.0110, red), (a, e, 0.74, 0.0080, milk), (e, w, 0.62, 0.0080, milk), (e, w, 0.74, 0.0100, red)] {
-            b.band(&whole, &around(p, q, t, 0.095, 24), wide, 0.0010, 0.0004, m);
+        let arm = Chart::sleeve(&b, s);
+        for (y, w, m) in [(0.112f32, 0.0080f32, milk), (0.150, 0.0110, red), (0.206, 0.0110, red), (0.246, 0.0080, milk), (0.420, 0.0080, milk), (0.448, 0.0100, red)] {
+            print.line(&mut b, &arm, &round(y), w, 0.0009, m);
         }
-        for (p, q, t) in [(a, e, 0.50f32), (a, e, 0.66)] {
-            let x = (q - p).normalize();
-            let line: Vec<Vec3> = around(p, q, t, 0.095, 24).into_iter().enumerate().map(|(i, v)| v + x * if i % 2 == 0 { 0.008 } else { -0.008 }).collect();
-            b.band(&whole, &line, 0.0050, 0.0010, 0.0004, straw);
+        for (y, high, waves, w, m) in [(0.131f32, 0.018f32, 12usize, 0.0052f32, straw), (0.178, 0.028, 8, 0.0058, milk), (0.178, -0.028, 8, 0.0058, milk), (0.226, 0.018, 12, 0.0052, straw)] {
+            print.line(&mut b, &arm, &zigzag(y, high, waves), w, if high < 0.0 { 0.0013 } else { 0.0010 }, m);
         }
     }
     let hem = ring(h, h.y - 0.014, Vec2::new(0.20, 0.17), 0.0, 1.0, 44);
@@ -948,18 +941,21 @@ fn towel(b: &mut Body, on: &Field, foot: f32) {
     let mut m = Builder::new();
     let (cream, blue) = (cloth(0xcfe3e0), cloth(0x3f7f9c));
     let rows = 44;
-    let at = |t: f32, u: f32| {
+    let raised = |t: f32, u: f32, lift: f32| {
         let p = curve(&way, t);
         let (q, nn) = project(on, p + Vec3::X * u * 0.046);
         // Folded once lengthwise, so one edge is fatter than the other.
-        q + nn * (0.0115 + 0.0030 * (u * 4.0 + t * 9.0).sin() + 0.0040 * (1.0 - (u + 1.0) * 0.5))
+        q + nn * (0.0115 + 0.0030 * (u * 4.0 + t * 9.0).sin() + 0.0040 * (1.0 - (u + 1.0) * 0.5) + lift)
     };
+    let at = |t: f32, u: f32| raised(t, u, 0.0);
+    let away = |p: Vec3| p - v3(-0.10, n.y - 0.15, 0.0);
+    m.with(cream);
     let net: Vec<Vec<Vec3>> = (0..=rows).map(|j| (0..=8).map(|i| at(j as f32 / rows as f32, i as f32 / 4.0 - 1.0)).collect()).collect();
-    for (k, r) in net.windows(2).enumerate() {
-        let t = (k as f32 + 0.5) / rows as f32;
-        let striped = [0.040f32, 0.075, 0.110, 0.890, 0.925, 0.960].iter().any(|s| (t - s).abs() < 0.0125);
-        m.with(if striped { blue } else { cream });
-        grid(&mut m, r, &|p| p - v3(-0.10, n.y - 0.15, 0.0));
+    grid(&mut m, &net, &away);
+    m.with(blue);
+    for t in [0.040f32, 0.075, 0.110, 0.890, 0.925, 0.960] {
+        let strip: Vec<Vec<Vec3>> = (0..=2).map(|j| (0..=8).map(|i| raised(t + 0.0115 * (j as f32 - 1.0), i as f32 / 4.0 - 1.0, 0.0010)).collect()).collect();
+        grid(&mut m, &strip, &away);
     }
     m.with(cream.tint(0.66));
     for u in [-1.0f32, 1.0] {

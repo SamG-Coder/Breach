@@ -27,35 +27,11 @@ pub(crate) fn around(a: Vec3, b: Vec3, t: f32, r: f32, n: usize) -> Vec<Vec3> {
     (0..=n).map(|i| { let q = i as f32 / n as f32 * TAU; a.lerp(b, t) + (x * q.cos() + Vec3::Z * q.sin()) * r }).collect()
 }
 
-/// Where a straight line from `p` along `d` meets the cloth. The nearest place on a slope is not the
-/// one in front of us, so whatever is drawn on shoulders and chest is laid on from in front.
-pub(crate) fn meet(f: &Field, mut p: Vec3, d: Vec3) -> Vec3 {
-    for _ in 0..48 {
-        let x = f.eval(p);
-        if x < 0.0005 {
-            break;
-        }
-        p += d * x * 0.85;
-    }
-    p
-}
-
 /// Leaves of what is worn under a jacket only as much as shows in front, `half` to either side: the
 /// rest would come through under the arms.
 pub(crate) fn inlay(b: &Body, f: &mut Field, half: f32) {
     for x in [-1.0f32, 1.0] {
         f.carve_block(b.j(CHEST) + v3(x * (half + 0.25), 0.0, 0.0), v3(0.25, 0.6, 0.4), Quat::IDENTITY, 0.004);
-    }
-}
-
-/// A line across a garment with holes in it: laid out on the `whole` of it, but only where something
-/// is `left`.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn across(b: &mut Body, whole: &Field, left: &Field, path: &[Vec3], w: f32, t: f32, lift: f32, m: Mat) {
-    let on: Vec<Option<Vec3>> = path.iter().map(|p| project(whole, *p).0).map(|q| (left.eval(q).abs() < 0.004).then_some(q)).collect();
-    for run in on.split(|q| q.is_none()).filter(|r| r.len() > 1) {
-        let run: Vec<Vec3> = run.iter().flatten().copied().collect();
-        b.band(whole, &run, w, t, lift, m);
     }
 }
 

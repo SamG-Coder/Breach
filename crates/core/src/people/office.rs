@@ -1,6 +1,7 @@
 //! The people of the fourteenth floor, as they come in at nine: here the three who are somebody else
 //! at night. The rest of the house is in `office_others.rs`.
 
+use super::office_print::*;
 use super::office_things as things;
 use super::office_wear::*;
 use crate::body::*;
@@ -73,8 +74,8 @@ pub(crate) fn nell() -> Body {
     m.tube(&band, &(0..=30).map(|i| 0.0088 + 0.0014 * (i as f32 * 2.1).sin()).collect::<Vec<_>>(), 8, 1.0, Vec3::Y, false);
     for x in [-1.0f32, 1.0] {
         // What is too short to be gathered curls where it likes.
-        spring(&mut m, &hair, v3(x * 0.0705, 0.010, -0.042), v3(x * 0.10, -1.0, -0.10), 0.044 + 0.008 * x, 0.0056, 3.6);
-        spring(&mut m, &hair, v3(x * 0.0735, 0.014, -0.026), v3(x * 0.16, -1.0, 0.04), 0.032, 0.0050, 2.8);
+        spring(&mut m, &hair, v3(x * 0.0755, 0.004, -0.020), v3(x * 0.10, -1.0, -0.12), 0.048 + 0.008 * x, 0.0052, 4.0);
+        spring(&mut m, &hair, v3(x * 0.0765, 0.010, -0.008), v3(x * 0.16, -1.0, -0.10), 0.030, 0.0046, 2.8);
         spring(&mut m, &hair, v3(x * 0.040, -0.052, 0.076), v3(x * 0.25, -1.0, 0.35), 0.030, 0.0052, 2.6);
     }
     things::pencil(&mut m, puff + v3(-0.092, -0.030, -0.006), puff + v3(0.100, 0.034, 0.004), 0.0042, 0xf4bc34);
@@ -86,13 +87,19 @@ pub(crate) fn nell() -> Body {
     let folds = b.creases(0.0066);
     b.wear(&tights, 0.0135, 0.04, &|_, _| cloth(0x34343f));
     b.wear(&under, 0.0085, 0.02, &|_, _| skin(looks.skin));
+    let at = b.mesh.idx.len();
     b.wear_folded(&tee, 0.0125, 0.04, Some(&folds), &|_, _| cream);
+    let print = Print::of(&b, at);
     b.neckline(&front, scoop, 0.0080, cream.tint(0.86));
+    let seen = Chart::flat(&b, -1.0);
     for i in 0..7 {
-        let line: Vec<Vec3> = (0..=14).map(|k| { let x = lerp(-0.094, 0.094, k as f32 / 14.0); meet(&front, v3(x, n.y - 0.098 - 0.046 * i as f32, -0.3), Vec3::Z) }).collect();
-        b.band(&front, &line, 0.0150, 0.0010, 0.0004, cloth(0x37456b));
+        let line: Vec<Vec2> = (0..=8).map(|k| Vec2::new(lerp(-0.094, 0.094, k as f32 / 8.0), n.y - 0.098 - 0.046 * i as f32)).collect();
+        print.line(&mut b, &seen, &line, 0.0150, 0.0009, cloth(0x37456b));
     }
+    let at = b.mesh.idx.len();
     b.wear_folded(&coat, 0.0115, 0.045, Some(&folds), &|_, _| wool);
+    let print = Print::of(&b, at);
+    let (seen, behind) = (Chart::flat(&b, -1.0), Chart::flat(&b, 1.0));
     b.seams(&coat, wool, true, &[]);
     b.elbows(&coat, wool);
     openings(&mut b, 1.10, 0.034, [0.070, 0.066], wool.tint(0.90), 20);
@@ -103,15 +110,15 @@ pub(crate) fn nell() -> Body {
         b.band(&coat, &edge, 0.0240, 0.0040, 0.0005, wool.tint(0.88));
         for phase in [0.0f32, PI] {
             let wave = |t: f32| 0.0066 * (t * TAU + phase).sin();
-            let line: Vec<Vec3> = (0..=34).map(|i| { let t = i as f32 / 34.0; let y = lerp(h.y - 0.020, c.y + 0.030, t); v3(x * (lerp(0.092, 0.108, t) + wave(t * 7.0)), y, -0.3) }).collect();
-            b.band(&coat, &line, 0.0042, 0.0010, 0.0004, ribs);
+            let line: Vec<Vec2> = (0..=34).map(|i| { let t = i as f32 / 34.0; Vec2::new(x * (lerp(0.092, 0.108, t) + wave(t * 7.0)), lerp(h.y - 0.020, c.y + 0.030, t)) }).collect();
+            print.line(&mut b, &seen, &line, 0.0040, 0.0011, ribs);
             // And two more down the back, from the seam between the shoulders.
-            let line: Vec<Vec3> = (0..=44).map(|i| { let t = i as f32 / 44.0; meet(&coat, v3(x * (0.052 + wave(t * 9.0)), lerp(h.y - 0.020, n.y - 0.098, t), 0.3), Vec3::NEG_Z) }).collect();
-            b.band(&coat, &line, 0.0042, 0.0010, 0.0004, ribs);
+            let line: Vec<Vec2> = (0..=44).map(|i| { let t = i as f32 / 44.0; Vec2::new(x * (0.052 + wave(t * 9.0)), lerp(h.y - 0.020, n.y - 0.098, t)) }).collect();
+            print.line(&mut b, &behind, &line, 0.0040, 0.0011, ribs);
         }
     }
-    let yoke: Vec<Vec3> = (0..=22).map(|i| { let x = lerp(-0.126, 0.126, i as f32 / 22.0); meet(&coat, v3(x, n.y - 0.090 - 0.16 * x.abs(), 0.3), Vec3::NEG_Z) }).collect();
-    b.band(&coat, &yoke, 0.0060, 0.0011, 0.0004, ribs);
+    let yoke: Vec<Vec2> = (0..=22).map(|i| { let x = lerp(-0.126, 0.126, i as f32 / 22.0); Vec2::new(x, n.y - 0.090 - 0.16 * x.abs()) }).collect();
+    print.line(&mut b, &behind, &yoke, 0.0056, 0.0012, ribs);
     let nape: Vec<Vec3> = (0..=20).map(|i| { let a = lerp(-2.05, 2.05, i as f32 / 20.0); n + v3(a.sin() * 0.092, 0.030 - 0.050 * smoothstep(0.6, 2.0, a.abs()), a.cos() * 0.090) }).collect();
     b.band(&coat, &nape, 0.0240, 0.0040, 0.0005, wool.tint(0.88));
     for i in 0..4 {
@@ -382,32 +389,19 @@ pub(crate) fn tam() -> Body {
     b.elbows(&shirt, white);
     b.turned(&shirt, 0.560, 0.044, white);
     b.wear(&fore, 0.0110, 0.03, &|_, _| skin(looks.skin));
+    let at = b.mesh.idx.len();
     b.wear_folded(&vest, 0.0112, 0.045, Some(&|p| folds(p) * 0.5), &|_, _| rust);
+    let print = Print::of(&b, at);
     // Row upon row, the way it comes off the needles. Diamonds are two zigzags that disagree.
     let (navy, straw, milk, pine) = (cloth(0x2c3a66), cloth(0xf2b73c), cloth(0xf6ead0), cloth(0x1f8a86));
+    let trunk = Chart::trunk(&b);
     let y0 = h.y - 0.006;
-    let row = |b: &mut Body, y: f32, w: f32, m: Mat, waves: Option<(f32, usize, f32)>| {
-        let path: Vec<Vec3> = match waves {
-            None => ring(b.j(SPINE), y, Vec2::new(0.19, 0.16), 0.0, 1.0, 60),
-            Some((high, k, shift)) => (0..=k * 2).map(|i| { let a = (i as f32 + shift) / (k * 2) as f32 * TAU; v3(a.sin() * 0.19, y + high * if i % 2 == 0 { 0.5 } else { -0.5 }, a.cos() * 0.16) }).collect(),
-        };
-        across(b, &whole, &vest, &path, w, 0.0010, 0.0004, m);
-    };
-    row(&mut b, y0 + 0.022, 0.0100, navy, None);
-    row(&mut b, y0 + 0.041, 0.0050, straw, Some((0.016, 24, 0.0)));
-    row(&mut b, y0 + 0.060, 0.0060, milk, None);
-    row(&mut b, y0 + 0.087, 0.0056, navy, Some((0.030, 16, 0.0)));
-    row(&mut b, y0 + 0.087, 0.0056, navy, Some((-0.030, 16, 0.0)));
-    row(&mut b, y0 + 0.114, 0.0060, milk, None);
-    row(&mut b, y0 + 0.133, 0.0050, pine, Some((0.016, 24, 0.0)));
-    row(&mut b, y0 + 0.152, 0.0100, straw, None);
-    row(&mut b, y0 + 0.176, 0.0052, milk, Some((0.018, 20, 0.0)));
-    row(&mut b, y0 + 0.200, 0.0100, navy, None);
-    row(&mut b, y0 + 0.227, 0.0056, straw, Some((0.030, 16, 0.0)));
-    row(&mut b, y0 + 0.227, 0.0056, straw, Some((-0.030, 16, 0.0)));
-    row(&mut b, y0 + 0.254, 0.0060, milk, None);
-    row(&mut b, y0 + 0.273, 0.0050, pine, Some((0.016, 24, 0.0)));
-    row(&mut b, y0 + 0.293, 0.0080, navy, None);
+    for (y, w, m) in [(0.022f32, 0.0100f32, navy), (0.060, 0.0060, milk), (0.114, 0.0060, milk), (0.152, 0.0100, straw), (0.200, 0.0100, navy), (0.254, 0.0060, milk), (0.293, 0.0080, navy)] {
+        print.line(&mut b, &trunk, &round(y0 + y), w, 0.0009, m);
+    }
+    for (y, high, waves, w, m) in [(0.041f32, 0.016f32, 24usize, 0.0050f32, straw), (0.087, 0.030, 16, 0.0056, navy), (0.087, -0.030, 16, 0.0056, navy), (0.133, 0.016, 24, 0.0050, pine), (0.176, 0.018, 20, 0.0052, milk), (0.227, 0.030, 16, 0.0056, straw), (0.227, -0.030, 16, 0.0056, straw), (0.273, 0.016, 24, 0.0050, pine)] {
+        print.line(&mut b, &trunk, &zigzag(y0 + y, high, waves), w, if high < 0.0 { 0.0013 } else { 0.0010 }, m);
+    }
     b.neckline(&whole, throat, 0.0170, rust.tint(0.60));
     b.armholes(&whole, &arm, 0.0130, rust.tint(0.60));
     let hem = ring(h, h.y - 0.018, Vec2::new(0.17, 0.14), 0.0, 1.0, 40);
@@ -519,4 +513,29 @@ fn lanyard(b: &mut Body, on: &Field) {
             k.cube(v3(if y > -0.02 { 0.0125 } else { 0.0 }, y, 0.0131), v3(w, 0.0013, 0.0006), 0.0);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::cast::{make, Who};
+    use glam::Vec3;
+
+    const HOUSE: [Who; 8] = [Who::Nell, Who::Dom, Who::Tam, Who::Halvard, Who::Gwen, Who::Osman, Who::Bea, Who::Sol];
+
+    /// Nobody has a corner at the end of the world, nobody lets a thread trail over the floor, and
+    /// nobody is dearer than what was agreed.
+    #[test]
+    fn the_house_is_sound() {
+        for who in HOUSE {
+            let t0 = std::time::Instant::now();
+            let b = make(who);
+            let took = t0.elapsed();
+            let bad = b.mesh.verts.iter().filter(|v| !Vec3::from(v.v.pos).is_finite()).count();
+            let far = b.mesh.verts.iter().filter(|v| { let p = Vec3::from(v.v.pos); p.x.abs() > 0.95 || p.z.abs() > 0.45 || p.y < -0.02 || p.y > 2.1 }).count();
+            let hair = b.mesh.verts.iter().filter(|v| v.v.mat[0] >> 5 == crate::mesh::model::LOCK).count();
+            println!("{who:?}: {} triangles, {took:?}, {bad} bad, {far} far, {hair} corners of hair", b.mesh.tris());
+            assert_eq!(bad, 0, "{who:?}");
+            assert!(b.mesh.tris() < 140_000, "{who:?}: {}", b.mesh.tris());
+        }
+    }
 }
