@@ -1,1 +1,1 @@
-shot looks .work/out/d%.png slot=you row=outfit turn=0.4,3.6 shot=whole cols=6 -- slot=you row=outfit set=bottoms:1,frame:5 turn=0.4 shot=whole cols=6 -- row=frame turn=0.3 shot=whole cols=6 -- row=face:0-11 turn=0.6 shot=face cols=6 -- slot=you row=hair.cut turn=0.5 shot=bust cols=8 fast=1 warm=4
+cg test hal

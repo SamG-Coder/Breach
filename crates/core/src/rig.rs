@@ -82,20 +82,6 @@ impl Default for Build {
     }
 }
 
-/// How a body carries itself, whatever it is doing. Nothing at all is as the poses have it.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
-pub struct Stance {
-    /// Feet further apart, in leg lengths.
-    pub feet: f32,
-    /// Hanging arms further away from the sides, in arm lengths.
-    pub arms: f32,
-    /// Bent back, in radians; under 0 the chest is out.
-    pub stoop: f32,
-    /// The head pushed forward.
-    pub chin: f32,
-}
-
 #[derive(Clone, Debug)]
 pub struct Rig {
     pub rest: [Vec3; COUNT],
@@ -104,7 +90,6 @@ pub struct Rig {
     pub head: f32,
     /// How stout: cloth keeps this far from the legs.
     pub bulk: f32,
-    pub stance: Stance,
 }
 
 impl Rig {
@@ -137,7 +122,7 @@ impl Rig {
             p[FOOT[s] as usize] = v(x * (hx + 0.006), ankle, 0.018);
             p[TOE[s] as usize] = v(x * (hx + 0.012), 0.028, -0.125);
         }
-        Rig { rest: p, chains: vec![], scale: b.scale, head: b.head, bulk: b.bulk, stance: Stance::default() }
+        Rig { rest: p, chains: vec![], scale: b.scale, head: b.head, bulk: b.bulk }
     }
 
     pub fn arm_len(&self) -> f32 {
@@ -303,25 +288,7 @@ pub struct Solved {
 }
 
 impl Rig {
-    /// A pose as this body takes it.
-    fn held(&self, p: &Pose) -> Pose {
-        let (k, mut p) = (&self.stance, *p);
-        for s in 0..2 {
-            p.foot[s].x += SIDE[s] * k.feet;
-            p.sole[s].y += k.feet * 1.6;
-            // Only an arm that hangs has to go round the belly.
-            let hangs = smoothstep(-0.45, -0.85, p.hand[s].y);
-            p.hand[s].x += SIDE[s] * k.arms * hangs;
-            p.elbow[s].x += SIDE[s] * k.arms * 2.2 * hangs;
-        }
-        // The eyes stay on the horizon.
-        p.torso.x += k.stoop;
-        p.head.x += k.chin - k.stoop * 0.85;
-        p
-    }
-
     pub fn solve(&self, p: &Pose) -> Solved {
-        let p = &self.held(p);
         let r = &self.rest;
         let mut pos = *r;
         let mut rot = [Quat::IDENTITY; COUNT];
@@ -503,6 +470,7 @@ impl Strings {
         });
         let legs = trunk.end..balls.len();
         let axis = at(HIPS);
+        let floor = world.w_axis.y + 0.012 * scale;
         let steps = 2;
         let h = (dt / steps as f32).min(1.0 / 50.0);
         let outward: Vec<Vec3> = rig
@@ -587,6 +555,11 @@ impl Strings {
                                 let down = (k as f32 * 1.6 / n as f32).min(1.0);
                                 let d = out(p[k], down);
                                 p[k] += d;
+                                // Whoever sits down in a long coat sits on it, and the rest lies round him.
+                                let sunk = floor - p[k].y;
+                                if sunk > 0.0 {
+                                    p[k] += Vec3::Y * sunk + away * sunk * 0.35;
+                                }
                                 // A knee must not slip through between two joints either.
                                 for t in [0.33f32, 0.67] {
                                     let (a, b) = (p[k - 1], p[k]);
@@ -613,6 +586,11 @@ impl Strings {
                 }
             }
         }
+    }
+
+    /// The points of one string as it hangs now, in the world.
+    pub fn string(&self, i: usize) -> &[Vec3] {
+        self.p.get(i).map_or(&[], |p| p)
     }
 
     pub fn joints(&self, rig: &Rig, s: &Solved, world: &Mat4, out: &mut Vec<Joint>) {
