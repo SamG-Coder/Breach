@@ -1,7 +1,3 @@
-built   18.191314ms: 118 models, 355 placed, 55 lamps
+built   107.030845ms: 98037 triangles, 132 joints
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/e0.png
-wrote .work/out/e1.png
-wrote .work/out/e2.png
-wrote .work/out/e3.png
-wrote .work/out/e4.png
+wrote .work/out/r3.png
