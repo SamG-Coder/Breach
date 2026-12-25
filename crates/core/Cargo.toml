@@ -1,0 +1,10 @@
+[package]
+name = "breach-core"
+description = "Breach: world generation, meshing, animation, combat, quests and the Aldovic companion. No GPU code."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true
+bytemuck.workspace = true
