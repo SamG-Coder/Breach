@@ -1,11 +1,8 @@
-//! The land of the Marches as a heightfield: a plan drawn by hand (how high the country lies, where
-//! it breaks off into the sea, the gorge, the red table with the Cut in it, the great step behind it
-//! all), roughened by noise, worn down by simulated rain, then cut with a knife where there are
-//! cliffs, and levelled wherever somebody has to stand.
+//! The heightfield: shaped by noise, worn down by simulated rain, then cut and
+//! levelled where the level design needs a lake, a river, roads and a village.
 //!
-//! +X is east, +Z is south. The sea lies at [`SEA`], far below everything one can walk on.
+//! +X is east, +Z is south. The water surface is y = 0 everywhere.
 
-use crate::marches::ground;
 use crate::math::*;
 use glam::{Vec2, Vec3};
 
@@ -17,199 +14,86 @@ pub const GRID: usize = 2048;
 pub const CELL: f32 = WORLD / GRID as f32;
 /// Biome map samples per side.
 pub const BIOME: usize = 1024;
-/// Samples per side of the two maps that say what the ground is like.
-pub const LAND: usize = 512;
-/// Height of the sea, and of the river that runs into it.
-pub const SEA: f32 = -31.0;
 
 const SEED: u32 = 7331;
 
 /// Named places. The rest of the game refers to these rather than coordinates.
 pub mod place {
     use glam::Vec2;
-    pub const LANDFALL: Vec2 = Vec2::new(-330.0, 360.0);
-    /// Middle of the bridge, and the way over it towards the town.
-    pub const TOLLBRIDGE: Vec2 = Vec2::new(-130.0, 215.0);
-    pub const OVER: Vec2 = Vec2::new(std::f32::consts::FRAC_1_SQRT_2, -std::f32::consts::FRAC_1_SQRT_2);
-    /// The round place before it, where one pays.
-    pub const TOLL: Vec2 = Vec2::new(-151.9, 236.9);
-    pub const THRESHOLD: Vec2 = Vec2::new(0.0, 20.0);
-    /// Both ends of the broken wall above the town.
-    pub const WALL: [Vec2; 2] = [Vec2::new(-120.0, -75.0), Vec2::new(130.0, -60.0)];
-    pub const PAPERWOOD: Vec2 = Vec2::new(-340.0, -230.0);
-    pub const CUT: Vec2 = Vec2::new(0.0, -340.0);
-    pub const ARCHIVE: Vec2 = Vec2::new(130.0, -520.0);
-    /// The Long Avenue, from its head at the east gate to World's End.
-    pub const AVENUE: [Vec2; 2] = [Vec2::new(95.0, 40.0), Vec2::new(560.0, 110.0)];
-    pub const WORLDS_END: Vec2 = Vec2::new(585.0, 112.0);
-
-    /// Where the river comes over the step.
-    pub const FALLS: Vec2 = Vec2::new(-552.0, 54.0);
-
-    // Names of the last game that some of its rules still ask for.
-    pub const START: Vec2 = LANDFALL;
-    pub const VILLAGE: Vec2 = THRESHOLD;
-    pub const LAKE: Vec2 = Vec2::new(900.0, 200.0);
-    pub const FOREST: Vec2 = PAPERWOOD;
-    pub const CAMP: Vec2 = CUT;
-    pub const RUINS: Vec2 = ARCHIVE;
-    pub const BRIDGE: Vec2 = TOLLBRIDGE;
-    pub const MEADOW: Vec2 = Vec2::new(-345.0, 143.0);
+    pub const START: Vec2 = Vec2::new(-300.0, 330.0);
+    pub const VILLAGE: Vec2 = Vec2::new(0.0, 20.0);
+    pub const LAKE: Vec2 = Vec2::new(345.0, 70.0);
+    pub const LAKE_RADII: Vec2 = Vec2::new(245.0, 175.0);
+    pub const ISLAND: Vec2 = Vec2::new(300.0, 105.0);
+    pub const FOREST: Vec2 = Vec2::new(-340.0, -250.0);
+    pub const DEN: Vec2 = Vec2::new(-430.0, -330.0);
+    pub const CAMP: Vec2 = Vec2::new(62.0, -262.0);
+    pub const RUINS: Vec2 = Vec2::new(120.0, -480.0);
+    pub const BRIDGE: Vec2 = Vec2::new(-8.0, -112.0);
+    pub const MEADOW: Vec2 = Vec2::new(-150.0, 170.0);
+    pub const SPIRE: Vec2 = Vec2::new(520.0, -1180.0);
+    pub const FALLS: Vec2 = Vec2::new(-60.0, -660.0);
 }
 
 /// Ground height of the levelled places.
-pub const LANDFALL_Y: f32 = 57.0;
-pub const TOLL_Y: f32 = 3.0;
-/// The three terraces of the town, from the south to the foot of the wall.
-pub const TERRACES: [f32; 3] = [5.0, 9.0, 13.0];
-pub const AVENUE_Y: f32 = 9.0;
-/// The ground beside the kerb of the Avenue.
-pub const VERGE_Y: f32 = 8.4;
-pub const PAPERWOOD_Y: f32 = 27.0;
-pub const CUT_Y: f32 = 23.0;
-pub const ARCHIVE_Y: f32 = 24.0;
-/// Half the width of the Avenue up to its kerb, and up to the edge of the ground beside it.
-pub const AVENUE_HALF: f32 = 8.0;
-pub const VERGE_HALF: f32 = 17.0;
-/// How far World's End reaches from its middle.
-pub const END_R: f32 = 30.0;
-
-/// Where the terraces of the town drop to the next, by z, and the ramps between them: middle, and
-/// half the width.
-pub const TERRACE_EDGES: [f32; 2] = [44.0, -2.0];
-pub const RAMPS: [(f32, f32); 2] = [(-4.0, 3.2), (18.0, 3.2)];
-
-/// Standing water: one corner, the other, its height, and whether it is ink. The sea lies under
-/// everything; the land hides it wherever there is land.
-pub const WATERS: [(Vec2, Vec2, f32, bool); 5] = [
-    (Vec2::new(-24000.0, -24000.0), Vec2::new(30000.0, 24000.0), SEA, false),
-    (Vec2::new(-326.0, -212.0), Vec2::new(-274.0, -176.0), PAPERWOOD_Y - 0.50, true),
-    (Vec2::new(-424.0, -266.0), Vec2::new(-368.0, -214.0), PAPERWOOD_Y - 0.45, true),
-    (Vec2::new(-376.0, -312.0), Vec2::new(-320.0, -272.0), PAPERWOOD_Y - 0.35, true),
-    (Vec2::new(-286.0, -278.0), Vec2::new(-242.0, -238.0), PAPERWOOD_Y + 0.45, true),
-];
-/// Where the ground dips for them: middle, and the radii of the hollow.
-const HOLLOWS: [(Vec2, Vec2); 4] = [
-    (Vec2::new(-300.0, -193.0), Vec2::new(16.0, 9.0)),
-    (Vec2::new(-396.0, -240.0), Vec2::new(17.0, 14.0)),
-    (Vec2::new(-347.0, -292.0), Vec2::new(18.0, 10.0)),
-    (Vec2::new(-264.0, -258.0), Vec2::new(12.0, 10.0)),
-];
+pub const VILLAGE_Y: f32 = 5.0;
+pub const RUINS_Y: f32 = 44.0;
 
 pub struct Path {
     pub pts: Vec<Vec2>,
     pub half_width: f32,
 }
 
-/// The roads: Landfall to the toll, the lamp road over the bridge to the head of the Avenue and the east
-/// gate, west gate to Paperwood, from there round the red table to the north end of the Cut, north gate
-/// through the Cut to the Archive, and the carter's track across the lamp road to the mill.
 pub fn paths() -> Vec<Path> {
-    let v = |half_width: f32, a: &[(f32, f32)]| Path { pts: smooth_path(&a.iter().map(|p| Vec2::new(p.0, p.1)).collect::<Vec<_>>(), 4.0), half_width };
+    let v = |a: &[(f32, f32)]| smooth_path(&a.iter().map(|p| Vec2::new(p.0, p.1)).collect::<Vec<_>>(), 4.0);
     vec![
-        v(1.9, &[(-330.0, 360.0), (-317.0, 322.0), (-336.0, 281.0), (-383.0, 251.0), (-401.0, 204.0), (-371.0, 157.0), (-316.0, 137.0), (-258.0, 157.0), (-207.0, 194.0), (-170.0, 230.0), (-151.9, 236.9)]),
-        v(2.6, &[(-140.0, 225.0), (-120.0, 205.0), (-100.0, 193.0), (-74.0, 200.0), (-44.0, 227.0), (-6.0, 258.0), (38.0, 284.0), (84.0, 278.0), (114.0, 240.0), (126.0, 184.0), (121.0, 126.0), (106.0, 82.0), (88.0, 56.0), (74.0, 42.0), (54.0, 34.0)]),
-        v(1.8, &[(-52.0, 20.0), (-78.0, 12.0), (-108.0, -10.0), (-152.0, -60.0), (-196.0, -112.0), (-248.0, -158.0), (-300.0, -206.0), (-340.0, -230.0)]),
-        v(1.6, &[(-340.0, -230.0), (-362.0, -286.0), (-334.0, -350.0), (-266.0, -394.0), (-192.0, -436.0), (-110.0, -474.0), (-30.0, -484.0), (50.0, -466.0)]),
-        v(1.7, &[(5.0, -56.0), (5.0, -86.0), (-4.0, -118.0), (-22.0, -152.0), (-14.0, -190.0), (-20.0, -230.0), (-8.0, -262.0), (-14.0, -300.0), (0.0, -340.0), (16.0, -376.0), (10.0, -412.0), (40.0, -450.0), (62.0, -476.0), (88.0, -498.0), (113.0, -510.0), (130.0, -520.0)]),
-        v(1.5, &[(-46.0, 152.0), (18.0, 120.0), (64.0, 86.0), (86.0, 53.0), (91.0, 18.0), (120.0, -12.0), (166.0, -34.0)]),
+        // Awakening Hill down to the village.
+        Path {
+            pts: v(&[(-300.0, 326.0), (-262.0, 300.0), (-232.0, 252.0), (-168.0, 226.0), (-112.0, 176.0), (-84.0, 116.0), (-46.0, 74.0), (0.0, 22.0)]),
+            half_width: 2.0,
+        },
+        // Village to the ruins, over the bridge.
+        Path {
+            pts: v(&[(0.0, 22.0), (-4.0, -30.0), (-7.0, -84.0), (-9.0, -140.0), (-18.0, -196.0), (4.0, -262.0), (34.0, -330.0), (92.0, -392.0), (118.0, -446.0)]),
+            half_width: 2.2,
+        },
+        // Fork into Whisperwood.
+        Path {
+            pts: v(&[(-14.0, -176.0), (-66.0, -193.0), (-92.0, -193.0), (-118.0, -192.0), (-162.0, -192.0), (-232.0, -226.0), (-318.0, -238.0), (-376.0, -290.0), (-422.0, -322.0)]),
+            half_width: 1.6,
+        },
+        // Village to the pier.
+        Path { pts: v(&[(0.0, 22.0), (40.0, 30.0), (84.0, 36.0), (112.0, 40.0)]), half_width: 1.8 },
     ]
 }
 
-/// The way of the river, from the west down to the sea.
 pub fn river() -> Vec<Vec2> {
-    smooth_path(&RIVER.map(Vec2::from), 8.0)
+    let p = [
+        (-60.0, -648.0),
+        (-34.0, -560.0),
+        (-74.0, -470.0),
+        (-128.0, -380.0),
+        (-120.0, -270.0),
+        (-84.0, -176.0),
+        (-34.0, -122.0),
+        (40.0, -106.0),
+        (104.0, -64.0),
+        (176.0, 10.0),
+    ];
+    smooth_path(&p.map(|p| Vec2::new(p.0, p.1)), 6.0)
 }
 
-// ---------------------------------------------------------------------------- The plan
-
-/// How high the country lies: x, z and metres. In between it is as high as whatever is near.
-const COUNTRY: [(f32, f32, f32); 97] = [
-    // Landfall on its rise, and the lower meadow along the gorge.
-    (-330.0, 360.0, 57.0), (-420.0, 330.0, 59.0), (-470.0, 430.0, 62.0), (-380.0, 470.0, 58.0), (-280.0, 450.0, 54.0), (-225.0, 370.0, 47.0),
-    (-240.0, 480.0, 44.0), (-130.0, 430.0, 26.0), (-110.0, 520.0, 26.0), (-390.0, 215.0, 38.0), (-336.0, 165.0, 28.0), (-262.0, 178.0, 18.0),
-    (-196.0, 214.0, 9.0), (-146.0, 231.0, 3.0), (-90.0, 330.0, 7.0), (-20.0, 400.0, 8.0), (40.0, 480.0, 8.0), (-60.0, 480.0, 12.0),
-    // Fields between the gorge, the town and the coast.
-    (-100.0, 190.0, 3.0), (-50.0, 215.0, 3.2), (20.0, 250.0, 3.6), (80.0, 250.0, 4.2), (130.0, 200.0, 5.0), (130.0, 120.0, 6.0), (-60.0, 130.0, 4.0),
-    (0.0, 120.0, 3.8), (60.0, 140.0, 4.0), (-130.0, 110.0, 8.0), (-190.0, 70.0, 15.0), (0.0, 20.0, 9.0), (95.0, 40.0, 8.0), (200.0, 0.0, 3.5),
-    (200.0, 130.0, 3.0), (320.0, 10.0, 3.0), (320.0, 150.0, 2.4), (440.0, 20.0, 3.2), (450.0, 150.0, 2.8), (530.0, 60.0, 6.0), (585.0, 112.0, 8.4),
-    (210.0, 330.0, 3.0), (270.0, 270.0, 2.6), (160.0, 400.0, 4.0),
-    // Behind the wall, up to the foot of the red table.
-    (0.0, -75.0, 14.0), (-120.0, -80.0, 17.0), (130.0, -70.0, 12.5), (0.0, -150.0, 15.0), (-100.0, -160.0, 19.0), (120.0, -150.0, 13.0), (250.0, -120.0, 9.0),
-    (400.0, -120.0, 8.0), (480.0, -60.0, 7.0), (-20.0, -215.0, 17.0), (200.0, -200.0, 15.0), (420.0, -200.0, 13.0),
-    // The moor.
-    (0.0, -520.0, 31.0), (130.0, -520.0, 31.0), (-120.0, -500.0, 33.0), (-220.0, -420.0, 37.0), (260.0, -520.0, 30.0), (400.0, -520.0, 27.0), (500.0, -540.0, 26.0),
-    // Paperwood and the hills round it.
-    (-200.0, -70.0, 22.0), (-250.0, -20.0, 27.0), (-200.0, -180.0, 28.0), (-340.0, -230.0, 30.0), (-490.0, -230.0, 52.0), (-420.0, -90.0, 43.0), (-330.0, -60.0, 36.0),
-    (-470.0, -10.0, 48.0), (-420.0, -400.0, 50.0), (-300.0, -430.0, 44.0), (-470.0, 150.0, 52.0),
-    // Up on the step, and far away.
-    (-620.0, -100.0, 64.0), (-620.0, -350.0, 68.0), (-580.0, 250.0, 66.0), (-580.0, 420.0, 68.0), (-600.0, 560.0, 64.0), (130.0, -640.0, 40.0), (-60.0, -660.0, 44.0),
-    (300.0, -660.0, 38.0), (500.0, -680.0, 36.0), (-900.0, -300.0, 96.0), (-900.0, 200.0, 88.0), (-900.0, 600.0, 84.0), (-1400.0, -400.0, 140.0), (-1400.0, 300.0, 118.0),
-    (-1400.0, 900.0, 104.0), (-1950.0, 0.0, 170.0), (-1950.0, 900.0, 150.0), (-1950.0, -1200.0, 210.0), (-1300.0, -1200.0, 185.0), (-600.0, -900.0, 104.0),
-    (0.0, -900.0, 84.0), (400.0, -900.0, 60.0), (0.0, -1300.0, 132.0), (500.0, -1250.0, 92.0), (0.0, -1900.0, 196.0),
-];
-
-/// The edge of the cliffs, from the north round World's End to the south-west.
-const COAST: [(f32, f32); 37] = [
-    (900.0, -2300.0), (800.0, -1700.0), (700.0, -1250.0), (735.0, -900.0), (650.0, -700.0), (575.0, -560.0), (600.0, -420.0), (560.0, -290.0), (520.0, -180.0), (505.0, -60.0),
-    (532.0, 18.0), (576.0, 62.0), (612.0, 86.0), (623.0, 112.0), (612.0, 139.0), (578.0, 162.0), (528.0, 182.0), (466.0, 212.0), (415.0, 264.0), (372.0, 330.0), (300.0, 372.0),
-    (236.0, 420.0), (206.0, 470.0), (190.0, 520.0), (146.0, 546.0), (96.0, 524.0), (40.0, 530.0), (-40.0, 560.0), (-130.0, 552.0), (-230.0, 528.0), (-330.0, 530.0), (-430.0, 560.0),
-    (-540.0, 650.0), (-700.0, 760.0), (-1000.0, 1010.0), (-1600.0, 1520.0), (-2300.0, 2100.0),
-];
-const RIVER: [(f32, f32); 17] = [
-    (-2300.0, -420.0), (-1500.0, -250.0), (-1000.0, -90.0), (-720.0, 10.0), (-545.0, 56.0), (-420.0, 70.0), (-320.0, 80.0), (-240.0, 113.0), (-176.0, 169.0), (-130.0, 215.0),
-    (-84.0, 261.0), (-38.0, 304.0), (14.0, 340.0), (62.0, 380.0), (104.0, 432.0), (142.0, 492.0), (172.0, 600.0),
-];
-/// Where the land steps up at the back of the Marches: from the south coast round to the north one.
-const STEP: [(f32, f32); 24] = [
-    (-545.0, 900.0), (-505.0, 560.0), (-498.0, 420.0), (-522.0, 300.0), (-506.0, 210.0), (-522.0, 120.0), (-552.0, 50.0), (-572.0, -30.0), (-560.0, -130.0), (-552.0, -250.0),
-    (-506.0, -372.0), (-420.0, -466.0), (-306.0, -530.0), (-190.0, -574.0), (-70.0, -592.0), (40.0, -574.0), (130.0, -560.0), (218.0, -572.0), (330.0, -592.0), (450.0, -600.0),
-    (560.0, -612.0), (720.0, -640.0), (900.0, -660.0), (1200.0, -660.0),
-];
-/// The rocky edge of the rise that Landfall lies on, from the ramp in the west to the sea.
-const RISE: [(f32, f32); 9] = [(-404.0, 236.0), (-366.0, 243.0), (-318.0, 258.0), (-262.0, 280.0), (-214.0, 316.0), (-186.0, 366.0), (-176.0, 430.0), (-196.0, 500.0), (-190.0, 560.0)];
-/// The red table, all the way round.
-const TABLE: [(f32, f32); 22] = [
-    (-168.0, -300.0), (-134.0, -246.0), (-60.0, -224.0), (30.0, -234.0), (96.0, -216.0), (170.0, -240.0), (262.0, -232.0), (330.0, -258.0), (410.0, -222.0), (500.0, -254.0), (640.0, -262.0),
-    (680.0, -330.0), (640.0, -420.0), (480.0, -450.0), (400.0, -424.0), (300.0, -456.0), (210.0, -428.0), (120.0, -452.0), (40.0, -454.0), (-60.0, -440.0), (-140.0, -410.0), (-178.0, -360.0),
-];
-/// The canyon through it.
-const CUT: [(f32, f32); 11] = [
-    (-14.0, -190.0), (-20.0, -230.0), (-8.0, -262.0), (-14.0, -300.0), (0.0, -340.0), (16.0, -376.0), (10.0, -412.0), (40.0, -450.0), (56.0, -474.0), (76.0, -492.0), (90.0, -500.0),
-];
-/// Rocks and islands: x, z, how wide and how high above the water. The nearer ones stand like teeth.
-const STACKS: [(f32, f32, f32, f32); 20] = [
-    (664.0, 22.0, 8.0, 17.0), (704.0, 176.0, 11.0, 26.0), (752.0, 44.0, 13.0, 35.0), (640.0, -126.0, 13.0, 34.0), (690.0, -196.0, 19.0, 43.0), (842.0, -70.0, 18.0, 30.0),
-    (930.0, 214.0, 17.0, 24.0), (612.0, 262.0, 9.0, 14.0), (520.0, 330.0, 12.0, 24.0), (430.0, 420.0, 9.0, 13.0), (330.0, 520.0, 14.0, 26.0), (-60.0, 640.0, 12.0, 20.0), (-300.0, 640.0, 16.0, 33.0),
-    (1180.0, -560.0, 150.0, 58.0), (1330.0, -430.0, 70.0, 44.0), (1520.0, 520.0, 210.0, 50.0), (1760.0, -1250.0, 260.0, 96.0), (1080.0, 1010.0, 130.0, 40.0), (420.0, 1300.0, 160.0, 46.0), (1700.0, 1500.0, 220.0, 60.0),
-];
-
-/// A line across the land, with a circle round every few points of it, so that far places are told
-/// apart quickly.
-struct Line {
+/// The river, with a circle around every few points of it, so that far places are told apart quickly.
+struct River {
     pts: Vec<Vec2>,
     rings: Vec<(Vec2, f32)>,
 }
 
-/// How a point lies to a line: how far away, how far along it (in points), and on which side: 1 to the
-/// right of whoever walks along it, -1 to the left.
-#[derive(Clone, Copy, Debug)]
-struct Near {
-    d: f32,
-    at: f32,
-    side: f32,
-}
-
-impl Line {
+impl River {
     const LINK: usize = 8;
 
-    fn new(pts: &[(f32, f32)], step: f32) -> Line {
-        Line::through(smooth_path(&pts.iter().map(|p| Vec2::from(*p)).collect::<Vec<_>>(), step))
-    }
-    fn closed(pts: &[(f32, f32)], step: f32) -> Line {
-        Line::new(&[pts, &pts[..1]].concat(), step)
-    }
-    fn through(pts: Vec<Vec2>) -> Line {
+    fn new() -> River {
+        let pts = river();
         let rings = (0..pts.len() - 1)
             .step_by(Self::LINK)
             .map(|i| {
@@ -218,75 +102,36 @@ impl Line {
                 (c, part.iter().map(|p| p.distance(c)).fold(0.0, f32::max))
             })
             .collect();
-        Line { pts, rings }
+        River { pts, rings }
     }
-    fn len(&self) -> f32 {
-        self.pts.len() as f32
-    }
-    fn near(&self, p: Vec2) -> Near {
-        let first = (0..self.rings.len()).min_by(|a, b| p.distance_squared(self.rings[*a].0).total_cmp(&p.distance_squared(self.rings[*b].0))).unwrap_or(0);
-        let mut best = Near { d: f32::MAX, at: 0.0, side: 1.0 };
-        let link = |k: usize, best: &mut Near| {
+    /// Distance and the position along it, 0 to 1, if it is nearer than `limit`.
+    fn near(&self, p: Vec2, limit: f32) -> Option<(f32, f32)> {
+        let mut best = (limit, -1.0);
+        for (k, (c, r)) in self.rings.iter().enumerate() {
+            if p.distance_squared(*c) > (best.0 + r) * (best.0 + r) {
+                continue;
+            }
             for i in k * Self::LINK..((k + 1) * Self::LINK).min(self.pts.len() - 1) {
-                let (a, b) = (self.pts[i], self.pts[i + 1]);
-                let (d, t) = seg_dist2(p, a, b);
-                if d < best.d {
-                    *best = Near { d, at: i as f32 + t, side: if (b - a).perp_dot(p - a) < 0.0 { -1.0 } else { 1.0 } };
+                let (d, t) = seg_dist2(p, self.pts[i], self.pts[i + 1]);
+                if d < best.0 {
+                    best = (d, i as f32 + t);
                 }
             }
-        };
-        link(first, &mut best);
-        for (k, (c, r)) in self.rings.iter().enumerate() {
-            if k != first && p.distance_squared(*c) < (best.d + r) * (best.d + r) {
-                link(k, &mut best);
-            }
         }
-        best
+        (best.1 >= 0.0).then(|| (best.0, best.1 / self.pts.len() as f32))
     }
 }
 
-/// Goes along a row of cells and asks a line only where it could be nearer than `reach`: further away
-/// the answer is `reach`, on the side one was on last.
-struct Scan<'a> {
-    line: &'a Line,
-    reach: f32,
-    rest: usize,
-    last: Near,
-}
-
-impl Scan<'_> {
-    fn at(&mut self, p: Vec2, cell: f32) -> Near {
-        if self.rest > 0 {
-            self.rest -= 1;
-            return self.last;
-        }
-        let n = self.line.near(p);
-        self.rest = ((n.d - self.reach) / cell).max(0.0) as usize;
-        self.last = Near { d: n.d.min(self.reach), ..n };
-        self.last
-    }
-}
-
-struct Plan {
-    coast: Line,
-    river: Line,
-    step: Line,
-    rise: Line,
-    table: Line,
-    cut: Line,
-}
-
-impl Plan {
-    fn new() -> Plan {
-        Plan {
-            coast: Line::new(&COAST, 10.0),
-            river: Line::through(river()),
-            step: Line::new(&STEP, 9.0),
-            rise: Line::new(&RISE, 6.0),
-            table: Line::closed(&TABLE, 7.0),
-            cut: Line::new(&CUT, 5.0),
+/// Distance to a polyline and the position along it, in points.
+fn poly_dist(p: Vec2, pts: &[Vec2]) -> (f32, f32) {
+    let mut best = (f32::MAX, 0.0);
+    for (i, w) in pts.windows(2).enumerate() {
+        let (d, t) = seg_dist2(p, w[0], w[1]);
+        if d < best.0 {
+            best = (d, i as f32 + t);
         }
     }
+    best
 }
 
 /// A kind of noise at every point of a row.
@@ -297,160 +142,105 @@ fn noise_of(at: &[Vec2], place: impl Fn(Vec2) -> Vec2, noise: impl Fn(&[f32], &[
     out
 }
 
-/// How high the country lies at `p`: the mean of what is near, by how near it is.
-fn country(p: Vec2) -> f32 {
-    let (mut sum, mut all) = (0.0, 0.0);
-    for (x, z, y) in COUNTRY {
-        let q = (p.x - x) * (p.x - x) + (p.y - z) * (p.y - z) + 900.0;
-        let w = 1.0 / (q * q.sqrt());
-        sum += y * w;
-        all += w;
-    }
-    sum / all
-}
-
-/// Heights along a row before anything has been cut into them.
+/// Heights along a row before anything has shaped them.
 fn base_heights(row: &[Vec2]) -> Vec<f32> {
-    let warp = |seed: u32| noise_of(row, |p| p / 420.0, |x, y, o| fbm2_many(x, y, 3, 0.5, SEED + seed, o));
+    let warp = |seed: u32| noise_of(row, |p| p / 620.0, |x, y, o| fbm2_many(x, y, 3, 0.5, SEED + seed, o));
     let warp: Vec<Vec2> = warp(11).into_iter().zip(warp(23)).map(Vec2::from).collect();
-    let away = |p: Vec2| p.distance(Vec2::new(40.0, -60.0));
-    let q: Vec<Vec2> = row.iter().zip(&warp).map(|(p, w)| *p + *w * lerp(14.0, 190.0, smoothstep(600.0, 1500.0, away(*p)))).collect();
-    let hills = noise_of(&q, |q| q / 230.0, |x, y, o| fbm2_many(x, y, 5, 0.47, SEED, o));
+    let q: Vec<Vec2> = row.iter().zip(&warp).map(|(p, w)| *p + *w * 170.0).collect();
+    let hills = noise_of(&q, |q| q / 360.0, |x, y, o| fbm2_many(x, y, 5, 0.47, SEED, o));
+    let ridges = noise_of(&q, |q| Vec2::new(q.x / 900.0 + 3.1, q.y / 900.0 - 1.7), |x, y, o| ridged2_many(x, y, 5, SEED + 41, o));
     (0..row.len())
         .map(|i| {
-            let h = country(q[i]);
-            let h = h + hills[i] * ((h - 2.0) * 0.115).clamp(0.5, 44.0);
-            // Far off the country rises in tables: hard layers on top, soft ones that have gone.
-            let far = smoothstep(660.0, 980.0, away(row[i]));
-            if far == 0.0 {
-                return h;
-            }
-            let t = h / 27.0 + warp[i].x * 0.8;
-            let f = t - t.floor();
-            h + (smoothstep(0.42, 0.74, f) - f) * 27.0 * 0.92 * far
+            let (p, ridge) = (row[i], ridges[i]);
+            let hills = hills[i] * 34.0 + 17.0;
+            // Mountains ring the valley and crowd in from the north.
+            let r = p.length() - p.y * 0.24 + warp[i].x * 260.0;
+            let m = smoothstep(640.0, 1560.0, r);
+            // One of them stands a head above the rest.
+            let king = smoothstep(560.0, 0.0, p.distance(Vec2::new(-400.0, -1500.0))).powf(1.4);
+            hills * (1.0 - 0.7 * m) + m.powf(1.15) * (55.0 + ridge * 640.0) + king * (150.0 + 190.0 * ridge)
         })
         .collect()
 }
 
-/// A face of rock from `lo` up to `hi`, seen `k` of the way up. It climbs in layers: hard ones that
-/// stand, and soft ones that lie back.
-fn face(p: Vec2, lo: f32, hi: f32, k: f32) -> f32 {
-    let y = lerp(lo, hi, k);
-    if k <= 0.0 || k >= 1.0 {
-        return y;
-    }
-    const LAYER: f32 = 9.5;
-    let t = y / LAYER + noise2(p.x / 64.0, p.y / 64.0, SEED + 6) * 0.7;
-    let f = t - t.floor();
-    y + (smoothstep(0.34, 0.90, f) - f) * LAYER * 0.85 * smoothstep(0.0, 0.12, k) * smoothstep(1.0, 0.88, k)
-}
-
-impl Plan {
-    /// Lets the ground sink a little towards every edge, before the rain: that is where it runs.
-    fn soften(&self, row: &[Vec2], h: &mut [f32]) {
-        let cell = row[1].x - row[0].x;
-        let mut river = self.river.scan(70.0);
-        let mut coast = self.coast.scan(60.0);
-        for (p, h) in row.iter().zip(h) {
-            *h -= 2.6 * smoothstep(66.0, 24.0, river.at(*p, cell).d);
-            *h -= 2.2 * smoothstep(46.0, 6.0, coast.at(*p, cell).d);
-        }
-    }
-
-    /// Cuts the cliffs: the red table and the Cut, the step behind it all, the edge of the rise, the bowl
-    /// of Paperwood, the gorge, and at last the coast.
-    fn cut(&self, row: &[Vec2], h: &mut [f32]) {
-        let cell = row[1].x - row[0].x;
-        let (mut table, mut step, mut rise) = (self.table.scan(64.0), self.step.scan(40.0), self.rise.scan(64.0));
-        let (mut cut, mut river, mut coast) = (self.cut.scan(36.0), self.river.scan(84.0), self.coast.scan(66.0));
-        for (p, out) in row.iter().zip(h) {
-            let (p, mut h) = (*p, *out);
-            let (t, s, r) = (table.at(p, cell), step.at(p, cell), rise.at(p, cell));
-            let (c, g, sea) = (cut.at(p, cell), river.at(p, cell), coast.at(p, cell));
-            let wood = p.distance(place::PAPERWOOD);
-            // No edge is ever straight, but nobody has to know about that far from one.
-            let near = t.d < 64.0 || s.d < 40.0 || r.d < 64.0 || c.d < 36.0 || g.d < 84.0 || sea.d < 66.0 || wood < 190.0;
-            let (e1, e2) = if near { (fbm2(p.x / 70.0, p.y / 70.0, 3, 0.5, 501), fbm2(p.x / 19.0, p.y / 19.0, 2, 0.5, 502)) } else { (0.0, 0.0) };
-
-            // The red table: a skirt of scree, then the wall.
-            let m = -t.side * t.d + e1 * 13.0 + e2 * 3.4;
-            if m > -46.0 {
-                let top = 47.0 + 4.0 * fbm2(p.x / 150.0, p.y / 150.0, 3, 0.5, 77);
-                if top > h {
-                    h = face(p, h + 5.0 * smoothstep(-42.0, -5.0, m), top, smoothstep(-6.5, 6.5, m));
-                }
-            }
-            if c.d < 36.0 {
-                let half = canyon_half(c.at / self.cut.len(), p) + e2 * 1.1;
-                let k = smoothstep(half + 6.5, half + 0.6, c.d);
-                if k > 0.0 {
-                    h = h.min(face(p, canyon_floor(c.at / self.cut.len()), h, 1.0 - k));
-                }
-            }
-            // The step.
-            let m = -s.side * s.d + e1 * 10.0 + e2 * 3.2;
-            let lift = 16.0 + 3.0 * (p.x / 170.0).sin() + 2.5 * (p.y / 130.0).sin();
-            h = face(p, h, h + lift, smoothstep(-6.0, 6.0, m));
-            // The edge of the rise.
-            if r.d < 64.0 {
-                let ends = smoothstep(0.02, 0.15, r.at / self.rise.len()) * smoothstep(1.0, 0.86, r.at / self.rise.len());
-                let low = smoothstep(-3.5, 3.5, -r.side * r.d + e1 * 7.0 + e2 * 2.6);
-                h -= 10.0 * ends * low * smoothstep(62.0, 14.0, r.d);
-            }
-            // Paperwood lies in a bowl.
-            if wood < 190.0 {
-                let d = wood + e1 * 16.0 * smoothstep(30.0, 60.0, wood);
-                let bowl = PAPERWOOD_Y + ((d - 42.0).max(0.0) / 116.0).powi(2) * 17.0;
-                h = lerp(h, bowl, smoothstep(168.0, 92.0, d));
-            }
-            // The gorge. Behind the step it lies a storey higher, which is what makes the falls.
-            if g.d < 84.0 {
-                let toll = p.distance(place::TOLLBRIDGE);
-                let wide = smoothstep(17.0, 88.0, toll);
-                let rim = lerp(11.0, 28.0 + 5.0 * (g.at * 0.31).sin() + e1 * 9.0, wide) + e2 * 2.4 * wide;
-                let foot = lerp(6.8, rim * 0.40 + 1.5, wide);
-                let above = smoothstep(-548.0, -560.0, p.x);
-                let bed = lerp(SEA - 3.5, h - 17.0 - 6.0 * smoothstep(-600.0, -900.0, p.x), above);
-                let k = smoothstep(foot, rim, g.d);
-                if k < 1.0 {
-                    h = face(p, bed, h, k);
-                }
-            }
-            // The coast.
-            let round_end = smoothstep(38.0, 110.0, p.distance(place::WORLDS_END));
-            let m = sea.side * sea.d + (e1 * 17.0 + e2 * 4.0) * round_end + e2 * 3.0 * (1.0 - round_end);
-            if m < 7.0 {
-                let mut bed = SEA - 6.0 - 12.0 * smoothstep(-8.0, -64.0, m);
-                for (x, z, r, up) in STACKS {
-                    let d = (p.x - x).abs().max((p.y - z).abs());
-                    if d < r * 2.2 {
-                        let d = p.distance(Vec2::new(x, z)) + fbm2(p.x / (r * 1.1), p.y / (r * 1.1), 3, 0.5, 503) * r * 0.55;
-                        bed = bed.max(face(p, bed, SEA + up * (1.0 - 0.16 * (d / r).min(1.0)), smoothstep(r * 1.30, r * 0.86, d)));
-                    }
-                }
-                h = face(p, bed, h.max(bed), smoothstep(-8.5, 6.0, m));
-            }
-            *out = h;
-        }
+/// Rock faces and buttresses along a row, added once the big valleys have been carved.
+fn add_crags(row: &[Vec2], h: &mut [f32]) {
+    let high: Vec<usize> = (0..row.len()).filter(|i| smoothstep(95.0, 230.0, h[*i]) > 0.0).collect();
+    let p: Vec<Vec2> = high.iter().map(|i| row[*i]).collect();
+    let shift = |seed: u32| noise_of(&p, |p| p / 140.0, |x, y, o| fbm2_many(x, y, 1, 0.5, SEED + seed, o));
+    let q: Vec<Vec2> = p.iter().zip(shift(61).into_iter().zip(shift(62))).map(|(p, w)| *p + Vec2::from(w) * 46.0).collect();
+    let faces = noise_of(&q, |q| q / 210.0, |x, y, o| ridged2_many(x, y, 4, SEED + 57, o));
+    let steps = noise_of(&q, |q| q / 64.0, |x, y, o| fbm2_many(x, y, 3, 0.5, SEED + 58, o));
+    for (k, i) in high.into_iter().enumerate() {
+        h[i] += smoothstep(95.0, 230.0, h[i]) * (faces[k] * 62.0 + steps[k] * 13.0 - 24.0);
     }
 }
 
-impl Line {
-    fn scan(&self, reach: f32) -> Scan<'_> {
-        Scan { line: self, reach, rest: 0, last: Near { d: reach, at: 0.0, side: 1.0 } }
-    }
+fn lake_field(p: Vec2) -> f32 {
+    let q = (p - place::LAKE) / place::LAKE_RADII;
+    q.length() + fbm2(p.x / 85.0, p.y / 85.0, 3, 0.5, SEED + 71) * 0.13
+}
+/// The same where it is below `limit`. Elsewhere, there is mostly no need to work it out.
+fn lake_near(p: Vec2, limit: f32) -> Option<f32> {
+    let q = (p - place::LAKE) / place::LAKE_RADII;
+    (q.length() < limit + 0.18).then(|| lake_field(p)).filter(|l| *l < limit)
+}
+/// Distance to the island's middle, with a ragged shore, for up to `limit` metres.
+fn island_near(p: Vec2, limit: f32, seed: u32) -> Option<f32> {
+    let d = p.distance(place::ISLAND);
+    (d < limit + 4.0).then(|| d + noise2(p.x / 9.0, p.y / 9.0, SEED + seed) * 3.0).filter(|d| *d < limit)
 }
 
-/// Floor of the Cut, by how far along it one is.
-pub fn canyon_floor(t: f32) -> f32 {
-    lerp(17.0, 30.5, smoothstep(0.04, 0.96, t))
+/// Whether anything at all has been shaped here. All of it lies in the middle of the map.
+fn shaped(p: Vec2) -> bool {
+    p.x > -520.0 && p.x < 880.0 && p.y > -800.0 && p.y < 520.0
 }
-/// Half its width there. It is widest where two people can settle something.
-pub fn canyon_half(t: f32, p: Vec2) -> f32 {
-    let half = 7.4 + 2.2 * (t * 23.0 + 0.6).sin();
-    let d = p.distance(place::CUT);
-    let round = if d < 24.0 { 15.0 } else { 0.0 };
-    lerp(half, half.max(round), smoothstep(23.0, 13.0, d))
+
+/// Pulls the terrain towards the lake bed, the river bed and the levelled sites.
+fn sculpt(p: Vec2, h: f32, river: &River) -> f32 {
+    if shaped(p) { sculpt_here(p, h, river) } else { h.max(-6.0) }
+}
+
+fn sculpt_here(p: Vec2, h: f32, river: &River) -> f32 {
+    let mut h = h;
+
+    // Awakening Hill: a broad knoll with a clear view north-east.
+    let d = p.distance(place::START);
+    h = lerp(h, 57.0, smoothstep(170.0, 6.0, d));
+    // Keep the ground between the hill and the village low.
+    let (d, t) = seg_dist2(p, Vec2::new(-190.0, 210.0), Vec2::new(60.0, 40.0));
+    let floor = lerp(24.0, 6.0, t);
+    h = lerp(h, h.min(floor + (h - floor) * 0.25), smoothstep(150.0, 50.0, d));
+
+    // Ruins plateau at the foot of the mountains.
+    let d = p.distance(place::RUINS);
+    h = lerp(h, RUINS_Y, smoothstep(125.0, 52.0, d));
+    let d = p.distance(place::CAMP);
+    h = lerp(h, 21.0, smoothstep(60.0, 22.0, d));
+    let d = p.distance(place::DEN);
+    h = lerp(h, 26.0, smoothstep(70.0, 24.0, d));
+
+    // Village shelf by the lake.
+    let d = p.distance(place::VILLAGE);
+    h = lerp(h, VILLAGE_Y, smoothstep(170.0, 84.0, d));
+
+    // Lake.
+    if let Some(l) = lake_near(p, 1.9) {
+        let bed = if l < 1.0 { -13.0 * smoothstep(1.0, 0.35, l) - 0.4 } else { (l - 1.0) * 16.0 };
+        h = lerp(h, bed.min(h), smoothstep(1.75, 1.05, l));
+    }
+    // River: a wide valley with a narrow channel.
+    if let Some((d, along)) = river.near(p, 130.0) {
+        let half = lerp(7.0, 11.0, along) + fbm2(p.x / 22.0, p.y / 22.0, 2, 0.5, SEED + 83) * 2.4;
+        let bed = if d < half { lerp(-2.4, -0.5, (d / half).powi(2)) } else { (d - half) * 0.17 - 0.5 };
+        h = lerp(h, bed.min(h), smoothstep(112.0, half + 12.0, d));
+    }
+    // Island with the old tree.
+    h = h.max(island_near(p, 40.0, 91).map_or(-6.0, |d| lerp(-6.0, 3.6, smoothstep(40.0, 12.0, d))));
+    // Pool under the falls.
+    let d = p.distance(place::FALLS + Vec2::new(0.0, 14.0));
+    h = lerp(h, -3.5, smoothstep(30.0, 17.0, d));
+    h
 }
 
 /// Droplet erosion: rain runs downhill, digs where fast and drops silt where slow.
@@ -529,15 +319,57 @@ fn erode(h: &mut [f32], n: usize, drops: usize, seed: u64) {
     }
 }
 
-/// Lets it rain, and keeps `worn` of what that does: fully eroded slopes turn into rows of flutes.
-fn rain(h: &mut [f32], n: usize, cell: f32, drops: usize, seed: u64, worn: f32) {
+fn rain(h: &mut [f32], n: usize, cell: f32, drops: usize, seed: u64) {
     // Erosion works in cell units.
     h.iter_mut().for_each(|v| *v /= cell);
     let before = h.to_vec();
     erode(h, n, drops, seed);
-    h.iter_mut().zip(&before).for_each(|(v, b)| *v = lerp(*b, *v, worn) * cell);
+    // Keep part of the old shape: fully eroded slopes turn into rows of flutes.
+    h.iter_mut().zip(&before).for_each(|(v, b)| *v = lerp(*b, *v, 0.72) * cell);
 }
 
+/// Rock steeper than `talus` slides downhill, which leaves broad faces under the
+/// peaks instead of curtains.
+fn slump(h: &mut [f32], n: usize, cell: f32, talus: f32, rounds: usize) {
+    // What slides from each cell of a row to the next one, and to the three below: right under
+    // it, to the right and to the left.
+    let mut now: [Vec<f32>; 4] = std::array::from_fn(|_| vec![0.0; n]);
+    let mut above = now.clone();
+    let slide = |out: &mut [f32], from: &[f32], to: &[f32], dist: f32| {
+        let hold = talus * cell * dist;
+        for ((m, a), b) in out.iter_mut().zip(from).zip(to) {
+            let diff = a - b;
+            let over = diff.abs() - hold;
+            *m = if over > 0.0 { over * 0.11 * 1.0f32.copysign(diff) } else { 0.0 };
+        }
+    };
+    for _ in 0..rounds {
+        above.iter_mut().for_each(|a| a.fill(0.0));
+        for j in 0..n {
+            let (top, rest) = h.split_at_mut((j + 1) * n);
+            let row = &mut top[j * n..];
+            let [next, under, right, left] = &mut now;
+            slide(&mut next[..n - 1], &row[..n - 1], &row[1..], 1.0);
+            if j + 1 < n {
+                let below = &rest[..n];
+                slide(under, row, below, 1.0);
+                slide(&mut right[..n - 1], &row[..n - 1], &below[1..], 1.414);
+                slide(&mut left[1..], &row[1..], &below[..n - 1], 1.414);
+            } else {
+                [&mut *under, &mut *right, &mut *left].into_iter().for_each(|m| m.fill(0.0));
+            }
+            // This row is done with: nobody below looks at it any more.
+            for i in 0..n {
+                let mut d = if i > 0 { above[2][i - 1] } else { 0.0 };
+                d += above[1][i];
+                d += if i + 1 < n { above[3][i + 1] } else { 0.0 };
+                d += if i > 0 { next[i - 1] } else { 0.0 };
+                row[i] += d - next[i] - under[i] - right[i] - left[i];
+            }
+            std::mem::swap(&mut now, &mut above);
+        }
+    }
+}
 
 /// A grid twice as fine as `src`, which is `n` wide. Even samples are kept, odd
 /// ones interpolated with a cubic.
@@ -577,50 +409,73 @@ pub struct Terrain {
     pub h: Vec<f32>,
     /// path, forest floor, shore, grass.
     pub biome: Vec<[u8; 4]>,
-    /// What the ground is like, in two maps: the colour of its grass and how tall that stands (128 is
-    /// knee-high), and how much red rock, pages, ash and paving there is. See [`ground::Ground`].
-    pub land: [Vec<[u8; 4]>; 2],
-    /// How far it is to where one would fall, all over the part one can walk: see [`Terrain::brink`].
-    pub edge: Vec<u8>,
 }
-
-/// The part of the land that anybody ever walks on: its north-west corner, and samples per side of [`Terrain::edge`].
-pub const WALK: Vec2 = Vec2::new(-700.0, -760.0);
-pub const WALK_N: usize = 704;
 
 impl Terrain {
     /// Generation runs in stages so a loading screen can breathe between them.
     pub fn stage1() -> Vec<f32> {
         let n = GRID / 4;
-        let plan = Plan::new();
+        let river = River::new();
         let mut h = vec![0.0f32; n * n];
         for (j, h) in h.chunks_exact_mut(n).enumerate() {
             let row = row(n, j);
-            h.copy_from_slice(&base_heights(&row));
-            plan.soften(&row, h);
+            for ((h, base), p) in h.iter_mut().zip(base_heights(&row)).zip(row) {
+                *h = sculpt(p, base, &river);
+            }
         }
         // Heavy rain on a coarse grid makes valleys that branch.
-        rain(&mut h, n, CELL * 4.0, 90_000, 98, 0.62);
+        rain(&mut h, n, CELL * 4.0, 90_000, 98);
+        slump(&mut h, n, CELL * 4.0, 1.12, 40);
         h
     }
 
     pub fn stage2(coarse: Vec<f32>) -> Vec<f32> {
         let n = GRID / 2;
+        let river = River::new();
         let mut h = refine(&coarse, n / 2);
-        rain(&mut h, n, CELL * 2.0, 90_000, 99, 0.45);
+        for (j, h) in h.chunks_exact_mut(n).enumerate() {
+            let row = row(n, j);
+            add_crags(&row, h);
+            for (h, p) in h.iter_mut().zip(row) {
+                *h = sculpt(p, *h, &river);
+            }
+        }
+        rain(&mut h, n, CELL * 2.0, 110_000, 99);
+        slump(&mut h, n, CELL * 2.0, 1.6, 10);
         h
     }
 
     pub fn stage3(coarse: Vec<f32>) -> Vec<f32> {
-        let plan = Plan::new();
-        let mut h = refine(&coarse, GRID / 2);
-        for (j, h) in h.chunks_exact_mut(GRID).enumerate() {
+        let n = GRID / 2;
+        let river = River::new();
+        let mut h = refine(&coarse, n);
+        let mut slopes = vec![0.0f32; n];
+        for j in 0..GRID {
+            if j % 2 == 0 {
+                let row = |y: usize| &coarse[y.min(n - 1) * n..][..n];
+                let (up, here, down) = (row((j / 2).saturating_sub(1)), row(j / 2), row(j / 2 + 1));
+                for x in 0..n {
+                    let (dx, dy) = (here[(x + 1).min(n - 1)] - here[x.saturating_sub(1)], down[x] - up[x]);
+                    slopes[x] = (dx * dx + dy * dy).sqrt() / (8.0 * CELL / 2.0);
+                }
+            }
             let row = row(GRID, j);
             let relief = noise_of(&row, |p| p / 17.0, |x, y, o| fbm2_many(x, y, 3, 0.5, SEED + 5, o));
-            h.iter_mut().zip(&relief).for_each(|(h, r)| *h += r * 0.34);
-            plan.cut(&row, h);
-            for (h, p) in h.iter_mut().zip(row) {
-                *h = sites(p, *h);
+            for (i, p) in row.into_iter().enumerate() {
+                let slope = slopes[i / 2];
+                // Fine relief, stronger on steep ground.
+                let rough = 0.35 + 1.3 * smoothstep(0.45, 1.3, slope);
+                let mut v = h[j * GRID + i] + relief[i] * rough;
+                // Layers of harder rock stand out as ledges.
+                let steep = smoothstep(80.0, 150.0, v) * smoothstep(0.45, 0.95, slope);
+                let k = if steep > 0.0 { steep * smoothstep(-0.08, 0.30, noise2(p.x / 105.0, p.y / 105.0, SEED + 7)) * 0.62 } else { 0.0 };
+                if k > 0.0 {
+                    let step = 21.0;
+                    let t = v / step + fbm2(p.x / 95.0, p.y / 95.0, 3, 0.5, SEED + 6) * 3.4;
+                    let f = t - t.floor();
+                    v += (smoothstep(0.30, 0.92, f) - f) * step * k;
+                }
+                h[j * GRID + i] = sculpt_final(p, v, &river);
             }
         }
         h
@@ -630,10 +485,8 @@ impl Terrain {
         for path in paths() {
             carve_path(&mut h, &path);
         }
-        let mut t = Terrain { h, biome: vec![], land: Default::default(), edge: vec![] };
+        let mut t = Terrain { h, biome: Vec::new() };
         t.biome = t.build_biome();
-        t.land = ground::maps();
-        t.edge = t.edges();
         t
     }
 
@@ -647,13 +500,12 @@ impl Terrain {
         self.h[c(y) * GRID + c(x)]
     }
 
-    /// Bare trodden ground without a hill in it, for looking at characters.
+    /// Bilinear height, matching what the vertex shader draws.
+    /// A bare lawn, for looking at characters.
     pub fn flat() -> Terrain {
-        let plain = ground::Ground::default().pack();
-        Terrain { h: vec![0.0; GRID * GRID], biome: vec![[255, 0, 0, 0]; BIOME * BIOME], land: plain.map(|c| vec![c; LAND * LAND]), edge: vec![] }
+        Terrain { h: vec![0.0; GRID * GRID], biome: vec![[255, 0, 0, 0]; BIOME * BIOME] }
     }
 
-    /// Bilinear height, matching what the vertex shader draws.
     pub fn height(&self, x: f32, z: f32) -> f32 {
         let fx = (x + WORLD * 0.5) / CELL;
         let fz = (z + WORLD * 0.5) / CELL;
@@ -679,29 +531,6 @@ impl Terrain {
             self.height(x, z - e) - self.height(x, z + e),
         )
         .normalize()
-    }
-
-    /// Height of the water at `p`, if there is any above the ground.
-    pub fn water(&self, p: Vec2) -> Option<f32> {
-        let g = self.height(p.x, p.y);
-        WATERS.iter().rev().find(|w| p.cmpge(w.0).all() && p.cmple(w.1).all() && w.2 > g).map(|w| w.2)
-    }
-
-    /// Metres to the nearest place where the land falls away for good: into the gorge or the sea. Less than
-    /// nothing beyond it. Fifteen is as far as anybody has measured, up or down.
-    pub fn brink(&self, p: Vec2) -> f32 {
-        if self.edge.is_empty() {
-            return 15.0;
-        }
-        let q = (p - WALK) / CELL;
-        let last = WALK_N as f32 - 1.001;
-        if q.min_element() < 0.0 || q.max_element() > last {
-            return -15.0;
-        }
-        let (x, z) = (q.x as usize, q.y as usize);
-        let (u, v) = (q.x.fract(), q.y.fract());
-        let at = |i: usize, j: usize| self.edge[(z + j) * WALK_N + x + i] as f32;
-        (lerp(lerp(at(0, 0), at(1, 0), u), lerp(at(0, 1), at(1, 1), u), v) - 128.0) / 8.0
     }
 
     /// How much of a road there is within a few steps: nothing big grows that close to one.
@@ -734,7 +563,23 @@ impl Terrain {
 
     /// How wooded a spot is, 0..1. Drives both trees and the ground texture.
     pub fn forest_at(&self, p: Vec2) -> f32 {
-        ground::wood(p, fbm2(p.x / 120.0, p.y / 120.0, 3, 0.5, SEED + 201))
+        Self::forest(p, fbm2(p.x / 190.0, p.y / 190.0, 4, 0.5, SEED + 201))
+    }
+    fn forest(p: Vec2, n: f32) -> f32 {
+        let wood = smoothstep(330.0, 190.0, p.distance(place::FOREST) + n * 90.0);
+        let wild = smoothstep(0.02, 0.20, n) * smoothstep(150.0, 260.0, p.distance(place::VILLAGE));
+        let mut f = wood.max(wild * 0.8);
+        // Clearings.
+        f *= smoothstep(70.0, 130.0, p.distance(place::START));
+        f *= smoothstep(105.0, 150.0, p.distance(place::VILLAGE));
+        f *= smoothstep(58.0, 80.0, p.distance(place::RUINS));
+        f *= smoothstep(18.0, 30.0, p.distance(place::CAMP));
+        f *= smoothstep(20.0, 32.0, p.distance(place::DEN));
+        f *= smoothstep(60.0, 110.0, p.distance(place::MEADOW));
+        f *= smoothstep(26.0, 44.0, p.distance(place::ISLAND));
+        // The view from the hill towards the village stays open.
+        let (d, _) = seg_dist2(p, place::START, Vec2::new(60.0, 30.0));
+        f * smoothstep(34.0, 78.0, d)
     }
 
     fn build_biome(&self) -> Vec<[u8; 4]> {
@@ -742,21 +587,17 @@ impl Terrain {
         let mut out = vec![[0u8; 4]; BIOME * BIOME];
         for j in 0..BIOME {
             let row: Vec<Vec2> = row(BIOME, j).into_iter().map(|p| p + 0.5 * cell).collect();
-            let woods = noise_of(&row, |p| p / 120.0, |x, y, o| fbm2_many(x, y, 3, 0.5, SEED + 201, o));
+            let woods = noise_of(&row, |p| p / 190.0, |x, y, o| fbm2_many(x, y, 4, 0.5, SEED + 201, o));
             let patches = noise_of(&row, |p| p / 26.0, |x, y, o| fbm2_many(x, y, 3, 0.5, SEED + 331, o));
             for (i, p) in row.into_iter().enumerate() {
                 // Every second height lies right in the middle of one of these.
                 let at = |dx: i32, dy: i32| self.node(2 * i as i32 + 1 + dx, 2 * j as i32 + 1 + dy);
                 let h = at(0, 0);
-                if h < SEA - 1.0 {
-                    out[j * BIOME + i] = [0, 0, 255, 0];
-                    continue;
-                }
                 let slope = 1.0 - Vec3::new(at(-1, 0) - at(1, 0), 2.0 * CELL, at(0, -1) - at(0, 1)).normalize().y;
-                let forest = ground::wood(p, woods[i]);
-                let shore = if h > SEA + 3.0 { 0.0 } else { smoothstep(1.8, 0.4, h - SEA + noise2(p.x / 6.0, p.y / 6.0, SEED + 311) * 0.5) };
-                let mut grass = smoothstep(0.24, 0.10, slope) * (1.0 - shore) * smoothstep(420.0, 260.0, h) * ground::growth(p);
-                if h < SEA + 1.0 || WATERS[1..].iter().any(|w| h < w.2 + 0.15 && p.cmpge(w.0).all() && p.cmple(w.1).all()) {
+                let forest = Self::forest(p, woods[i]);
+                let shore = if h > 2.0 { 0.0 } else { smoothstep(1.5, 0.35, h + noise2(p.x / 6.0, p.y / 6.0, SEED + 311) * 0.35) };
+                let mut grass = smoothstep(0.24, 0.10, slope) * (1.0 - shore) * smoothstep(300.0, 170.0, h);
+                if h < 0.2 {
                     grass = 0.0;
                 }
                 if grass > 0.0 {
@@ -786,171 +627,88 @@ impl Terrain {
                 mark(p, smoothstep(w + 1.2, w * 0.25, d), smoothstep(w * 0.55, w + 2.2, d));
             });
         }
-        // Where many people stand about: trodden in the middle, thin at the edge.
-        for (c, r, bare) in ground::TRODDEN {
+        // Village green and squares: trodden earth around the plaza, lawns outside.
+        let c = place::VILLAGE;
+        let r = 78.0;
+        let steps = (r * 2.0 / cell) as i32;
+        for j in 0..=steps {
+            for i in 0..=steps {
+                let p = c - r + Vec2::new(i as f32, j as f32) * cell;
+                let d = p.distance(c) + fbm2(p.x / 11.0, p.y / 11.0, 3, 0.5, SEED + 347) * 14.0;
+                mark(p, smoothstep(34.0, 16.0, d), smoothstep(20.0, 74.0, d));
+            }
+        }
+        for (c, r, bare) in [(place::RUINS, 34.0f32, 13.6f32), (place::CAMP, 20.0, 8.0), (place::DEN, 31.0, 21.0)] {
             let steps = (r * 2.0 / cell) as i32;
             for j in 0..=steps {
                 for i in 0..=steps {
                     let p = c - r + Vec2::new(i as f32, j as f32) * cell;
-                    let d = p.distance(c) + noise2(p.x / 5.0, p.y / 5.0, SEED + 353) * r * 0.22;
-                    mark(p, 0.85 * smoothstep(r, r * 0.45, d), smoothstep(bare, r, d));
+                    let d = p.distance(c) + noise2(p.x / 5.0, p.y / 5.0, SEED + 353) * r * 0.3;
+                    mark(p, 0.75 * smoothstep(r, r * 0.4, d), smoothstep(bare, r, d));
                 }
             }
         }
         out
     }
-
-    /// Finds out where one can get to on foot, and from that how far it is to every drop.
-    fn edges(&self) -> Vec<u8> {
-        let n = WALK_N;
-        let corner = ((WALK + WORLD * 0.5) / CELL).as_ivec2();
-        let h = |k: usize| self.node(corner.x + (k % n) as i32, corner.y + (k / n) as i32);
-        let beside = |k: usize| {
-            let (x, z) = (k % n, k / n);
-            [(x > 0, k.wrapping_sub(1)), (x + 1 < n, k + 1), (z > 0, k.wrapping_sub(n)), (z + 1 < n, k + n)].into_iter().filter(|(ok, _)| *ok).map(|(_, q)| q)
-        };
-        let mut reached = vec![false; n * n];
-        let mut open: Vec<usize> = ground::KNOWN.iter().map(|p| ((*p - WALK) / CELL).as_uvec2()).map(|q| q.y as usize * n + q.x as usize).collect();
-        open.iter().for_each(|k| reached[*k] = true);
-        while let Some(k) = open.pop() {
-            for q in beside(k) {
-                if !reached[q] && (h(q) - h(k)).abs() < 1.05 * CELL {
-                    reached[q] = true;
-                    open.push(q);
-                }
-            }
-        }
-        // A drop begins where the ground next to a place where people stand lies far below it, and goes on
-        // through everything below that rim that nobody can get to.
-        let mut rim = vec![f32::MIN; n * n];
-        for k in (0..n * n).filter(|k| !reached[*k]) {
-            let top = beside(k).filter(|q| reached[*q]).map(h).fold(f32::MIN, f32::max);
-            if top > h(k) + 1.05 * CELL {
-                rim[k] = top;
-                open.push(k);
-            }
-        }
-        while let Some(k) = open.pop() {
-            for q in beside(k) {
-                if !reached[q] && rim[q] == f32::MIN && h(q) < rim[k] - 1.0 {
-                    rim[q] = rim[k];
-                    open.push(q);
-                }
-            }
-        }
-        let far = 200.0f32;
-        let (mut out, mut back): (Vec<f32>, Vec<f32>) = rim.iter().map(|r| if *r > f32::MIN { (0.0, far) } else { (far, 0.0) }).unzip();
-        spread(&mut out, n);
-        spread(&mut back, n);
-        (0..n * n).map(|k| if out[k] > 0.0 { out[k] - 0.5 } else { 0.5 - back[k] }).map(|d| (128.0 + (d * CELL).clamp(-15.0, 15.0) * 8.0) as u8).collect()
-    }
 }
 
-/// Distances in cells from every cell that holds 0, near enough: there and back over the rows.
-fn spread(d: &mut [f32], n: usize) {
-    const SLANT: f32 = std::f32::consts::SQRT_2;
-    for back in [false, true] {
-        for i in 0..n * n {
-            let k = if back { n * n - 1 - i } else { i };
-            let (x, z) = (k % n, k / n);
-            let step = |dx: isize, dz: isize| {
-                let (x, z) = (x as isize + if back { -dx } else { dx }, z as isize + if back { -dz } else { dz });
-                (x >= 0 && z >= 0 && x < n as isize && z < n as isize).then_some((z * n as isize + x) as usize)
-            };
-            for (dx, dz, l) in [(-1, 0, 1.0), (0, -1, 1.0), (-1, -1, SLANT), (1, -1, SLANT)] {
-                if let Some(q) = step(dx, dz) {
-                    d[k] = d[k].min(d[q] + l);
-                }
-            }
-        }
-    }
+/// The last word on levelled ground and water depth, after erosion has moved it.
+fn sculpt_final(p: Vec2, h: f32, river: &River) -> f32 {
+    if shaped(p) { sculpt_final_here(p, h, river) } else { h }
 }
 
-/// Distance from `p` to a rectangle, 0 inside of it.
-fn off_box(p: Vec2, c: Vec2, half: Vec2) -> f32 {
-    ((p - c).abs() - half).max(Vec2::ZERO).length()
-}
-
-/// The last word: ground that has been levelled by somebody who meant it.
-fn sites(p: Vec2, h: f32) -> f32 {
-    if p.x < -430.0 || p.x > 640.0 || p.y < -570.0 || p.y > 400.0 {
-        return h;
-    }
-    let v = Vec2::new;
+fn sculpt_final_here(p: Vec2, h: f32, river: &River) -> f32 {
     let mut h = h;
-    let round = |h: f32, c: Vec2, y: f32, r0: f32, r1: f32| {
+    for (c, y, r0, r1) in [
+        (place::START, 57.0, 4.0, 13.0),
+        (place::VILLAGE, VILLAGE_Y, 74.0, 104.0),
+        (place::RUINS, RUINS_Y, 36.0, 62.0),
+        (place::CAMP, 21.0, 15.0, 30.0),
+        (place::DEN, 26.0, 15.0, 30.0),
+    ] {
         let d = p.distance(c);
-        if d < r1 { lerp(h, y, smoothstep(r1, r0, d)) } else { h }
-    };
-
-    // The Avenue: sixteen metres of road, the ground beside the kerb sixty centimetres lower, a bank.
-    let [a, b] = place::AVENUE;
-    let u = (b - a).normalize();
-    let (along, off) = ((p - a).dot(u), (p - a).perp_dot(u).abs());
-    if along > -6.0 && along < a.distance(b) + 14.0 {
-        let half = AVENUE_HALF + 0.4;
-        let y = if off < half { AVENUE_Y } else { lerp(AVENUE_Y, VERGE_Y, smoothstep(half, half + 1.4, off)) };
-        if off < VERGE_HALF {
-            h = lerp(h, y, smoothstep(-6.0, -1.0, along));
-        } else {
-            let run = off - VERGE_HALF;
-            // The land lies lower on both sides, and where it does not it is dug away.
-            h = lerp(h, (VERGE_Y - run * 0.52).max(h.min(VERGE_Y + run * 0.4)), smoothstep(-6.0, -1.0, along));
+        if d < r1 {
+            // Never fill in the lake or the river next to a site.
+            let k = smoothstep(r1, r0, d) * smoothstep(0.98, 1.16, lake_field(p));
+            h = lerp(h, y, k * 0.985);
         }
     }
-    h = round(h, place::WORLDS_END, AVENUE_Y, END_R + 1.0, END_R + 6.0);
-
-    // The town: three terraces between the west gate and the head of the Avenue.
-    let d = off_box(p, v(0.0, 21.0), v(51.0, 55.0));
-    if d < 18.0 {
-        let step = |edge: f32, high: f32, low: f32, (x, half): (f32, f32)| {
-            // A ramp eats into the terrace on both sides of the edge.
-            let run = lerp(8.0, 1.0, smoothstep(half, half + 1.6, (p.x - x).abs()));
-            lerp(high, low, saturate((p.y - edge + run) / (2.0 * run)))
-        };
-        let y = step(TERRACE_EDGES[0], 0.0, TERRACES[0] - TERRACES[1], RAMPS[0]) + step(TERRACE_EDGES[1], TERRACES[2], TERRACES[1], RAMPS[1]);
-        h = lerp(h, y, smoothstep(18.0, 3.0, d));
+    if let Some(l) = lake_near(p, 1.0) {
+        h = h.min(-0.3 - 12.0 * smoothstep(0.98, 0.4, l));
     }
-    // The forecourt between the east gate and the kerb, where the queue stands.
-    let d = off_box(p, v(74.0, 38.0), v(21.0, 21.0));
-    if d < 14.0 {
-        h = lerp(h, AVENUE_Y, smoothstep(14.0, 2.0, d));
+    if let Some((d, along)) = river.near(p, 40.0) {
+        let half = lerp(7.0, 11.0, along) + fbm2(p.x / 22.0, p.y / 22.0, 2, 0.5, SEED + 83) * 2.4;
+        let bed = if d < half { lerp(-2.2, -0.35, (d / half).powi(2)) } else { (d - half) * 0.30 - 0.35 };
+        h = h.min(lerp(bed, h, smoothstep(half + 4.0, half + 24.0, d)));
     }
-    let (d, _) = seg_dist2(p, place::WALL[0], place::WALL[1]);
-    if d < 22.0 {
-        h = lerp(h, TERRACES[2] + 0.4, smoothstep(22.0, 10.0, d));
+    // The cliff the brook comes over, in a horseshoe round its pool.
+    let q = p - (place::FALLS + Vec2::new(0.0, 14.0));
+    let r = q.length();
+    if r < 25.0 {
+        // Deep right up to the rock, and gently out of the water everywhere else.
+        let north = smoothstep(1.5, 0.9, q.x.abs().atan2(-q.y));
+        h = h.min(lerp(-2.6, h, smoothstep(lerp(15.0, 20.8, north), lerp(22.5, 24.0, north), r)));
     }
-
-    // The toll, on both sides of the bridge.
-    let over = place::TOLLBRIDGE + place::OVER * 20.0;
-    if (p - place::TOLLBRIDGE).dot(place::OVER).abs() > 11.4 {
-        h = round(h, place::TOLL, TOLL_Y, 17.0, 32.0);
-        h = round(h, over, TOLL_Y, 8.5, 24.0);
-    }
-    h = round(h, place::LANDFALL, LANDFALL_Y, 8.0, 28.0);
-    // Paperwood: the clearing, and hollows for the ink.
-    h = round(h, place::PAPERWOOD, PAPERWOOD_Y, 24.0, 38.0);
-    for ((c, r), w) in HOLLOWS.iter().zip(&WATERS[1..]) {
-        let d = ((p - *c) / *r).length() + noise2(p.x / 7.0, p.y / 7.0, SEED + 91) * 0.16;
-        if d < 1.8 {
-            h = lerp(h, w.2 + 0.30, smoothstep(1.8, 1.15, d));
-            h = h.min(w.2 + 0.30 - 1.5 * smoothstep(1.12, 0.45, d));
+    if r > 21.0 && r < 132.0 && q.y < 30.0 {
+        let wild = noise2(p.x / 13.0, p.y / 13.0, SEED + 95) * smoothstep(9.0, 17.0, q.x.abs());
+        let side = smoothstep(1.90, 1.00, q.x.abs().atan2(-q.y) + wild * 0.12) * smoothstep(132.0, 92.0, r);
+        let rock = crate::wilds::cliff(r + wild * 3.4) * side + 5.0 * smoothstep(47.0, 62.0, r) * side * fbm2(p.x / 27.0, p.y / 27.0, 3, 0.5, SEED + 96);
+        // Where there is no cliff, the river has its way out.
+        h = h.max(lerp(-8.0, rock, smoothstep(0.0, 0.10, side)));
+        // Its bed on top.
+        if q.y < -43.0 && r < 96.0 {
+            let d = crate::wilds::BROOK.windows(2).map(|w| seg_dist2(q, w[0], w[1]).0).fold(99.0, f32::min);
+            h = lerp(h.min(47.4), h, smoothstep(3.6, 8.0, d));
         }
     }
-    h = round(h, place::CUT, CUT_Y, 14.0, 17.0);
-    // The mouth of the Archive: a sunken floor, and a lane down to the gate in the foot of the step.
-    h = round(h, place::ARCHIVE, ARCHIVE_Y, 20.0, 27.0);
-    let q = p - place::ARCHIVE;
-    if q.x.abs() < 9.0 && q.y < -14.0 && q.y > -46.0 {
-        let y = lerp(ARCHIVE_Y, ARCHIVE_Y - 6.0, saturate((-q.y - 18.0) / 14.0));
-        h = lerp(h, y, smoothstep(9.0, 5.5, q.x.abs()) * smoothstep(-46.0, -42.0, q.y));
+    if let Some(d) = island_near(p, 44.0, 91) {
+        h = h.max(lerp(-6.0, 3.4, smoothstep(40.0, 13.0, d)));
     }
     h
 }
 
 /// Visits every grid point of spacing `cell` within `r` of a polyline once.
 fn for_near(pts: &[Vec2], r: f32, cell: f32, mut f: impl FnMut(Vec2, f32, f32)) {
-    let line = Line::through(pts.to_vec());
     let mut seen = std::collections::HashSet::new();
     for c in pts {
         let lo = ((*c - r) / cell).floor();
@@ -959,9 +717,9 @@ fn for_near(pts: &[Vec2], r: f32, cell: f32, mut f: impl FnMut(Vec2, f32, f32)) 
             for i in lo.x as i32..=hi.x as i32 {
                 if seen.insert((i, j)) {
                     let p = Vec2::new(i as f32, j as f32) * cell;
-                    let n = line.near(p);
-                    if n.d <= r {
-                        f(p, n.d, n.at);
+                    let (d, t) = poly_dist(p, pts);
+                    if d <= r {
+                        f(p, d, t);
                     }
                 }
             }
@@ -969,18 +727,14 @@ fn for_near(pts: &[Vec2], r: f32, cell: f32, mut f: impl FnMut(Vec2, f32, f32)) 
     }
 }
 
-/// Over the gorge the road is a bridge.
-fn bridged(p: Vec2) -> bool {
-    (p - place::TOLLBRIDGE).length() < 16.0
-}
-
 fn carve_path(h: &mut [f32], path: &Path) {
-    let cell = |p: Vec2| {
-        let q = ((p + WORLD * 0.5) / CELL).round();
-        (q.y as usize) * GRID + q.x as usize
+    let sample = |h: &[f32], p: Vec2| {
+        let i = ((p.x + WORLD * 0.5) / CELL).round() as usize;
+        let j = ((p.y + WORLD * 0.5) / CELL).round() as usize;
+        h[j * GRID + i]
     };
     // A road follows the land, but smooths it along its length.
-    let raw: Vec<f32> = path.pts.iter().map(|p| if bridged(*p) { TOLL_Y } else { h[cell(*p)] }).collect();
+    let raw: Vec<f32> = path.pts.iter().map(|p| sample(h, *p).max(1.1)).collect();
     let n = raw.len() as i32;
     let prof: Vec<f32> = (0..n)
         .map(|i| {
@@ -995,31 +749,20 @@ fn carve_path(h: &mut [f32], path: &Path) {
         .collect();
     let half = path.half_width + 0.6;
     for_near(&path.pts, half + 9.0, CELL, |p, d, t| {
-        if p.abs().max_element() >= WORLD * 0.5 - CELL {
+        let i = ((p.x + WORLD * 0.5) / CELL).round() as usize;
+        let j = ((p.y + WORLD * 0.5) / CELL).round() as usize;
+        if i >= GRID || j >= GRID {
             return;
         }
         let k = (t.floor() as usize).min(prof.len() - 2);
         let y = lerp(prof[k], prof[k + 1], t - k as f32);
-        let cur = &mut h[cell(p)];
-        // Leave the gorge open: the bridge carries the road. And what is level already stays as it is.
-        if *cur < y - 4.0 || level(p) {
+        let cur = &mut h[j * GRID + i];
+        // Leave the river channel open: the bridge carries the road.
+        if *cur < 0.6 {
             return;
         }
         *cur = lerp(*cur, y - 0.06, smoothstep(half + 8.0, half, d));
     });
-}
-
-/// Ground that somebody has levelled and that no road may touch again.
-fn level(p: Vec2) -> bool {
-    let [a, b] = place::AVENUE;
-    let u = (b - a).normalize();
-    let (along, off) = ((p - a).dot(u), (p - a).perp_dot(u).abs());
-    (along > -1.0 && along < a.distance(b) && off < VERGE_HALF + 1.0)
-        || off_box(p, Vec2::new(0.0, 21.0), Vec2::new(51.0, 55.0)) < 1.0
-        || off_box(p, Vec2::new(74.0, 38.0), Vec2::new(21.0, 21.0)) < 0.5
-        || p.distance(place::TOLL) < 16.0
-        || p.distance(place::CUT) < 13.0
-        || p.distance(place::ARCHIVE) < 18.0
 }
 
 #[cfg(test)]
@@ -1037,83 +780,45 @@ mod tests {
         assert!((0..203).all(|i| out[i] == ridged2(x[i], y[i], 4, 12)));
     }
 
-    /// Whoever goes along a row asks a line only now and then, and must not miss anything by it.
     #[test]
-    fn going_along_a_row_finds_every_edge() {
-        let plan = Plan::new();
-        for line in [&plan.coast, &plan.river, &plan.step, &plan.rise, &plan.table, &plan.cut] {
-            for j in (0..GRID).step_by(97) {
-                let mut scan = line.scan(50.0);
-                for p in row(GRID, j) {
-                    let (quick, slow) = (scan.at(p, CELL), line.near(p));
-                    assert!((quick.d - slow.d.min(50.0)).abs() < 1e-3, "{p}: {quick:?} and {slow:?}");
-                }
+    fn nothing_is_shaped_outside_of_the_middle() {
+        let (mut r, river) = (Rng::new(5), River::new());
+        for _ in 0..60_000 {
+            let (p, h) = (Vec2::new(r.s(), r.s()) * WORLD * 0.5, r.range(-20.0, 200.0));
+            if !shaped(p) {
+                assert_eq!((sculpt_here(p, h, &river), sculpt_final_here(p, h, &river)), (h.max(-6.0), h), "at {p}");
             }
         }
     }
 
     #[test]
-    fn the_lie_of_the_land() {
-        let t0 = std::time::Instant::now();
+    fn places_are_usable() {
         let t = Terrain::generate();
-        println!("made in {:?}", t0.elapsed());
-        let y = |p: Vec2| t.height(p.x, p.y);
-        let level = |name: &str, c: Vec2, r: f32, want: f32| {
-            for i in 0..200 {
-                let a = i as f32 * 2.39996;
-                let p = c + Vec2::from_angle(a) * r * (i as f32 / 200.0).sqrt();
-                assert!((y(p) - want).abs() < 0.45, "{name} is not level at {p}: {} instead of {want}", y(p));
-            }
-        };
-        level("Landfall", place::LANDFALL, 6.0, LANDFALL_Y);
-        level("the toll", place::TOLL, 16.0, TOLL_Y);
-        level("the far side of the bridge", place::TOLLBRIDGE + place::OVER * 20.0, 6.0, TOLL_Y);
-        level("the clearing", place::PAPERWOOD, 23.0, PAPERWOOD_Y);
-        level("the Cut", place::CUT, 13.5, CUT_Y);
-        level("the Archive", place::ARCHIVE + Vec2::new(4.0, 2.0), 15.0, ARCHIVE_Y);
-        level("World's End", place::WORLDS_END, END_R, AVENUE_Y);
-        let [a, b] = place::AVENUE;
-        for i in 0..=200 {
-            let q = a.lerp(b, i as f32 / 200.0);
-            for off in [-7.5f32, 0.0, 7.5] {
-                let p = q + (b - a).normalize().perp() * off;
-                assert!((y(p) - AVENUE_Y).abs() < 0.1, "the Avenue is at {} at {p}", y(p));
-            }
+        assert!((t.height(0.0, 20.0) - VILLAGE_Y).abs() < 1.0, "village at {}", t.height(0.0, 20.0));
+        assert!((t.at(place::RUINS).y - RUINS_Y).abs() < 1.0);
+        assert!(t.at(place::START).y > 45.0);
+        assert!(t.at(place::LAKE).y < -8.0, "lake bed at {}", t.at(place::LAKE).y);
+        assert!(t.at(place::ISLAND).y > 2.0);
+        assert!(t.at(place::BRIDGE).y < 0.0, "the bridge must cross water: {}", t.at(place::BRIDGE).y);
+        // Mountains rise all the way round, so nobody walks off the map.
+        for k in 0..24 {
+            let a = k as f32 / 24.0 * TAU;
+            let top = (0..60)
+                .map(|i| 900.0 + i as f32 * 18.0)
+                .map(|r| t.height(a.cos() * r, a.sin() * r))
+                .fold(0.0, f32::max);
+            assert!(top > 120.0, "no mountain at angle {k}: {top}");
         }
-        for (x, z, want) in [(-20.0, 62.0, 5.0), (30.0, 60.0, 5.0), (-20.0, 20.0, 9.0), (30.0, 22.0, 9.0), (-20.0, -20.0, 13.0), (10.0, -30.0, 13.0), (74.0, 38.0, 9.0)] {
-            assert!((t.height(x, z) - want).abs() < 0.2, "terrace at {x}, {z}: {}", t.height(x, z));
-        }
-        assert!(y(place::TOLLBRIDGE) < SEA - 1.0, "no gorge under the bridge: {}", y(place::TOLLBRIDGE));
-        assert!(t.height(640.0, 112.0) < SEA, "no sea at World's End");
-        // Every road can be walked, and takes as long as it should.
+        // Every road is walkable.
         for (k, path) in paths().iter().enumerate() {
-            let mut long = 0.0;
             for w in path.pts.windows(2) {
-                long += w[0].distance(w[1]);
-                if bridged(w[0]) || bridged(w[1]) {
+                let (a, b) = (t.at(w[0]), t.at(w[1]));
+                if a.y < 0.7 || b.y < 0.7 {
                     continue;
                 }
-                let grade = (y(w[0]) - y(w[1])).abs() / w[0].distance(w[1]).max(0.1);
-                assert!(grade < 0.62, "road {k} too steep ({grade:.2}) at {:?}", w[0]);
-            }
-            println!("road {k}: {long:.0} m, {:.0} s at a run, from {:.1} to {:.1}", long / 5.4, y(path.pts[0]), y(path.pts[path.pts.len() - 1]));
-        }
-    }
-
-    /// Nobody falls off the world: along every road there is ground, and past every edge there is a brink.
-    #[test]
-    fn every_drop_is_known() {
-        let t = Terrain::generate();
-        for path in paths() {
-            for q in path.pts.iter().filter(|q| !bridged(**q)) {
-                assert!(t.brink(*q) > 1.4, "the road at {q} is {} from the edge", t.brink(*q));
+                let grade = (a.y - b.y).abs() / a.distance(b).max(0.1);
+                assert!(grade < 0.62, "path {k} too steep ({grade:.2}) at {:?}", w[0]);
             }
         }
-        assert!(t.brink(place::TOLLBRIDGE) < 0.0);
-        assert!(t.brink(Vec2::new(650.0, 112.0)) < 0.0);
-        assert!(t.brink(Vec2::new(-330.0, 600.0)) < 0.0);
-        assert!(t.brink(place::WORLDS_END) > 14.0);
-        // In the Cut there are walls, and nothing to fall into.
-        assert!(t.brink(place::CUT) > 14.0);
     }
 }

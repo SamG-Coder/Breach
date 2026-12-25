@@ -1,6 +1,4 @@
-// The sea, the river and whatever stands in hollows: refraction, absorption, screen-space reflections and
-// foam. Where water lies is in `POOLS`, which `shaders.rs` writes from the list in terrain.rs: two corners,
-// then its height and whether it is ink.
+// The lake and river: refraction, absorption, screen-space reflections and foam.
 
 @group(1) @binding(0) var g_depth: texture_depth_2d;
 @group(1) @binding(1) var scene: texture_2d<f32>;
@@ -9,15 +7,15 @@
 @group(1) @binding(4) var g_normal: texture_2d<f32>;
 @group(1) @binding(5) var g_mat: texture_2d<f32>;
 
-struct VOut { @builtin(position) pos: vec4f, @location(0) w: vec3f, @location(1) @interpolate(flat) ink: f32 };
+struct VOut { @builtin(position) pos: vec4f, @location(0) w: vec3f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> VOut {
-  // One quad for each; the land hides whatever is under it.
-  var pools = POOLS;
-  let n = i / 6u * 2u;
+  // One quad over the lake and the river valley; land hides the rest.
+  let lo = vec2f(-190.0, -720.0);
+  let hi = vec2f(660.0, 320.0);
   var c = array<vec2f, 6>(vec2f(0.0, 0.0), vec2f(0.0, 1.0), vec2f(1.0, 1.0), vec2f(0.0, 0.0), vec2f(1.0, 1.0), vec2f(1.0, 0.0));
-  let p = mix(pools[n].xy, pools[n].zw, c[i % 6u]);
-  let w = vec3f(p.x, pools[n + 1u].x, p.y);
-  return VOut(frame.view_proj * vec4f(w, 1.0), w, pools[n + 1u].y);
+  let p = mix(lo, hi, c[i]);
+  let w = vec3f(p.x, 0.0, p.y);
+  return VOut(frame.view_proj * vec4f(w, 1.0), w);
 }
 
 fn ripple(p: vec2f, t: f32) -> vec2f {
@@ -77,8 +75,7 @@ fn reflect_ssr(pos: vec3f, dir: vec3f, px: vec2f) -> vec4f {
   let view = vv / dist;
   let t = frame.cam.w;
   let gust_k = gust(v.w.xz, t);
-  // Towards the horizon the waves run together, and what stands in a wood hardly stirs at all.
-  let amp = (0.55 + gust_k * 1.1) * mix(1.0, 0.30, smoothstep(30.0, 420.0, dist)) * mix(1.0, 0.12, smoothstep(500.0, 2600.0, dist)) * mix(1.0, 0.10, v.ink);
+  let amp = (0.55 + gust_k * 1.1) * mix(1.0, 0.30, smoothstep(30.0, 420.0, dist));
   let sl = ripple(v.w.xz, t) * 5.2 * amp;
   var n = normalize(vec3f(-sl.x, 1.0, -sl.y));
 
@@ -92,7 +89,7 @@ fn reflect_ssr(pos: vec3f, dir: vec3f, px: vec2f) -> vec4f {
   if (d1 < zs) { ruv = uv; d1 = d0; }
   let thick = max(d1 - zs, 0.0);
   let floor_pos = frame.cam.xyz + ray_dir(ruv) * d1;
-  let deep = max(v.w.y - floor_pos.y, 0.0);
+  let deep = max(-floor_pos.y, 0.0);
   var under = textureSampleLevel(scene, samp_clamp, ruv, 0.0).rgb;
 
   // Light is absorbed on the way down and back; what is left is blue-green.
@@ -120,11 +117,8 @@ fn reflect_ssr(pos: vec3f, dir: vec3f, px: vec2f) -> vec4f {
   paint = mix(paint, paint * 0.80, smoothstep(0.405, 0.390, st) * far * 0.6);
   var col = mix(under * mix(vec3f(1.0), tr, 0.5), paint * e / PI, smoothstep(0.02, 1.1, deep + thick * 0.10) * 0.90);
 
-  // Ink: black from the first finger's breadth on, and a mirror.
-  col = mix(col, mix(under, vec3f(0.0045, 0.0040, 0.0085) * e / PI, smoothstep(0.0, 0.10, deep)), v.ink);
-
   let nv = sat(dot(n, view));
-  let fr = mix(min(0.02 + 0.98 * pow(1.0 - nv, 5.0), 0.36), 0.10 + 0.80 * pow(1.0 - nv, 3.0), v.ink);
+  let fr = min(0.02 + 0.98 * pow(1.0 - nv, 5.0), 0.36);
   var r = reflect(-view, n);
   r.y = abs(r.y) + 0.004;
   r = normalize(r);
@@ -147,7 +141,7 @@ fn reflect_ssr(pos: vec3f, dir: vec3f, px: vec2f) -> vec4f {
   let lace = smoothstep(0.03, -0.03, (q - 0.055) * 1.7 + abs(fn1 - 0.5) * 0.9 - abs(fn2 - 0.5) * 0.9 - 0.02);
   let lip = smoothstep(lap + 0.015, lap - 0.015, q) * lace;
   let line = smoothstep(0.035, 0.015, abs(q - lap - 0.17 - 0.05 * wave)) * smoothstep(0.42, 0.50, fn2);
-  col = mix(col, e / PI * vec3f(0.92, 0.98, 1.0), max(lip, line * 0.8) * smoothstep(0.0, 0.03, deep) * 0.90 * (1.0 - v.ink));
+  col = mix(col, e / PI * vec3f(0.92, 0.98, 1.0), max(lip, line * 0.8) * smoothstep(0.0, 0.03, deep) * 0.90);
   col = apply_fog(col, v.w);
   // Fade the last centimetres so the shoreline has no hard cut.
   return vec4f(mix(textureSampleLevel(scene, samp_clamp, uv, 0.0).rgb, col, smoothstep(0.0, 0.06, thick0)), 1.0);
@@ -209,7 +203,56 @@ fn rings(p: vec2f, t: f32, cell: f32) -> vec3f {
   return s;
 }
 
+// No floor at all but the skin of a pool of ink, and below it a second world that hangs head down from
+// the first. Whoever wants such a room (`wetness` 3) builds everything twice; this only lays the skin over it.
+fn ink(v: Full) -> vec4f {
+  let ray = ray_dir(v.uv);
+  if (frame.cam.y <= 0.0 || ray.y > -1e-4) { discard; }
+  let k = -frame.cam.y / ray.y;
+  let d = textureLoad(g_depth, vec2i(v.pos.xy), 0);
+  if (d > 0.0 && view_z(d) < k) { discard; }
+  let pos = frame.cam.xyz + ray * k;
+  let dist = length(ray) * k;
+  let nv = sat(-normalize(ray).y);
+  let t = frame.cam.w;
+  // Whoever stands on it sends out one slow ring after another; rain sends small ones.
+  let q = pos.xz - frame.hero.xz;
+  let r = length(q);
+  var lean = q / max(r, 0.05) * sin(r * 9.0 - t * 4.0) * smoothstep(3.4, 0.3, r) * 0.012;
+  var line = 0.0;
+  if (frame.light_dir.w > 0.0) {
+    let near = smoothstep(16.0, 5.0, dist);
+    let drops = rings(pos.xz, t, 0.42) + rings(pos.xz + 7.3, t * 1.13, 0.29);
+    lean += drops.xy * 0.16 * near;
+    line = drops.z * near * frame.light_dir.w;
+  }
+  // Where it leans, what is below slides aside, further the deeper it hangs.
+  let deep = select(3.0, max(view_z(max(d, 1e-6)) - k, 0.0) * length(ray), d > 0.0);
+  let off = vec3f(lean.x, 0.0, lean.y) * min(deep, 4.0) * 1.6;
+  let c = clip_uv(frame.view_proj * vec4f(pos + ray / length(ray) * deep + off, 1.0));
+  var uv = clamp(c, vec2f(0.001), vec2f(0.999));
+  let d2 = textureLoad(g_depth, vec2i(uv * frame.size.xy), 0);
+  if (d2 > 0.0 && view_z(d2) < k * 0.98) { uv = v.uv; }
+  let under = textureSampleLevel(scene, samp_clamp, uv, 0.0).rgb;
+  // One sees faintly what hangs right below one's feet, and nearly everything far away.
+  let drowned = exp(-max(-(pos.y + ray.y / length(ray) * deep), 0.0) * 0.10);
+  var col = mix(frame.fog_col.rgb, under, mix(0.34, 0.94, pow(1.0 - nv, 1.7)) * drowned);
+  // The light that falls on it, with somebody's shadow in it.
+  let l = frame.light_dir.xyz;
+  if (l.y > 0.02 && lum(frame.light_col.rgb) > 1e-3) {
+    let pool = opening(through(pos)) * smoothstep(0.02, 0.30, l.y);
+    if (pool > 0.0) { col += frame.light_col.rgb * pool * sun_shadow(pos, vec3f(0.0, 1.0, 0.0), v.pos.xy, 12.0) * vec3f(0.0095, 0.0095, 0.0120); }
+  }
+  // The disc one stands on: a ring drawn with a pen, and a breath of light inside of it.
+  let wide = max(0.0055, dist * frame.cam_up.w * 2.0 * frame.size.w * 0.9 / max(nv, 0.25));
+  let ring = smoothstep(wide, wide * 0.35, abs(r - 1.08)) * (0.80 + 0.20 * sin(t * 0.9));
+  col += vec3f(0.62, 0.70, 0.80) * ring + vec3f(0.018, 0.021, 0.030) * smoothstep(1.08, 0.1, r);
+  col += (frame.ambient.rgb * 0.6 + 0.10) * line;
+  return vec4f(col, 1.0);
+}
+
 @fragment fn fs_wet(v: Full) -> @location(0) vec4f {
+  if (frame.wind.w > 2.5) { return ink(v); }
   let px = vec2i(v.pos.xy);
   let d = textureLoad(g_depth, px, 0);
   if (d <= 0.0) { discard; }
