@@ -1,26 +1,19 @@
-warning: method `moving` is never used
-   --> crates/core/src/world.rs:261:12
-    |
-249 | impl Placer<'_> {
-    | --------------- method in this implementation
-...
-261 |     pub fn moving(&mut self, name: &'static str, m: Mesh, far: f32) -> u16 {
-    |            ^^^^^^
-    |
-    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
-terrain 1.596595472s
-leaves  465.680707ms
-world   155.33062ms: 12804 placed, 104 lamps
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
+running 1 test
+game::pace::the_week_can_be_played --- FAILED
 
-thread 'main' (2555) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-core-31.0.1/src/device/resource.rs:2616:22:
-wgpu error: Validation Error
+failures:
 
-Caused by:
-  In Device::create_shader_module, label = 'scene'
-    Shader 'scene' parsing error. Concrete error is available via `get_compilation_info`
+---- game::pace::the_week_can_be_played stdout ----
 
-
+thread 'game::pace::the_week_can_be_played' (2582) panicked at crates/core/src/game/pace.rs:231:9:
+stuck in wed_night at walk: Walk with him (at Some(Vec3(330.0, 1.6, 75.4)), we are at [280.2, 1.6, 66.4] in Free, 0 foes, up None, talk None)
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-.work/run.sh: line 6:  2555 Aborted                    (core dumped) target/quick/breach-shot "$@"
+
+
+failures:
+    game::pace::the_week_can_be_played
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 51 filtered out; finished in 2.35s
+
+error: test failed, to rerun pass `-p breach-core --lib`
