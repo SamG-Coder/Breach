@@ -118,7 +118,8 @@ export class Hints {
       return;
     }
     if (this.gone > 0 || !this.want.length) return;
-    this.put(HINTS.find((x) => x.id === this.want.shift()));
+    const id = this.want.shift();
+    this.put(HINTS.find((x) => x.id === id));
   }
   /** All of them, for the menu. */
   list() {

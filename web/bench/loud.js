@@ -40,6 +40,11 @@ export default {
     sentence: { ...night, hud: over({}), events: [[0.3, { e: 'sentence', words: ['Dash Cut', 'Crescent', 'Full Stop'], end: true }]] },
     art: { ...night, hud: over({}), events: [[0.3, { e: 'art', k: 'dashcut', n: 'Dash Cut', x: 'Through them, and out behind.', uses: 1 }]] },
     erase: { ...night, hud: over((t, w, h) => ({ ...calm, name: 'OutOfOf\uE000ice', hp: 60, danger: true, tags: [[w * 0.42, h * 0.45, 1, 'OutOfOffice'], [w * 0.62, h * 0.4, 1, 'wickwatcher']] })), events: [[0.3, { e: 'erase', d: 8 }]] },
+    learn: { ...night, pic: 'meadow', hud: over({ ...calm }), events: [[0.2, { e: 'learn', k: 'move' }]] },
+    'learn guard': { ...night, hud: over({}), events: [[0.2, { e: 'learn', k: 'guard' }]] },
+    'learn day': { skin: 'day', mode: 'walk', events: [[0.2, { e: 'learn', k: 'use' }]] },
+    // The silence before a great enemy: after a second everything that is written has to be gone.
+    hush: { ...night, hud: over((t) => ({ hush: t > 1 && t < 4, hp: 40, perks: [['quince', 'The Keeper\u2019s first clause', 1]], tags: [[640, 300, 1, 'wickwatcher']], margin: { n: 1, t: 'Left knee?', x: 900, y: 300, to: [800, 420], d: 'arrow', k: 'ask' }, pops: [[700, 300, 5, 'Weak side', 'weak', 0.3, 0.4]] })), events: [[0.1, { e: 'seal', n: 1 }], [0.2, { e: 'state', k: 'papercut', t: 'Paper cut', x: 'It drips until you sit by a light.' }], [0.3, { e: 'toast', k: 'note', t: 'A note', x: 'That should not be here.' }], [0.4, { e: 'learn', k: 'lock' }]] },
     entry: { ...night, hud: over((t, w, h) => ({ pops: [[w * 0.5, h * 0.4, 5, 'Entry', 'entry', 0.5, 0.5]] })) },
     rule: { ...night, pic: 'meadow', hud: over({ ...calm, ot: 0 }), events: [[0.2, { e: 'card', k: 'rule', t: 'To the letter', x: 'The later you parry, the more it costs him.' }]] },
     level: { ...night, pic: 'meadow', hud: over({ ...calm, ot: 0 }), events: [[0.2, { e: 'card', k: 'level', t: 'Level 3', x: 'Three points' }]] },

@@ -1,6 +1,7 @@
 // Whatever moves with the world goes onto one canvas over the picture: the compass, whom one has an eye on,
 // notes in the margin, words out of blows, the way. Panels that stay where they are are elements; see
 // night.js and day.js. No bar over a small enemy, and no number out of a hit, unless somebody asks for them.
+import { long, write as scribble } from './hand.js';
 import { touched } from './keys.js';
 import { length, write } from './letters.js';
 import { GONE, clamp, ease, face, tone } from './parts.js';
@@ -186,7 +187,7 @@ export class Over {
     if (to <= 0) return;
     g.lineCap = 'round';
     g.lineJoin = 'round';
-    for (const [wide, c] of [[w * 2.6, tone('paper')], [w, color]]) {
+    for (const [wide, c] of [[w + this.u * 0.17, tone('paper')], [w, color]]) {
       g.lineWidth = wide;
       g.strokeStyle = c;
       g.beginPath();
@@ -209,17 +210,16 @@ export class Over {
     if (struck) this.note.red += dt;
     const { t } = this.note;
     const pen = tone('ink');
-    const w = Math.max(1.8, u * 0.14);
+    const w = Math.max(1.7, u * 0.125);
     const joy = m.k === 'joy';
-    const size = u * (joy ? 1.9 : 1.55);
+    const size = u * (joy ? 2.15 : 1.85);
     g.save();
     g.globalAlpha = ink;
     // At most five words; more than three go onto two lines.
     const all = m.t.split(' ');
     const cut = m.t.length > 15 && all.length > 2 ? Math.ceil(all.length / 2) : all.length;
     const lines = [all.slice(0, cut), all.slice(cut)].filter((l) => l.length).map((l) => l.join(' '));
-    g.font = `italic 700 ${size.toFixed(1)}px ${face('hand')}`;
-    const wide = Math.max(...lines.map((l) => g.measureText(l).width));
+    const wide = Math.max(...lines.map((l) => long(l, size)));
     const x = clamp(m.x, wide / 2 + u, this.w - wide / 2 - u);
     const y = clamp(m.y, u * 3, this.h - u * 3);
     const to = m.to;
@@ -257,16 +257,14 @@ export class Over {
       }
       if (m.d === 'under') this.stroke([[to[0] - u * 2.4, to[1] + u * 0.25], [to[0] - u * 0.4, to[1] - u * 0.05], [to[0] + u * 2.3, to[1] + u * 0.12]], t / 0.2, pen, w * 1.2);
     }
-    // Written from left to right, a word at a time.
-    const words = m.t.split(' ').length;
-    let left = struck ? words : Math.ceil(clamp((t - 0.16) / (0.09 * words)) * words);
+    // Written from left to right, letter by letter, and no line is quite level with the last.
+    const letters = m.t.length;
+    let left = struck ? letters : ((t - 0.14) / Math.min(0.5, 0.022 * letters)) * letters;
     lines.forEach((l, i) => {
-      const mine = l.split(' ');
-      const some = mine.slice(0, Math.max(0, left)).join(' ');
-      left -= mine.length;
-      const yy = y + (i - (lines.length - 1) / 2) * size * 1.12;
-      if (some) this.words(some, x - g.measureText(l).width / 2, yy, size, pen, { family: 'hand', align: 'left', edge: tone('paper'), thick: 0.34, slant: true });
-      g.font = `italic 700 ${size.toFixed(1)}px ${face('hand')}`;
+      const upto = clamp(left / l.length);
+      left -= l.length;
+      const yy = y + (i - (lines.length - 1) / 2) * size * 1.08;
+      if (upto > 0) scribble(g, l, x - long(l, size) / 2 + (i ? u * 0.3 : 0), yy + size * 0.34, size, { color: pen, edge: tone('paper'), hem: 5.5, upto });
       // It was wrong, and the red pencil says so.
       if (struck) this.stroke([[x - wide / 2 - u * 0.4, yy + u * 0.35], [x, yy - u * 0.1], [x + wide / 2 + u * 0.5, yy + u * 0.1]], (this.note.red - i * 0.08) / 0.16, tone('dry'), w * 1.7);
     });
