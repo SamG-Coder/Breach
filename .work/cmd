@@ -1,1 +1,1 @@
-shot fx .work/out/d_%.png what=ring+crowd+room fast=1 warm=4
+cg test -- cat:: ante:: flat:: pen:: shader

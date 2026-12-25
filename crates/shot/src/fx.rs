@@ -1,38 +1,23 @@
-//! Previews of what the renderer can do beyond people and places, on a small stage of its own: a
-//! meadow that ends at a sea in the east, an avenue of lamps, a splinter of another sky, and a room.
-//!
-//! `fx out%.png what=sky+lamps+body fast=1`; the `%` becomes the name of the scene and a number.
-//! Scenes: `room sky dawn body paper stamp impact memory rub fold lamps crowd ring edge shard reshape`.
-//! `hour=12,18.6,23` and `k=0.3,0.6,1` give one picture for each number; `sky.hour=12` is for that scene
-//! alone. With `SHADERS=some/folder` the shaders come from there, and nothing has to be built.
+//! Previews of what the renderer can do beyond people and places: `fx out%.png what=room`, and so on.
+//! Everything stands in a small scene of its own, so that a picture takes seconds.
 
 use super::*;
 use breach_core::mesh::{layer, Builder, Mat, Mesh};
-use breach_core::scene::{mark, shape, Breach, Fold, Light, Mark, Model, Rub, Shape, ShapeMesh, Wick, Window, AMBER, CYAN, STAMP_RED};
+use breach_core::scene::{Light, Model, Window};
 use breach_core::sets::Air;
 
 fn v(x: f32, y: f32, z: f32) -> Vec3 {
     Vec3::new(x, y, z)
 }
-fn num(args: &[String], key: &str, d: f32) -> f32 {
-    arg(args, key).map_or(d, |v| v.parse().unwrap())
-}
-fn many(args: &[String], key: &str, d: &[f32]) -> Vec<f32> {
-    arg(args, key).map_or(d.to_vec(), nums)
-}
 
-/// Where the room stands, out of sight of everything else.
-const ROOM: Vec3 = Vec3::new(-8000.0, 0.0, -3000.0);
-/// Where people stand on the meadow.
-const LAWN: Vec3 = Vec3::new(180.0, 0.0, -150.0);
-const COAST: f32 = 596.0;
-
-struct Somebody {
-    who: cast::Who,
-    rig: rig::Rig,
-    mesh: u16,
+pub fn run(args: &[String]) {
+    match arg(args, "what").unwrap_or("room") {
+        "room" => room(args),
+        other => panic!("nothing called {other} to show"),
+    }
 }
 
+/// Draws one picture for every view and saves it.
 struct Easel {
     r: Renderer,
     tex: wgpu::Texture,
@@ -41,124 +26,21 @@ struct Easel {
     warm: u32,
     out: String,
     n: usize,
-    scene: String,
-    land: Terrain,
-    all: Vec<Somebody>,
-}
-
-pub fn run(args: &[String]) {
-    // All of what is wrong at once, before anything slow happens.
-    let bad = breach_render::faults();
-    if !bad.is_empty() {
-        println!("{bad}");
-        std::process::exit(1);
-    }
-    let mut e = Easel::new(args);
-    for what in arg(args, "what").unwrap_or("room").split('+') {
-        (e.scene, e.n) = (what.to_string(), 0);
-        // What is said to this scene comes before what is said to all.
-        let own: Vec<String> = args.iter().filter_map(|a| a.strip_prefix(what)?.strip_prefix('.').map(String::from)).chain(args.iter().cloned()).collect();
-        let args = &own;
-        let t0 = std::time::Instant::now();
-        match what {
-            "room" => e.room(args),
-            "sky" => e.sky(args),
-            "dawn" => e.dawn(args),
-            "body" => e.body(args),
-            "paper" => e.paper(args),
-            "stamp" => e.stamp(args),
-            "impact" => e.impact(args),
-            "memory" => e.memory(args),
-            "rub" => e.rub(args),
-            "fold" => e.fold(args),
-            "lamps" => e.lamps(args),
-            "crowd" => e.crowd(args),
-            "ring" => e.ring(args),
-            "edge" => e.edge(args),
-            "shard" => e.shard(args),
-            "reshape" => e.reshape(args),
-            other => panic!("nothing called {other} to show"),
-        }
-        println!("{what:8} {:?}", t0.elapsed());
-    }
-}
-
-/// A meadow with a path, low hills in the west, and the end of the land in the east.
-fn meadow() -> Terrain {
-    let mut t = Terrain::flat();
-    let at = |i: usize, n: usize| (i as f32 / n as f32 - 0.5) * WORLD;
-    for j in 0..GRID {
-        for i in 0..GRID {
-            let (x, z) = (at(i, GRID), at(j, GRID));
-            let far = smoothstep(120.0, 900.0, Vec2::new(x - 250.0, z).length());
-            let hills = (0.5 + fbm2(x / 190.0, z / 190.0, 4, 0.5, 7)).max(0.0) * 90.0 * far * smoothstep(500.0, 250.0, x);
-            let shore = smoothstep(COAST - 3.0, COAST + 5.0, x + fbm2(z / 23.0, 3.0, 3, 0.5, 2) * 9.0);
-            t.h[j * GRID + i] = lerp(3.0 + 0.5 * fbm2(x / 40.0, z / 40.0, 3, 0.5, 3) + hills, -14.0, shore);
-        }
-    }
-    for j in 0..BIOME {
-        for i in 0..BIOME {
-            let (x, z) = (at(i, BIOME), at(j, BIOME));
-            let road = smoothstep(6.5, 4.5, (z - avenue(x).z).abs()) * smoothstep(80.0, 95.0, x);
-            // Where people stand, and round the splinters, the grass is short.
-            let lawn = smoothstep(9.0, 6.0, (x - LAWN.x).hypot(z - LAWN.z)).max(smoothstep(16.0, 8.0, (x - 214.0).hypot(z + 232.0)));
-            t.biome[j * BIOME + i] = [unorm8(road), 0, unorm8(smoothstep(COAST - 10.0, COAST, x)), unorm8((1.0 - road) * (1.0 - 0.80 * lawn) * smoothstep(COAST - 6.0, COAST - 14.0, x))];
-        }
-    }
-    t
-}
-
-/// The middle of the avenue at `x`.
-fn avenue(x: f32) -> Vec3 {
-    v(x, 0.0, lerp(40.0, 110.0, (x - 95.0) / 465.0))
 }
 
 impl Easel {
-    fn new(args: &[String]) -> Easel {
-        let mut lib = Library::default();
-        let land = meadow();
-        for m in [walls(), furniture()] {
-            let m = lib.add(Model::simple("room", m, 400.0));
-            lib.place(m, Inst::new(ROOM, 0.0, 1.0));
-        }
-        let m = lib.add(Model { shell: true, ..Model::simple("town", town(), 4000.0) });
-        lib.place(m, Inst::new(ROOM, 0.0, 1.0));
-        let post = lib.add(Model::simple("post", lamp_post(), 700.0));
-        let house = lib.add(Model::simple("house", house(), 900.0));
-        let shard = lib.add(Model::simple("shard", splinter(3), 900.0));
-        for i in 0..90 {
-            let x = 95.0 + (i / 2) as f32 * 10.4;
-            let p = avenue(x) + Vec3::Z * if i % 2 == 0 { -5.2 } else { 5.2 };
-            lib.place(post, Inst::new(p + Vec3::Y * land.height(p.x, p.z), 0.0, 1.0));
-        }
-        for i in 0..26 {
-            let p = v(-160.0 + hash01(i, 0, 1) * 170.0, 0.0, -70.0 + hash01(i, 0, 2) * 190.0);
-            lib.place(house, Inst::new(p + Vec3::Y * land.height(p.x, p.z), hash01(i, 0, 3) * TAU, 0.8 + 0.5 * hash01(i, 0, 4)));
-        }
-        for (x, z, yaw, s) in [(214.0, -236.0, 0.4, 1.0), (196.0, -252.0, 2.0, 0.55), (236.0, -262.0, 4.0, 0.8)] {
-            lib.place(shard, Inst::new(v(x, land.height(x, z) - 0.6, z), yaw, s));
-        }
-        let mut all = vec![];
-        for key in arg(args, "cast").unwrap_or("nell,dom,hal").split(',') {
-            let who = cast::ALL.iter().find(|c| c.1 == key).expect("no such character").0;
-            let b = cast::make(who);
-            let mut mesh = b.mesh;
-            mesh.sketch = breach_core::mesh::SKETCH.map(|c| mesh.sketched(c));
-            lib.bodies.push(mesh);
-            all.push(Somebody { who, rig: b.rig, mesh: lib.bodies.len() as u16 - 1 });
-        }
+    fn new(args: &[String], lib: &mut Library, terrain: &Terrain) -> Easel {
         let size = arg(args, "size").map(nums).map_or((960, 540), |v| (v[0] as u32, v[1] as u32));
         let (gpu, tex) = Headless::open(size);
         let target = tex.create_view(&Default::default());
-        let t0 = std::time::Instant::now();
-        let r = Renderer::new(gpu, FORMAT, size, if arg(args, "low").is_some() { Quality::LOW } else { quality(args) }, &land, &LeafAtlas::paint(64), &mut lib);
-        println!("setup    {:?}", t0.elapsed());
-        Easel { r, tex, target, size, warm: warm(args), out: args[1].clone(), n: 0, scene: String::new(), land, all }
+        let r = Renderer::new(gpu, FORMAT, size, quality(args), terrain, &LeafAtlas::paint(64), lib);
+        Easel { r, tex, target, size, warm: warm(args), out: args[1].clone(), n: 0 }
     }
-
-    fn draw(&mut self, list: &mut DrawList, frames: u32) {
+    /// Lets the picture settle, then takes it.
+    fn snap(&mut self, list: &mut DrawList) {
         list.dt = 1.0 / 60.0;
-        for i in 0..frames {
+        list.cut = true;
+        for i in 0..self.warm {
             self.r.render(list, &self.target);
             list.cut = false;
             list.time += list.dt;
@@ -166,325 +48,11 @@ impl Easel {
                 self.r.gpu.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
             }
         }
-    }
-    /// Lets the picture settle, then takes it.
-    fn snap(&mut self, list: &mut DrawList) {
-        list.cut = true;
-        self.draw(list, self.warm);
         self.keep();
     }
     fn keep(&mut self) {
-        save(&self.out.replace("%", &format!("{}{}", self.scene, self.n)), self.size.0, self.size.1, &read_back(&self.r.gpu, &self.tex));
+        save(&self.out.replace("%", &self.n.to_string()), self.size.0, self.size.1, &read_back(&self.r.gpu, &self.tex));
         self.n += 1;
-    }
-    fn ground(&self, p: Vec3) -> Vec3 {
-        p + Vec3::Y * self.land.height(p.x, p.z)
-    }
-
-    /// Somebody who stands about: number in the cast, place, which way, and how he looks.
-    fn stand(&self, list: &mut DrawList, i: usize, pos: Vec3, yaw: f32, look: Actor) {
-        let Somebody { who, rig, mesh } = &self.all[i % self.all.len()];
-        let start = list.joints.len() as u32;
-        let m = Mat4::from_scale_rotation_translation(Vec3::splat(rig.scale), Quat::from_rotation_y(yaw), pos);
-        let s = rig.solve(&anim::bearing(rig, anim::Manner::of(*who), 4.0 + i as f32));
-        rig.joints(&s, &m, &mut list.joints);
-        let mut strings = Strings::default();
-        strings.reset(rig, &s, &m);
-        for _ in 0..60 {
-            strings.step(rig, &s, &m, Vec3::ZERO, 1.0 / 60.0);
-        }
-        strings.joints(rig, &s, &m, &mut list.joints);
-        list.actors.push(Actor {
-            key: list.actors.len() as u32 + 1,
-            mesh: *mesh,
-            joints: (start, list.joints.len() as u32 - start),
-            center: pos + Vec3::Y * rig.scale,
-            radius: 2.5 * rig.scale,
-            face: Mood::of(*who).still(),
-            ..look
-        });
-    }
-
-    fn outside(&self, args: &[String], hour: f32, eye: &str, look: &str) -> Vec<DrawList> {
-        let sun = sun_at(hour);
-        let env = Env {
-            sun,
-            moon: v(-sun.x, (-sun.y).max(0.25), 0.55).normalize(),
-            clouds: num(args, "clouds", 0.45),
-            dark: num(args, "dark", 0.0),
-            breach: Breach { strength: num(args, "breach", 1.0), opening: num(args, "open", 0.36), pulse: num(args, "pulse", 0.0), abroad: false },
-            calm: num(args, "calm", 0.0) > 0.5,
-            ..Env::default()
-        };
-        views(args, eye, look).into_iter().map(|view| DrawList { view, env, time: num(args, "time", 20.0), ..Default::default() }).collect()
-    }
-
-    // ---- One scene after another
-
-    /// The example of docs/LIGHT.md: a room with a row of windows on its left, twelve metres by nine.
-    /// `storm=1` for the day when the power is out.
-    fn room(&mut self, args: &[String]) {
-        let air = Air { hour: 10.0, storm: num(args, "storm", 0.0), power: num(args, "power", 1.0), time: 20.0 };
-        for mut view in views(args, "4.6,1.62,3.9;-1.2,1.5,4.1", "-2.6,1.05,-1.8;-4.6,0.7,-2.6") {
-            view.pos += ROOM;
-            let mut list = DrawList { view, env: room_air(&air), time: 20.0, ..Default::default() };
-            self.stand(&mut list, 0, ROOM + v(-2.3, 0.0, -0.4), 2.2, Actor::default());
-            self.stand(&mut list, 1, ROOM + v(1.4, 0.0, -1.9), 2.6, Actor::default());
-            if air.power > 0.0 {
-                // Tubes in the ceiling: by day they do little.
-                list.lights.extend([-3.0, 1.0].map(|x| Light::new(ROOM + v(x, 2.7, -1.0), 7.0, v(1.0, 0.97, 0.90) * 1.2)));
-            }
-            self.snap(&mut list);
-        }
-    }
-
-    /// The crack over the east.
-    fn sky(&mut self, args: &[String]) {
-        for h in many(args, "hour", &[12.0, 18.7, 23.0]) {
-            for mut l in self.outside(args, h, "330,5.4,96", "430,42,106") {
-                self.snap(&mut l);
-            }
-        }
-    }
-
-    /// Seventy seconds from ink to gold, over the sea.
-    fn dawn(&mut self, args: &[String]) {
-        for h in many(args, "hour", &[4.6, 5.2, 5.7, 6.05, 6.4, 7.0]) {
-            for mut l in self.outside(args, h, "560,6.2,112", "660,18,116") {
-                self.snap(&mut l);
-            }
-        }
-    }
-
-    /// Cracks of light, `k=0.25,0.6,1` from left to right; `red=1` for a broken clause.
-    fn body(&mut self, args: &[String]) {
-        let at = self.ground(LAWN);
-        let color = if num(args, "red", 0.0) > 0.5 { STAMP_RED } else { CYAN };
-        for h in many(args, "hour", &[10.0]) {
-            for mut l in self.outside(args, h, "180,4.7,-146.0", "180,3.95,-150") {
-                for (i, k) in many(args, "k", &[0.25, 0.6, 1.0]).into_iter().enumerate() {
-                    self.stand(&mut l, num(args, "of", i as f32) as usize, at + v((i as f32 - 1.0) * 1.35, 0.0, 0.0), PI, Actor { cracks: color.extend(k), ..Default::default() });
-                }
-                self.snap(&mut l);
-            }
-        }
-    }
-
-    fn paper(&mut self, args: &[String]) {
-        let at = self.ground(LAWN);
-        for h in many(args, "hour", &[10.0, 17.6]) {
-            for mut l in self.outside(args, h, "180,4.7,-146.0", "180,3.95,-150") {
-                for i in 0..3 {
-                    self.stand(&mut l, i, at + v((i as f32 - 1.0) * 1.35, 0.0, 0.0), PI + 0.3, Actor { paper: 1.0, tint: Vec3::splat(1.6), ..Default::default() });
-                }
-                self.snap(&mut l);
-            }
-        }
-    }
-
-    /// `k` is how far the mark is: below 0 the stamp is still in the air.
-    fn stamp(&mut self, args: &[String]) {
-        let at = self.ground(LAWN);
-        for h in many(args, "hour", &[10.0]) {
-            for k in many(args, "k", &[-0.4, 0.02, 0.4]) {
-                for mut l in self.outside(args, h, "180,8.6,-138.5", "180,3.2,-151") {
-                    self.stand(&mut l, 1, at + v(-6.4, 0.0, 1.0), PI, Actor::default());
-                    if k < 0.0 {
-                        let mut s = Shape::new(shape::STAMP, at - Vec3::Y * k * 14.0, 5.0, STAMP_RED);
-                        s.rot = Quat::from_rotation_x(-PI * 0.5).into();
-                        l.shapes.push((ShapeMesh::Plate, s));
-                    } else {
-                        l.marks.push(Mark { pos: at.into(), radius: 5.0, kind: mark::STAMP, progress: k, color: STAMP_RED.into(), strength: 1.0, ..Default::default() });
-                    }
-                    self.snap(&mut l);
-                }
-            }
-        }
-    }
-
-    /// Two people and a blow between them, `k` being what `Env::impact` wants for its last number.
-    fn impact(&mut self, args: &[String]) {
-        let at = self.ground(LAWN);
-        for h in many(args, "hour", &[10.0]) {
-            for k in many(args, "k", &[0.0, 1.0, 2.0, 5.05, 5.4, 5.85]) {
-                for mut l in self.outside(args, h, "181.3,4.8,-146.3", "180,4.05,-150") {
-                    self.stand(&mut l, 0, at + v(-0.75, 0.0, 0.6), PI * 1.3, Actor::default());
-                    self.stand(&mut l, 1, at + v(0.75, 0.0, -0.6), PI * 0.3, Actor { cracks: CYAN.extend(if k > 4.0 { 1.0 } else { 0.0 }), ..Default::default() });
-                    l.env.impact = (at + v(0.45, 1.25, -0.25)).extend(k);
-                    l.env.impact_color = if k > 4.0 { STAMP_RED } else { v(4.0, 2.6, 1.2) };
-                    self.snap(&mut l);
-                }
-            }
-        }
-    }
-
-    fn memory(&mut self, args: &[String]) {
-        let at = self.ground(LAWN);
-        for k in many(args, "k", &[0.6, 1.0]) {
-            for mut l in self.outside(args, 10.0, "181.3,4.8,-146.3", "180,4.05,-150") {
-                self.stand(&mut l, 0, at + v(-0.75, 0.0, 0.6), PI * 1.3, Actor::default());
-                self.stand(&mut l, 1, at + v(0.75, 0.0, -0.6), PI * 0.3, Actor::default());
-                l.env.memory = k;
-                self.snap(&mut l);
-            }
-        }
-    }
-
-    /// The eraser at work, `k` being how far it has got.
-    fn rub(&mut self, args: &[String]) {
-        let at = self.ground(LAWN);
-        for k in many(args, "k", &[0.35, 0.8, 1.0]) {
-            for mut l in self.outside(args, 10.0, "181.3,4.8,-146.3", "180,4.05,-150") {
-                self.stand(&mut l, 0, at + v(-0.75, 0.0, 0.6), PI * 1.3, Actor::default());
-                self.stand(&mut l, 1, at + v(0.75, 0.0, -0.6), PI * 0.3, Actor::default());
-                for i in 0..6 {
-                    let (a, y) = (saturate(k * 6.0 - i as f32), 0.10 + 0.15 * i as f32);
-                    let (x0, x1) = if i % 2 == 0 { (0.30, 0.88) } else { (0.88, 0.30) };
-                    l.env.rubs[i] = Rub { from: Vec2::new(x0, y), to: Vec2::new(lerp(x0, x1, a), y + 0.10 * a), width: if a > 0.0 { 0.24 } else { 0.0 }, press: saturate(1.4 * k - 0.12 * i as f32) };
-                }
-                self.snap(&mut l);
-            }
-        }
-    }
-
-    /// The land west of the avenue tips up, `k` being the angle of the first of three pieces in degrees.
-    fn fold(&mut self, args: &[String]) {
-        for h in many(args, "hour", &[23.9]) {
-            for k in many(args, "k", &[35.0, 100.0]) {
-                for mut l in self.outside(args, h, "150,16,52", "-40,14,24") {
-                    let y = self.land.height(80.0, 30.0);
-                    for i in 0..3 {
-                        let angle = (k - 45.0 * i as f32).clamp(0.0, 96.0).to_radians();
-                        l.env.folds[2 - i] = Fold { hinge: v(90.0 - 130.0 * (2 - i) as f32, y, 0.0), out: Vec3::NEG_X, width: 900.0, depth: 130.0, angle };
-                    }
-                    self.wicks(&mut l, |_| 1.0, 0.0);
-                    self.snap(&mut l);
-                }
-            }
-        }
-    }
-
-    fn wicks(&self, l: &mut DrawList, burns: impl Fn(usize) -> f32, edge: f32) {
-        for i in 0..90 {
-            let p = self.ground(avenue(95.0 + (i / 2) as f32 * 10.4) + Vec3::Z * if i % 2 == 0 { -5.2 } else { 5.2 });
-            l.wicks.push(Wick { burn: burns(i), edge, size: 0.11, ..Wick::new(p + Vec3::Y * 3.62, 11.0, AMBER * 34.0) });
-        }
-    }
-
-    /// The avenue, lit from the near end up to the `k`th part of it.
-    fn lamps(&mut self, args: &[String]) {
-        for h in many(args, "hour", &[23.0]) {
-            for k in many(args, "k", &[0.5, 1.0]) {
-                for mut l in self.outside(args, h, "88,5.2,39", "300,3.2,71") {
-                    self.wicks(&mut l, |i| saturate((k * 90.0 - i as f32) / 3.0), 0.0);
-                    let at = self.ground(avenue(101.0));
-                    self.stand(&mut l, 1, at, -PI * 0.5, Actor::default());
-                    self.snap(&mut l);
-                }
-            }
-        }
-    }
-
-    /// Two hundred lanterns in the dark.
-    fn crowd(&mut self, args: &[String]) {
-        for h in many(args, "hour", &[23.0]) {
-            for mut l in self.outside(args, h, "128,6.4,45", "170,3.6,51") {
-                l.env.dark = num(args, "dark", 1.0);
-                for i in 0..num(args, "n", 200.0) as i32 {
-                    let (x, side) = (134.0 + 190.0 * hash01(i, 0, 5).powi(2), if i % 2 == 0 { -1.0 } else { 1.0 });
-                    let p = self.ground(avenue(x) + Vec3::Z * side * (2.4 + 3.0 * hash01(i, 0, 6)));
-                    if i < 14 {
-                        self.stand(&mut l, i as usize, p, if side > 0.0 { 0.0 } else { PI }, Actor::default());
-                    }
-                    l.wicks.push(Wick { size: 0.05, ..Wick::new(p + v(0.0, 1.05 + 0.25 * hash01(i, 0, 7), -0.4 * side), 4.2, AMBER * 5.0) });
-                }
-                self.stand(&mut l, 2, self.ground(avenue(141.0)), PI * 0.5, Actor::default());
-                self.snap(&mut l);
-            }
-        }
-    }
-
-    /// Friday: `n=60` lanterns in a ring of ten metres round the Lamplighter, and the eight lamps of World's
-    /// End burning as well. Nobody may lose his colours, his ink or his dark side.
-    fn ring(&mut self, args: &[String]) {
-        let at = self.ground(LAWN);
-        for dark in many(args, "dark", &[1.0, 0.0]) {
-            for mut l in self.outside(args, num(args, "hour", 23.0), "180,8.4,-133.2;172.6,4.7,-147.2", "180,4.0,-151;171.2,4.0,-153") {
-                l.env.dark = dark;
-                let n = num(args, "n", 60.0) as i32;
-                for i in 0..n {
-                    let a = (i as f32 + 0.5 * hash01(i, 0, 8)) / n as f32 * TAU;
-                    let out = v(a.sin(), 0.0, a.cos());
-                    let p = self.ground(LAWN + out * (9.4 + 1.6 * hash01(i, 0, 9)));
-                    if i % 4 == 0 {
-                        self.stand(&mut l, i as usize / 4, p, a, Actor::default());
-                    }
-                    l.wicks.push(Wick { size: 0.05, ..Wick::new(p + v(0.0, 1.15 + 0.2 * hash01(i, 0, 7), 0.0) - out * 0.42, 4.2, AMBER * 5.0) });
-                }
-                for i in 0..8 {
-                    let a = (i as f32 + 0.5) / 8.0 * TAU;
-                    l.wicks.push(Wick::new(self.ground(LAWN + v(a.sin(), 0.0, a.cos()) * 12.5) + Vec3::Y * 3.6, 11.0, AMBER * 34.0));
-                }
-                self.stand(&mut l, 2, at, PI, Actor::default());
-                self.snap(&mut l);
-            }
-        }
-    }
-
-    /// Where the light of a lamp ends, and one can see it.
-    fn edge(&mut self, args: &[String]) {
-        for h in many(args, "hour", &[20.6]) {
-            for mut l in self.outside(args, h, "150,7.4,56", "156.8,3.2,44.6") {
-                self.wicks(&mut l, |_| 1.0, num(args, "edge", 5.2));
-                self.stand(&mut l, 1, self.ground(avenue(157.4) - Vec3::Z * 1.4), -PI * 0.4, Actor::default());
-                self.snap(&mut l);
-            }
-        }
-    }
-
-    fn shard(&mut self, args: &[String]) {
-        for h in many(args, "hour", &[12.0, 23.0]) {
-            for mut l in self.outside(args, h, "206.5,5.0,-222;211.2,4.9,-231.6", "213.6,7.0,-236;214.6,6.4,-236") {
-                self.stand(&mut l, 1, self.ground(v(209.8, 0.0, -230.4)), PI * 1.2, Actor::default());
-                self.snap(&mut l);
-            }
-        }
-    }
-
-    /// Draws somebody, gives them another body and then another face while everything runs, and says how long it took.
-    fn reshape(&mut self, args: &[String]) {
-        let at = self.ground(LAWN);
-        let mut l = self.outside(args, 10.0, "180.0,5.0,-146.4", "180,4.2,-150").remove(0);
-        let person = |e: &Easel, l: &mut DrawList| {
-            l.actors.clear();
-            l.joints.clear();
-            e.stand(l, 0, at, PI, Actor::default());
-        };
-        person(self, &mut l);
-        self.snap(&mut l);
-        let other = cast::ALL.iter().find(|c| c.1 == arg(args, "into").unwrap_or("joss")).expect("no such character").0;
-        let b = cast::make(other);
-        let mut mesh = b.mesh;
-        mesh.sketch = breach_core::mesh::SKETCH.map(|c| mesh.sketched(c));
-        println!("from {} to {} triangles", self.r.stats().0, mesh.tris());
-        let face = mesh.face;
-        let t0 = std::time::Instant::now();
-        self.r.reshape(0, mesh);
-        println!("reshape {:?}", t0.elapsed());
-        self.all[0] = Somebody { who: other, rig: b.rig, mesh: 0 };
-        person(self, &mut l);
-        // No cut: whoever watches must not see a smear either.
-        self.draw(&mut l, 1);
-        self.keep();
-        self.draw(&mut l, 4);
-        self.keep();
-        if let Some(mut f) = face {
-            // Another pair of eyes: green, and slit.
-            (f[0], f[1]) = ([0.10, 0.62, 0.25, 1.0], [0.55, 0.95, 0.40, f[1][3]]);
-            self.r.reface(0, f);
-        }
-        self.draw(&mut l, 3);
-        self.keep();
     }
 }
 
@@ -500,6 +68,76 @@ fn views(args: &[String], eye: &str, look: &str) -> Vec<View> {
     eyes.iter().enumerate().map(|(i, e)| View { pos: *e, rot: look_rot(looks[i.min(looks.len() - 1)] - *e, Vec3::Y), fov }).collect()
 }
 
+fn num(args: &[String], key: &str, d: f32) -> f32 {
+    arg(args, key).map_or(d, |v| v.parse().unwrap())
+}
+
+/// Somebody who stands about: `name:x,y,z,yaw;...`.
+fn people(args: &[String], who: &str, lib: &mut Library) -> Vec<(cast::Who, rig::Rig, u16, Vec<f32>)> {
+    arg(args, "who").unwrap_or(who).split(';').filter(|w| !w.is_empty()).map(|w| {
+        let (key, at) = w.split_once(':').expect("who=nell:x,y,z,yaw");
+        let who = cast::ALL.iter().find(|c| c.1 == key).expect("no such character").0;
+        let b = cast::make(who);
+        lib.bodies.push(b.mesh);
+        (who, b.rig, lib.bodies.len() as u16 - 1, nums(at))
+    }).collect()
+}
+
+fn stand(list: &mut DrawList, all: &[(cast::Who, rig::Rig, u16, Vec<f32>)]) {
+    for (i, (who, rig, mesh, p)) in all.iter().enumerate() {
+        let start = list.joints.len() as u32;
+        let pos = v(p[0], p[1], p[2]);
+        let m = Mat4::from_scale_rotation_translation(Vec3::splat(rig.scale), Quat::from_rotation_y(p.get(3).copied().unwrap_or(0.0)), pos);
+        let s = rig.solve(&anim::bearing(rig, anim::Manner::of(*who), 4.0 + i as f32));
+        rig.joints(&s, &m, &mut list.joints);
+        let mut strings = Strings::default();
+        strings.reset(rig, &s, &m);
+        for _ in 0..60 {
+            strings.step(rig, &s, &m, Vec3::ZERO, 1.0 / 60.0);
+        }
+        strings.joints(rig, &s, &m, &mut list.joints);
+        list.actors.push(Actor {
+            key: i as u32 + 1,
+            mesh: *mesh,
+            joints: (start, list.joints.len() as u32 - start),
+            tint: Vec3::ONE,
+            spectral: 0.0,
+            dissolve: 0.0,
+            flash: 0.0,
+            glow: Vec3::ONE,
+            rim: 0.0,
+            aura: Vec4::ZERO,
+            center: pos + Vec3::Y * rig.scale,
+            radius: 2.5 * rig.scale,
+            face: Mood::of(*who).still(),
+        });
+    }
+}
+
+/// The example of docs/LIGHT.md: a room with a row of windows on its left, twelve metres by nine.
+/// `hour=10`, `storm=1` for the day when the power is out.
+fn room(args: &[String]) {
+    let mut lib = Library::default();
+    let m = lib.add(Model::simple("room", walls(), 400.0));
+    lib.place(m, Inst::new(Vec3::ZERO, 0.0, 1.0));
+    let m = lib.add(Model::simple("furniture", furniture(), 400.0));
+    lib.place(m, Inst::new(Vec3::ZERO, 0.0, 1.0));
+    let m = lib.add(Model { shell: true, ..Model::simple("town", town(), 4000.0) });
+    lib.place(m, Inst::new(Vec3::ZERO, 0.0, 1.0));
+    let all = people(args, "nell:-2.3,0,-0.4,2.2;dom:1.4,0,-1.9,2.6", &mut lib);
+    let mut e = Easel::new(args, &mut lib, &Terrain::flat());
+    let air = Air { hour: num(args, "hour", 10.0), storm: num(args, "storm", 0.0), power: num(args, "power", 1.0), time: 20.0 };
+    for view in views(args, "4.6,1.62,3.9", "-2.6,1.05,-1.8") {
+        let mut list = DrawList { view, env: room_air(&air), time: 20.0, ..Default::default() };
+        stand(&mut list, &all);
+        if air.power > 0.0 {
+            // Tubes in the ceiling: by day they do little.
+            list.lights.extend([-3.0, 1.0].map(|x| Light::new(v(x, 2.7, -1.0), 7.0, v(1.0, 0.97, 0.90) * 1.2)));
+        }
+        e.snap(&mut list);
+    }
+}
+
 /// How the day looks from inside. The same lines stand in docs/LIGHT.md.
 fn room_air(air: &Air) -> Env {
     let sun = v(-0.80, 0.62, 0.34);
@@ -509,7 +147,7 @@ fn room_air(air: &Air) -> Env {
         ambient: v(0.36, 0.42, 0.47).lerp(v(0.085, 0.105, 0.140), air.storm),
         bounce: v(0.50, 0.44, 0.36).lerp(v(0.055, 0.062, 0.075), air.storm),
         windows: [
-            Window::new(ROOM + v(-6.0, 1.70, 0.0), Vec3::X, 8.4, 1.75, v(0.90, 0.98, 1.04).lerp(v(0.20, 0.25, 0.32), air.storm) * 3.2).panes(5),
+            Window::new(v(-6.0, 1.70, 0.0), Vec3::X, 8.4, 1.75, v(0.90, 0.98, 1.04).lerp(v(0.20, 0.25, 0.32), air.storm) * 3.2).panes(5),
             Window::default(),
             Window::default(),
             Window::default(),
@@ -699,45 +337,5 @@ fn town() -> Mesh {
         }
         b.pop();
     }
-    b.finish()
-}
-
-/// A lamp of the avenue, only for looking at light: a stone foot, a pole, a cage with a roof.
-fn lamp_post() -> Mesh {
-    let mut b = Builder::new();
-    b.with(Mat::hex(0x8d8894, layer::NONE, 0.9));
-    b.lathe(&[(0.34, 0.0), (0.34, 0.18), (0.24, 0.26), (0.20, 0.52), (0.0, 0.52)], 8, true);
-    b.with(paint(0x23262e, 0.5));
-    b.cylinder(v(0.0, 0.5, 0.0), v(0.0, 3.25, 0.0), 0.055, 0.045, 8, false);
-    b.lathe(&[(0.0, 3.22), (0.19, 3.26), (0.19, 3.31), (0.0, 3.31)], 6, true);
-    for k in 0..6 {
-        let a = k as f32 / 6.0 * TAU;
-        b.timber(v(a.cos() * 0.17, 3.30, a.sin() * 0.17), v(a.cos() * 0.22, 3.92, a.sin() * 0.22), 0.022);
-    }
-    b.lathe(&[(0.0, 3.92), (0.30, 3.90), (0.10, 4.16), (0.03, 4.20), (0.03, 4.34), (0.0, 4.34)], 6, true);
-    b.finish()
-}
-
-fn house() -> Mesh {
-    let mut b = Builder::new();
-    let wall = paint(0xe0d3ba, 0.9);
-    b.with(wall);
-    b.cube(v(0.0, 2.0, 0.0), v(4.0, 2.0, 3.0), 0.0);
-    b.gable_roof(8.0, 6.0, 4.0, 3.2, 0.5, 0x9a4b3c, wall);
-    b.finish()
-}
-
-/// A splinter of the other sky, some nine metres high, as it stuck in the ground.
-fn splinter(seed: u64) -> Mesh {
-    let mut r = Rng::new(seed);
-    let mut cuts = vec![(v(0.16, 1.0, 0.10).normalize(), 8.6), (v(-0.72, 0.52, 0.2).normalize(), 5.2), (Vec3::NEG_Y, 1.5)];
-    for k in 0..7 {
-        let a = k as f32 / 7.0 * TAU + r.s() * 0.25;
-        cuts.push((v(a.cos(), 0.16 + 0.20 * r.f(), a.sin()).normalize(), r.range(1.0, 1.75)));
-    }
-    let mut b = Builder::new();
-    b.push(Mat4::from_rotation_z(0.16));
-    b.shard(&cuts);
-    b.pop();
     b.finish()
 }

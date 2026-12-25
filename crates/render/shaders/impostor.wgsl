@@ -21,11 +21,10 @@ fn billboard(i: Inst, vi: u32, to: vec3f) -> Billboard {
   let layer = i.par.w;
   let info = imp_info[i32(layer + 0.5)];
   let c = vec2f(f32(vi & 1u), f32(vi >> 1u)) * 2.0 - 1.0;
-  // It turns to whoever looks at it, but only round its own trunk, whichever way that points.
-  let up = qrot(i.rot, vec3f(0.0, 1.0, 0.0));
-  let right = normalize(cross(up, to) + vec3f(0.0, 0.0, 1e-5));
-  let p = i.ps.xyz + (right * c.x * info.x + up * (info.z + c.y * info.y)) * i.ps.w;
-  let l = qrot(vec4f(-i.rot.xyz, i.rot.w), to);
+  let f = normalize(vec3f(to.x, 0.0, to.z) + vec3f(1e-5, 0.0, 0.0));
+  let right = vec3f(f.z, 0.0, -f.x);
+  let p = i.ps.xyz + vec3f(0.0, info.z * i.ps.w, 0.0) + (right * c.x * info.x + vec3f(0.0, c.y * info.y, 0.0)) * i.ps.w;
+  let l = qrot(vec4f(-i.rot.xyz, i.rot.w), f);
   let a = fract(atan2(l.x, l.z) / TAU + 1.0) * 8.0;
   let k = floor(a);
   return Billboard(p, vec2f(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5), vec4f(k, (k + 1.0) % 8.0, a - k, layer));
