@@ -441,6 +441,14 @@ fn set(args: &[String]) {
         list.lights = lamps.iter().take(60).map(|l| l.light(1.0)).collect();
         list.props.extend(lamps.iter().take(60).filter_map(|l| world.flame(l, 1.0, eye, 20.0)));
         sets::live(&world, eye, &air, &mut list);
+        // Things that a stretch would draw: a model that moves, where, and how clearly one sees it.
+        for m in arg(args, "move").unwrap_or("").split(';').filter(|m| !m.is_empty()) {
+            let (key, v) = m.split_once(':').expect("move=clip 0:x,y,z,yaw,clear");
+            let v = nums(v);
+            let mut i = Inst::new(at + Vec3::new(v[0], v[1], v[2]), v.get(3).copied().unwrap_or(0.0), 1.0);
+            i.par[1] = v.get(4).copied().unwrap_or(i.par[1]);
+            list.props.push((*world.moving.get(key).expect("nothing of that name moves here"), i));
+        }
         for (i, (who, rig, p)) in people.iter().enumerate() {
             let start = list.joints.len() as u32;
             let pos = at + Vec3::new(p[0], p[1], p[2]);

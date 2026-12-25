@@ -352,6 +352,8 @@ pub mod part {
     pub const CHIP: f32 = 15.0;
     /// Aldovic: a small flame with a heart of another colour.
     pub const WISP: f32 = 16.0;
+    /// A bead of rain on a pane. Its colour is that of the light behind the glass.
+    pub const BEAD: f32 = 17.0;
 }
 
 #[repr(C)]

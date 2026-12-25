@@ -31,8 +31,9 @@ pub(in crate::sets) const POSTER: f32 = -0.225;
 pub(in crate::sets) const LAMPS: [f32; 6] = [-4.75, -2.70, -0.65, 1.40, 4.10, 6.00];
 pub(in crate::sets) const RAIL: (f32, f32) = (0.46, 2.06);
 
-const HONEY: u32 = 0xb87844;
+const HONEY: u32 = 0xb57e50;
 const DARK: u32 = 0x84492a;
+const SAGE: u32 = 0x86a092;
 const SLAT: u32 = 0xcf9658;
 const IRON: u32 = 0x47736a;
 const CREAM: u32 = 0xf4ead2;
@@ -160,8 +161,9 @@ fn long_wall(b: &mut Builder, s: f32) {
             for i in 0..n {
                 let c = lerp(q.0, q.1, (i as f32 + 0.5) / n as f32);
                 let w = l / n as f32 - 0.045;
-                b.with(varnish(HONEY).tint(1.16)).cube(v(c, 0.475, 0.004), v(w, 0.285, 0.010), 0.008);
-                b.with(varnish(HONEY).tint(0.86));
+                // Sage, because somebody had the paint left over from the outside, and thinned it.
+                b.with(paint(SAGE)).cube(v(c, 0.475, 0.004), v(w, 0.285, 0.010), 0.008);
+                b.with(paint(SAGE).tint(0.80));
                 bills::stroke(b, &[p2(c - w + 0.03, 0.22), p2(c + w - 0.03, 0.22), p2(c + w - 0.03, 0.73), p2(c - w + 0.03, 0.73), p2(c - w + 0.03, 0.22)], 0.005, 0.0155);
             }
         }

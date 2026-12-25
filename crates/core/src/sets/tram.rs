@@ -166,7 +166,8 @@ pub fn env(_eye: Vec3, air: &Air) -> Env {
         key_color: h.key,
         window: Vec4::ZERO,
         sky: 1.0,
-        outside: 1.0,
+        // A sunny street is bright enough, or one would only see white.
+        outside: lerp(0.72, 1.0, wet),
         gone: ride(air.time).gone,
         clouds: h.clouds,
         shafts: 0.0,
@@ -464,7 +465,8 @@ fn wet_panes(air: &Air, ride: &Ride, h: &Hour, list: &mut DrawList) {
         }
         let rnd = |i: i32, k: u32| hash01(i, p as i32, 100 + k);
         // The wind of the ride pulls along whatever runs down.
-        rain::drops(list, &rain::Glass { mid: AT + mid, along: Vec3::Z, wide, high: HEAD - SILL - 0.06 }, air.time, hard, go * 0.26, p as i32);
+        let glass = rain::Glass { mid: AT + mid, along: Vec3::Z, wide, high: HEAD - SILL - 0.06, light: h.glass * 0.52 + v(0.05, 0.05, 0.06) };
+        rain::drops(list, &glass, air.time, hard, go * 0.26, p as i32);
         // Behind the glass it comes down in strokes, slanted as fast as we go.
         let fall = v(0.0, -9.5, ride.speed);
         for i in 0..(16.0 + 22.0 * hard) as i32 {

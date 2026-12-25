@@ -29,6 +29,8 @@ pub(super) const SOL: (f32, f32) = (-0.40, -2.08);
 pub(super) const LAMPS: [Vec3; 2] = [Vec3::new(-1.26, 1.92, -1.22), Vec3::new(0.34, 1.92, -1.22)];
 /// How far the awning stands out, and how high its edge is.
 pub(super) const AWNING: (f32, f32) = (1.28, 2.26);
+/// The lanterns hang before the edge of it: how high, and how far out.
+pub(super) const LANTERNS: (f32, f32) = (2.02, 1.52);
 /// Where it steams.
 pub(super) const POTS: [Vec3; 2] = [Vec3::new(-1.62, 1.36, -2.78), Vec3::new(-1.02, 1.30, -2.80)];
 /// The duck that does not like rain.
@@ -58,10 +60,10 @@ pub(super) fn hut() -> Mesh {
 
 fn walls(b: &mut Builder) {
     let (w, d) = (HALF, DEEP);
-    b.with(boards(0x9a6a44));
+    b.with(boards(0x7e6250));
     b.quad(v(-w, 0.0, 0.0), v(w, 0.0, 0.0), v(w, 0.0, -d), v(-w, 0.0, -d));
     // Boards all round, with a rail at the height where chairs would be.
-    b.with(boards(0xa8683e));
+    b.with(boards(0x84604a));
     b.quad(v(-w, 0.0, 0.0), v(-w, 0.0, -d), v(-w, 3.9, -d), v(-w, 2.75, 0.0));
     b.quad(v(w, 0.0, -d), v(w, 0.0, 0.0), v(w, 2.75, 0.0), v(w, 3.9, -d));
     b.quad(v(-w, 0.0, -d), v(w, 0.0, -d), v(w, 3.9, -d), v(-w, 3.9, -d));
@@ -91,7 +93,7 @@ fn walls(b: &mut Builder) {
         let x = lerp(-w + 0.10, w - 0.10, i as f32 / 6.0);
         b.timber(v(x, 2.62, 0.24), v(x, 3.72, -d + 0.05), 0.085);
     }
-    b.with(boards(0x8a5636));
+    b.with(boards(0x74553f));
     b.quad(v(-w, 2.70, 0.24), v(-w, 3.80, -d), v(w, 3.80, -d), v(w, 2.70, 0.24));
 }
 
@@ -209,6 +211,11 @@ fn roof(b: &mut Builder) {
         b.timber(v(x, AWNING.1 - 0.02, AWNING.0 + 0.04), v(x, 1.86, 0.06), 0.035);
     }
     b.timber(v(-HALF - 0.18, AWNING.1 + 0.015, AWNING.0 + 0.055), v(HALF + 0.18, AWNING.1 + 0.015, AWNING.0 + 0.055), 0.038);
+    // The pole for the lanterns stands out before it.
+    b.tube(&[v(-HALF - 0.16, LANTERNS.0 + 0.235, LANTERNS.1), v(HALF + 0.16, LANTERNS.0 + 0.235, LANTERNS.1)], &[0.016; 2], 7, 1.0, Vec3::Y, true);
+    for x in [-HALF - 0.10, 0.0, HALF + 0.10] {
+        b.timber(v(x, AWNING.1 + 0.02, AWNING.0), v(x, LANTERNS.0 + 0.235, LANTERNS.1 + 0.03), 0.026);
+    }
 }
 
 /// Red lacquer that forty years of elbows have polished, a ledge for bowls, a rail for feet.
@@ -463,10 +470,10 @@ fn radio(b: &mut Builder, at: Vec3) {
 /// Written by hand, on whatever was there.
 fn menu(b: &mut Builder) {
     let list: [(&str, &str); 6] = [("BROTH", "4"), ("THE USUAL", "6"), ("THE OTHER ONE", "7"), ("EXTRA EGG", "1"), ("TEA, IF IT RAINS", "0"), ("ADVICE", "ASK")];
-    b.with(beams(DARK)).cylinder(v(-1.98, 2.46, -1.66), v(1.40, 2.46, -1.66), 0.012, 0.012, 6, true);
+    b.with(beams(DARK)).cylinder(v(-1.98, 2.38, -1.66), v(1.40, 2.38, -1.66), 0.012, 0.012, 6, true);
     for (i, (what, price)) in list.into_iter().enumerate() {
         let x = -1.72 + 0.555 * i as f32;
-        b.at(v(x, 2.335, -1.655), Quat::from_rotation_z(0.028 * (i as f32 * 2.7).sin()));
+        b.at(v(x, 2.255, -1.655), Quat::from_rotation_z(0.028 * (i as f32 * 2.7).sin()));
         b.with(paint([0xf6eed8, 0xefe2bf][i % 2]));
         field(b, (-0.235, 0.235), (-0.100, 0.095), 0.0);
         b.with(paint(0x9a6a44));
@@ -556,7 +563,7 @@ pub(super) fn lights() -> Mesh {
     for (i, c) in "NOODLES".chars().enumerate() {
         let x = -1.92 + 0.64 * i as f32;
         let red = i % 2 == 1;
-        b.at(v(x, AWNING.1 - 0.02, AWNING.0 - 0.13), turn(0.10 * (i as f32 * 1.9).sin()));
+        b.at(v(x, LANTERNS.0 + 0.23, LANTERNS.1), turn(0.10 * (i as f32 * 1.9).sin()));
         b.with(paint(0x3a2a26));
         b.cylinder(v(0.0, -0.07, 0.0), v(0.0, 0.0, 0.0), 0.004, 0.004, 4, false);
         let (r, h) = (0.128, 0.150);

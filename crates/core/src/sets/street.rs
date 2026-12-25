@@ -137,47 +137,55 @@ pub fn floor(l: Vec3) -> f32 {
 
 // ---------------------------------------------------------------- Light
 
-/// The air at a place measured from [`AT`].
+/// The air at a place measured from [`AT`]. The street has the sky of the tram, but another sun: in the
+/// evening it goes down where the street does, and shines all the way up to the door of the office.
 pub fn env(eye: Vec3, air: &Air) -> Env {
     let (h, wet) = tram::sky(air);
-    if wet <= 0.0 {
-        // A dry day under an open sky. In the evening the sun goes down where the street does.
-        return Env {
-            land: false,
-            sun: h.sun,
-            clouds: h.clouds,
-            fog_density: 0.0011,
-            fog_falloff: 0.010,
-            fog_base: lie(BOTTOM) - 4.0,
-            shafts: 0.6,
-            wind: Vec2::new(0.6, 0.8),
-            ..Env::default()
-        };
-    }
-    // Rain: the sky is one grey lid, or a blue one after dark, and what little light there is comes from it.
     let day = smoothstep(-0.06, 0.12, h.sun.y);
+    let evening = smoothstep(14.0, 17.0, air.hour);
+    let sun = h.sun.lerp(v(0.085, h.sun.y, 0.97), evening).normalize();
+    // Rain: the sky is one grey lid, or a blue one after dark, and what little light there is comes from it.
     let mix = |night: Vec3, noon: Vec3| night.lerp(noon, day);
-    // Up on the square one stands above the lamps, and it is darker still.
-    let high = smoothstep(6.0, 16.0, eye.y - lie(eye.z));
-    Env {
-        indoor: true,
-        ambient: mix(v(0.066, 0.092, 0.182), h.above * 1.35),
-        bounce: mix(v(0.036, 0.042, 0.072), h.below * 0.95),
-        sun: h.sun,
-        key: v(0.22, 1.0, -0.30).normalize(),
-        key_color: mix(v(0.25, 0.37, 0.70), h.glass * 0.55) * lerp(1.0, 0.85, high),
-        window: Vec4::ZERO,
-        sky: 1.0,
+    let rain = Env {
+        ambient: mix(v(0.046, 0.066, 0.146), h.above * 1.35),
+        bounce: mix(v(0.026, 0.031, 0.056), h.below * 0.95),
+        key: v(-0.06, 1.0, -0.34).normalize(),
+        key_color: mix(v(0.18, 0.28, 0.56), h.glass * 0.55),
+        // At night there is nothing up there.
+        sky: day,
         clouds: 1.0,
-        shafts: 0.0,
         dust: 0.85,
         wetness: wet,
         rain: smoothstep(0.05, 0.75, air.storm),
-        fog_density: lerp(0.0045, 0.0105, air.storm),
-        fog_falloff: 0.0,
-        fog_color: mix(v(0.026, 0.041, 0.088), h.haze * 0.72),
-        wind: Vec2::new(1.4, 2.6) * lerp(0.6, 1.6, air.storm),
+        fog_density: lerp(0.0045, 0.0100, air.storm),
+        fog_color: mix(v(0.022, 0.036, 0.082), h.haze * 0.72),
         ..Env::default()
+    };
+    let dry = Env {
+        ambient: h.above * 1.30,
+        bounce: h.below * 1.10,
+        key: if sun.y > 0.03 { sun } else { sun.with_y(0.03).normalize() },
+        key_color: h.key * 1.05,
+        sky: 1.0,
+        clouds: h.clouds,
+        dust: 0.25,
+        fog_density: 0.0030,
+        fog_color: h.haze,
+        ..Env::default()
+    };
+    // The lid stays open or shut: half a sky looks like neither.
+    let e = if wet > 0.0 { rain } else { dry };
+    // From the roofs one sees over the lamps.
+    let high = smoothstep(5.0, 14.0, eye.y - lie(eye.z));
+    Env {
+        indoor: true,
+        sun,
+        window: Vec4::ZERO,
+        shafts: 0.0,
+        fog_falloff: 0.0,
+        fog_density: e.fog_density * lerp(1.0, 0.75, high),
+        wind: Vec2::new(1.4, 2.6) * lerp(0.5, 1.6, air.storm),
+        ..e
     }
 }
 
@@ -395,6 +403,7 @@ pub fn live(w: &World, air: &Air, list: &mut DrawList) {
     }
     if wet > 0.0 {
         push(w, list, "long hill stream", Inst::new(AT, 0.0, 1.0));
+        gutters(air, eye, list);
     }
     // The clock on the square, and nobody can say afterwards that they did not know.
     let (_, yaw) = crown();
@@ -416,6 +425,45 @@ pub fn live(w: &World, air: &Air, list: &mut DrawList) {
 pub fn waiting(w: &World, z: f32, door: f32, list: &mut DrawList) {
     let rot = slant(z) * Quat::from_rotation_y(PI);
     tram::passing(w, AT + at(0.0, z) - rot * Vec3::Y * tram::whole::STREET, rot, door, list);
+}
+
+/// The water along both kerbs has somewhere to be: light rides on it, and now and then a leaf.
+fn gutters(air: &Air, eye: Vec3, list: &mut DrawList) {
+    let here = along(eye).y;
+    let light = (list.env.ambient * 1.6 + list.env.key_color * 0.40) * smoothstep(0.05, 0.5, air.storm);
+    for side in 0..2 {
+        for i in 0..90 {
+            let h = |k: u32| hash01(i, side, 200 + k);
+            let leaf = i % 11 == 0;
+            // Everybody goes round a stretch of 36 m that moves along with whoever looks.
+            let pace = lerp(1.2, 2.1, h(0)) * if leaf { 0.7 } else { 1.0 };
+            let z = here - 18.0 + (h(1) * 36.0 + air.time * pace - here).rem_euclid(36.0);
+            if !(TOP + 1.0..BOTTOM - 1.0).contains(&z) {
+                continue;
+            }
+            let e = edges(z);
+            let out = 0.04 + 0.24 * h(2) * lerp(0.5, 1.0, (z - TOP) / (BOTTOM - TOP)) + 0.02 * (z * 2.1 + h(3) * 9.0).sin();
+            let x = if side == 0 { e[1] + out } else { e[2] - out };
+            let fade = smoothstep(18.0, 12.0, (z - here).abs());
+            let pos = AT + at(x, z) + Vec3::Y * (hill::camber(2.7) + 0.022);
+            let down = slant(z) * Vec3::Z;
+            if leaf {
+                let tone = [v(0.90, 0.46, 0.10), v(0.80, 0.32, 0.08)][(i / 11) as usize % 2];
+                list.particles.push(Particle { pos: (pos + Vec3::Y * 0.02).into(), size: 0.045, color: (tone * 1.5).into(), opacity: fade, kind: part::LEAF, rot: air.time * 0.8 + h(4) * 6.0, seed: h(5), ..Default::default() });
+            } else {
+                list.particles.push(Particle {
+                    pos: pos.into(),
+                    size: lerp(0.006, 0.016, h(4)),
+                    vel: (down * pace).into(),
+                    stretch: lerp(0.05, 0.16, h(5)),
+                    color: (light * fade * lerp(0.4, 1.3, h(6))).into(),
+                    opacity: 0.0,
+                    kind: part::GLOW,
+                    ..Default::default()
+                });
+            }
+        }
+    }
 }
 
 /// Whoever is at home and has power.
@@ -494,14 +542,15 @@ fn soup(w: &World, air: &Air, wet: f32, dusk: f32, eye: Vec3, list: &mut DrawLis
     push(w, list, "noodle lights", Inst::new(here(Vec3::ZERO), yaw, 1.0).glow(burn));
     let warm = v(1.0, 0.60, 0.27);
     let flame = 1.0 + 0.035 * (t * 7.3).sin() * (t * 3.1).cos();
+    // Over the counter it is light one can read a face by; the wood round it makes it warm.
     for at in bar::LAMPS {
-        list.lights.push(Light { size: 0.35, ..Light::new(here(at - Vec3::Y * 0.10), 5.2, warm * 6.2 * burn * flame) });
+        list.lights.push(Light { size: 0.30, ..Light::new(here(at - Vec3::Y * 0.10), 3.9, v(1.0, 0.74, 0.46) * 5.6 * burn * flame) });
     }
     for x in [-1.45f32, 0.0, 1.45] {
-        list.lights.push(Light { size: 0.45, ..Light::new(here(v(x, bar::AWNING.1 - 0.30, bar::AWNING.0 - 0.05)), 5.0, warm * 3.4 * burn) });
+        list.lights.push(Light { size: 0.40, ..Light::new(here(v(x, bar::LANTERNS.0, bar::LANTERNS.1 + 0.12)), 4.2, warm * 3.0 * burn) });
     }
-    // What it does to the street before it.
-    list.lights.push(Light { size: 1.6, ..Light::new(here(v(0.0, 1.9, 2.9)), 9.0, warm * 4.4 * burn) });
+    // What it does to the street before it: a pool of gold as far as the other kerb.
+    list.lights.push(Light { size: 1.8, ..Light::new(here(v(0.0, 2.2, 3.6)), 10.5, warm * 7.0 * burn) });
 
     let duck = here(bar::DUCK);
     push(w, list, "noodle duck", Inst::new(duck, yaw + 0.5, 1.0));
@@ -512,15 +561,15 @@ fn soup(w: &World, air: &Air, wet: f32, dusk: f32, eye: Vec3, list: &mut DrawLis
         return;
     }
     // Steam, lit by the lamps it rises past.
-    let lit = warm.lerp(Vec3::ONE, 0.45) * lerp(0.35, 0.62, burn);
+    let lit = v(1.0, 0.84, 0.64) * 0.78;
     for (i, p) in bar::POTS.into_iter().enumerate() {
-        rain::steam(list, here(p), 1.05, 0.30, lit * 0.95, t, i as i32);
+        rain::steam(list, here(p), 1.05, 0.26, lit, t, i as i32);
     }
     for (i, x) in bar::STOOLS.into_iter().enumerate() {
-        rain::steam(list, here(v(x + 0.02, bar::COUNTER.2 + 0.09, -1.20)), 0.42, 0.085, lit, t, 7 + i as i32);
+        rain::steam(list, here(v(x + 0.02, bar::COUNTER.2 + 0.09, -1.20)), 0.46, 0.080, lit * 1.05, t, 7 + i as i32);
     }
-    let cold = v(0.20, 0.25, 0.34) * lerp(1.0, 2.4, 1.0 - dusk);
-    rain::steam(list, here(v(-1.34, 5.32, -2.62)), 1.9, 0.42, cold, t, 21);
+    // Out of the pipe it goes up into the dark, and the sign lights it from below.
+    rain::steam(list, here(v(-1.34, 5.32, -2.62)), 2.3, 0.46, v(0.34, 0.29, 0.32).lerp(v(0.92, 0.90, 0.88), 1.0 - dusk), t, 21);
     if wet <= 0.0 {
         return;
     }
@@ -529,14 +578,15 @@ fn soup(w: &World, air: &Air, wet: f32, dusk: f32, eye: Vec3, list: &mut DrawLis
     let wide = (x1 - x0) / 4.0;
     for i in 0..4 {
         let mid = v(x0 + wide * (i as f32 + 0.5), (bar::PANE.0 + bar::PANE.1) * 0.5, 0.038);
-        let g = Glass { mid: here(mid), along: Quat::from_rotation_y(yaw) * Vec3::X, wide: wide - 0.07, high: bar::PANE.1 - bar::PANE.0 - 0.04 };
-        rain::drops(list, &g, t, wet * 0.8, 0.0, 50 + i);
-        rain::mist(list, &g, warm.lerp(Vec3::ONE, 0.35) * 0.30 * burn, 60 + i);
+        let g = Glass { mid: here(mid), along: Quat::from_rotation_y(yaw) * Vec3::X, wide: wide - 0.07, high: bar::PANE.1 - bar::PANE.0 - 0.04, light: v(1.0, 0.70, 0.42) * 0.52 * burn };
+        rain::mist(list, &g, v(1.0, 0.66, 0.38) * 0.46 * burn, 60 + i);
+        rain::drops(list, &g, t, wet, 0.0, 50 + i);
     }
     // It comes off the awning in strings of drops, and off the gutter in one that never stops.
     let edge = bar::AWNING.1 - 0.06;
     let bead = |list: &mut DrawList, p: Vec3, size: f32, fast: f32| {
-        list.particles.push(Particle { pos: here(p).into(), size, vel: [0.0, -fast, 0.0], stretch: 0.012, color: [2.6, 2.5, 2.3], opacity: 1.0, kind: part::DROP, ..Default::default() });
+        // The lanterns shine through every one of them.
+        list.particles.push(Particle { pos: here(p).into(), size, vel: [0.0, -fast.max(0.1), 0.0], stretch: 0.022, color: [0.95, 0.72, 0.50], opacity: 0.35, kind: part::GLOW, ..Default::default() });
     };
     for i in 0..34 {
         let h = hash01(i, 0, 71);
@@ -547,7 +597,7 @@ fn soup(w: &World, air: &Air, wet: f32, dusk: f32, eye: Vec3, list: &mut DrawLis
             // First it gathers, then it lets go.
             let y = edge - 4.9 * (s - 0.12).max(0.0).powi(2);
             if y > -0.1 {
-                bead(list, v(x, y, bar::AWNING.0 + 0.055), 0.0062, 9.8 * (s - 0.12).max(0.0));
+                bead(list, v(x, y, bar::AWNING.0 + 0.055), 0.0052, 9.8 * (s - 0.12).max(0.0));
             } else if s < every {
                 splash(list, here(v(x, 0.06 - 0.06 * x, bar::AWNING.0 + 0.055)), s - 0.12 - ((edge + 0.1) / 4.9f32).sqrt(), h);
             }
@@ -555,7 +605,7 @@ fn soup(w: &World, air: &Air, wet: f32, dusk: f32, eye: Vec3, list: &mut DrawLis
     }
     for k in 0..14 {
         let s = (t * 1.9 + k as f32 / 14.0).fract() * 0.72;
-        bead(list, v(bar::HALF + 0.09, 2.62 - 4.9 * s * s, 0.47 + 0.02 * (k as f32 * 2.4).sin()), 0.0085, 9.8 * s);
+        bead(list, v(bar::HALF + 0.09, 2.62 - 4.9 * s * s, 0.47 + 0.02 * (k as f32 * 2.4).sin()), 0.0080, 9.8 * s);
     }
 }
 
@@ -568,7 +618,7 @@ fn splash(list: &mut DrawList, at: Vec3, age: f32, own: f32) {
         let a = own * 20.0 + k as f32 * TAU / 5.0;
         let out = v(a.cos() * 0.35, 1.3, a.sin() * 0.35);
         let p = at + out * age - Vec3::Y * 4.9 * age * age;
-        list.particles.push(Particle { pos: p.into(), size: 0.0036, color: [2.3, 2.3, 2.3], opacity: 1.0, kind: part::DROP, ..Default::default() });
+        list.particles.push(Particle { pos: p.into(), size: 0.0060, color: [0.80, 0.62, 0.46], opacity: 0.3, kind: part::GLOW, ..Default::default() });
     }
 }
 

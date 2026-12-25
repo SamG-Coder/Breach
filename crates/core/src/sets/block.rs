@@ -62,6 +62,11 @@ pub(super) fn glow(c: u32, k: f32) -> Mat {
 pub(super) fn lamp(c: u32, k: f32) -> Mat {
     Mat { emissive: k, ..Mat::hex(c, layer::LAMP, 0.5) }
 }
+/// A colour that has been out in the weather.
+fn faded(c: u32) -> Vec3 {
+    let c = hex(c);
+    Vec3::splat(c.dot(v(0.30, 0.59, 0.11))).lerp(c, 0.66)
+}
 /// Window glass: a piece of sky by day, and after dark the light of the room behind it.
 pub(super) fn glass(room: Option<(u32, f32)>) -> Mat {
     let (c, k) = room.unwrap_or((0x1f3149, 0.0));
@@ -334,14 +339,19 @@ pub(super) fn house(h: &House) -> Built {
     // Bricks are a good deal smaller than blocks.
     let (wall, k) = match h.skin {
         Skin::Lime => (lime(h.color), 1.0),
-        Skin::Brick => (courses(h.color), 3.4),
+        // As they come out of the kiln they would shout. A hundred years of rain have seen to that.
+        Skin::Brick => (Mat { color: faded(h.color), ..courses(h.color) }, 3.4),
         Skin::Stone => (courses(h.color), 1.0),
     };
     // Sides, back, and the ground floor.
-    let rear = if h.skin == Skin::Lime { courses(0xa58270) } else { wall };
+    let rear = if h.skin == Skin::Lime { courses(0x9c8274) } else { wall };
     p.b.with(rear);
-    side(&mut p.b, [v(-w, ROOT, -h.deep), v(-w, ROOT, 0.0), v(-w, top, 0.0), v(-w, top, -h.deep)], 3.4);
-    side(&mut p.b, [v(w, ROOT, 0.0), v(w, ROOT, -h.deep), v(w, top, -h.deep), v(w, top, 0.0)], 3.4);
+    if h.flank >= 0 {
+        side(&mut p.b, [v(-w, ROOT, -h.deep), v(-w, ROOT, 0.0), v(-w, top, 0.0), v(-w, top, -h.deep)], 3.4);
+    }
+    if h.flank <= 0 {
+        side(&mut p.b, [v(w, ROOT, 0.0), v(w, ROOT, -h.deep), v(w, top, -h.deep), v(w, top, 0.0)], 3.4);
+    }
     side(&mut p.b, [v(w, ROOT, -h.deep), v(-w, ROOT, -h.deep), v(-w, top, -h.deep), v(w, top, -h.deep)], 3.4);
     match h.ground {
         Ground::Shop(s) => shopfront(&mut p, w, &s, &mut r),
@@ -1101,7 +1111,7 @@ pub(super) fn canopy(b: &mut Builder, r: f32, m: Mat) {
     }
 }
 
-/// The face of a clock on the XY plane. It says `hours`.
+/// The face of a clock on the XY plane. It says `hours`, or nothing if that is less than nought.
 pub(super) fn dial(b: &mut Builder, r: f32, hours: f32, rim: u32, lit: f32) {
     b.at(Vec3::ZERO, Quat::from_rotation_x(PI * 0.5));
     b.with(shown(rim, lit)).lathe(&[(r, -0.02), (r * 1.02, 0.02), (r * 0.86, 0.026), (r * 0.86, 0.008)], 16, true);
@@ -1113,6 +1123,9 @@ pub(super) fn dial(b: &mut Builder, r: f32, hours: f32, rim: u32, lit: f32) {
         let a = k as f32 / 12.0 * TAU;
         let d = p2(a.sin(), a.cos());
         stroke(b, &[d * r * 0.70, d * r * 0.78], r * if k % 3 == 0 { 0.030 } else { 0.014 }, 0.012);
+    }
+    if hours < 0.0 {
+        return;
     }
     for (a, l, t) in [(hours / 12.0, 0.42f32, 0.034f32), (hours.fract(), 0.64, 0.022)] {
         let a = a * TAU;

@@ -150,35 +150,27 @@ fn strip(b: &mut Builder, z: (f32, f32), i: usize) {
     }
 }
 
-/// Rain on its way to the river: a torn band of water along both kerbs.
+/// Rain on its way to the river: a band of water along both kerbs, narrow at the top and broad below. It is
+/// painted like open water, so it mirrors whatever burns.
 pub(super) fn stream() -> Mesh {
     let mut b = Builder::new();
-    b.with(Mat::hex(0xcfe6f2, layer::FALLS, 0.5));
-    let n = (BOTTOM - TOP) as i32;
+    b.with(Mat { rough: 0.05, ..paint(0x40586c) });
+    let n = (BOTTOM - TOP) as i32 * 2;
     for s in [1usize, 2] {
         let out = if s == 1 { 1.0f32 } else { -1.0 };
-        let mut last: Option<[u32; 4]> = None;
-        for i in 0..=n {
-            let z = TOP + i as f32;
+        let row = |i: i32| {
+            let t = i as f32 / n as f32;
+            let z = lerp(TOP, BOTTOM, t);
+            let wide = lerp(0.12, 0.34, t) * (1.0 + 0.30 * (z * 1.7).sin() + 0.22 * (z * 4.1 + s as f32).sin());
             let kerb = edges(z)[s];
-            // It grows on the way down.
-            let wide = lerp(0.16, 0.34, i as f32 / n as f32);
-            let row: [u32; 4] = std::array::from_fn(|k| {
-                let t = k as f32 / 3.0;
-                b.ao = [0.62, 1.0, 0.85, 0.02][k];
-                let q = at(kerb + out * (0.012 + wide * t), z) + Vec3::Y * (camber(2.7) + 0.014 + 0.004 * (1.0 - t));
-                b.vert(q, Vec3::Y, p2(t * wide * 11.0 + s as f32 * 3.0, z * 7.0))
-            });
-            if let Some(p) = last {
-                for k in 0..3 {
-                    // `row` lies further down the street, `p` before it.
-                    if out > 0.0 { b.quad_idx(row[k], row[k + 1], p[k + 1], p[k]) } else { b.quad_idx(row[k + 1], row[k], p[k], p[k + 1]) }
-                }
-            }
-            last = Some(row);
+            [0.005, wide].map(|x| at(kerb + out * x, z) + Vec3::Y * (camber(2.7) + 0.012))
+        };
+        for i in 0..n {
+            let (p, q) = (row(i), row(i + 1));
+            // `q` lies further down the street.
+            if out > 0.0 { b.quad(q[0], q[1], p[1], p[0]) } else { b.quad(q[1], q[0], p[0], p[1]) }
         }
     }
-    b.ao = 1.0;
     b.finish()
 }
 
@@ -235,7 +227,7 @@ pub(super) fn plots() -> Vec<Plot> {
         up((-34.5, -26.2), 0.80, 12, House { floors: 3, bays: 3, skin: Skin::Brick, color: 0xb4634a, top: Top::Steps, tile: 0xa85c42, sash: Sash::Grid, ground: Ground::Door(0x35506a, "8"), ..d }),
         up((-26.2, -15.0), 0.70, 13, House { floors: 3, bays: 4, color: 0xe6c588, tile: 0x5f6f80, ground: shop("BOOKS BY WEIGHT", Goods::Books, 0x3f3f5c, 0xf4e2b8, None, false, 0.0, "CLOSED. READ ONE."), ..d }),
         up((-15.0, -2.35), 0.60, 14, House { floors: 4, bays: 5, skin: Skin::Brick, color: 0x9a5a48, top: Top::Flat, sash: Sash::Two, tile: 0x5f6f80, ground: shop("SUNDAY WASH", Goods::Washing, 0x3f7f84, 0xf4ede0, None, false, 0.0, "BACK WHEN THE POWER IS"), ..d }),
-        up((2.35, 12.0), 0.42, 15, House { floors: 2, bays: 3, color: 0xc9d2ba, top: Top::Eaves, tile: 0xa85c42, shutters: Some(0x4f7a6c), ground: shop("SECOND HAND TIME", Goods::Clocks, 0x5a4a38, 0xf4d99a, None, true, 0.13, "NOT NOW"), ..d }),
+        up((2.35, 12.0), 0.42, 15, House { floors: 2, bays: 3, color: 0xc9d2ba, top: Top::Eaves, tile: 0xa85c42, shutters: Some(0x4f7a6c), ground: shop("SECOND HAND TIME", Goods::Clocks, 0x5a4a38, 0xf4d99a, None, true, 0.045, "NOT NOW"), ..d }),
         up((12.0, 19.8), 0.34, 16, House { floors: 3, bays: 3, skin: Skin::Brick, color: 0xc4835a, top: Top::Steps, tile: 0xa85c42, sash: Sash::Grid, ground: Ground::Door(0x8a3a36, "15"), ..d }),
         up((19.8, 30.6), 0.26, 17, House { floors: 3, bays: 4, color: 0xbfd0cc, balconies: true, tile: 0x5f6f80, ground: shop("THE LATE BUTTON", Goods::Tables, 0x7a3a34, 0xf4d99a, Some((0x7a3a34, 0xecd9b0)), false, 0.30, "LAST ORDERS"), ..d }),
         up((30.6, 39.6), 0.30, 18, House { floors: 3, bays: 3, skin: Skin::Stone, color: 0xcfc0a4, tile: 0x5a6a72, ground: shop("PLUMS & CO", Goods::Fruit, 0x6a7a3c, 0xfff1d6, Some((0xe0a83c, 0xf4ede0)), false, 0.24, "TOMORROW"), ..d }),
@@ -246,7 +238,7 @@ pub(super) fn plots() -> Vec<Plot> {
         across((-34.2, -26.4), 0.85, 22, House { floors: 3, bays: 3, color: 0xd8dcc4, top: Top::Eaves, tile: 0xa85c42, shutters: Some(0x9a4a3a), ground: Ground::Door(0x8a3a36, "5"), ..d }),
         across((-26.4, -16.0), 0.75, 23, House { floors: 3, bays: 4, skin: Skin::Brick, color: 0xb87a5a, tile: 0x54636f, ground: shop("FINCH & DAUGHTER", Goods::Umbrellas, 0x2f5f54, 0xf6e6c4, None, true, 0.0, "WE DID SAY"), ..d }),
         across((-16.0, -7.0), 0.65, 24, House { floors: 2, bays: 3, color: 0xe8d9b8, top: Top::Eaves, tile: 0xa85c42, shutters: Some(0x55796e), sash: Sash::Grid, ground: shop("SAY IT WITH THESE", Goods::Flowers, 0x4f7a5a, 0xfff1d6, Some((0x4f8a72, 0xf4ede0)), true, 0.0, "GONE HOME"), ..d }),
-        across((-7.0, POCKET.0), 0.46, 25, House { floors: 3, bays: 4, color: 0xeee6d6, balconies: true, tile: 0x5f6f80, ground: shop("THE QUIET KETTLE", Goods::Tea, 0x4a5a48, 0xf4e2b8, None, true, 0.12, "SSH"), ..d }),
+        across((-7.0, POCKET.0), 0.46, 25, House { floors: 3, bays: 4, color: 0xeee6d6, balconies: true, tile: 0x5f6f80, ground: shop("THE QUIET KETTLE", Goods::Tea, 0x4a5a48, 0xf4e2b8, None, true, 0.045, "SSH"), ..d }),
         // The two that stand back so that a tram can wait there. Number 14 has a good door.
         across((POCKET.0, 11.0), 0.36, 26, House { floors: 3, bays: 3, skin: Skin::Brick, color: 0xb86a4e, tile: 0x5f6f80, sash: Sash::Grid, trim: 0xefe6cf, home: 0.55, ground: Ground::Door(0x1f747c, "14"), ..d }),
         across((11.0, POCKET.1), 0.28, 27, House { floors: 3, bays: 3, color: 0xd8a890, top: Top::Eaves, tile: 0x9a5a42, shutters: Some(0x4f7a6c), ground: shop("HATS THAT FIT", Goods::Hats, 0x3f3f5c, 0xf4d99a, Some((0x35506a, 0xecdcb8)), true, 0.24, "TRY AGAIN AT NINE"), ..d }),
@@ -462,11 +454,13 @@ pub(super) const LANDING: f32 = PAVE + 0.45;
 /// Half the width of the steps.
 pub(super) const FLIGHT: f32 = 3.4;
 /// The floor somebody never leaves dark, and which window.
-const HIS: (usize, usize) = (14, 6);
-/// How high a floor is down there and up here, and where the tower steps back.
-const PODIUM: f32 = 10.8;
-const STOREY: f32 = 3.3;
+const HIS: (usize, usize) = (14, 3);
+/// How high the foot of the tower is and each floor above it, how far back the tower stands, and how far to
+/// the left, so that one sees it from the whole street.
+const PODIUM: f32 = 10.0;
+const STOREY: f32 = 3.05;
 const BACK: f32 = -27.0;
+const ASIDE: f32 = -6.0;
 
 /// Between two circles, a piece of rail.
 fn arc(b: &mut Builder, c: Vec2, r: f32, from: f32, to: f32, y: f32) {
@@ -680,6 +674,9 @@ pub(super) fn tower() -> Built {
     let mut r = Rng::new(140);
     let (w, d) = (13.0, 9.0);
     let floors = 3..20usize;
+    let aside = Mat4::from_translation(v(ASIDE, 0.0, 0.0));
+    b.push(aside);
+    g.push(aside);
     let y = |n: usize| PODIUM + (n - 3) as f32 * STOREY;
     let top = y(20);
     for (m, yaw, half, bays) in [(v(0.0, 0.0, BACK), 0.0f32, w, 10usize), (v(w, 0.0, BACK - d), PI * 0.5, d, 7), (v(-w, 0.0, BACK - d), -PI * 0.5, d, 7)] {
@@ -692,15 +689,15 @@ pub(super) fn tower() -> Built {
                 let x = -half + (i as f32 + 0.5) * step;
                 let his = yaw == 0.0 && (n, i) == HIS;
                 b.with(if his { glass(Some((0xffbe5e, 2.4))) } else { glass(None) });
-                field(&mut b, (x - step * 0.5 + 0.16, x + step * 0.5 - 0.16), (y(n) + 0.85, y(n) + 3.05), 0.0);
+                field(&mut b, (x - step * 0.5 + 0.16, x + step * 0.5 - 0.16), (y(n) + 0.80, y(n) + STOREY - 0.22), 0.0);
                 if his {
                     b.with(lamp(0xffe6ac, 9.0)).blob(1, |d| v(x + 0.35, y(n) + 1.35, 0.03) + d * v(0.22, 0.26, 0.10));
                 } else if r.chance(0.40) {
                     g.with(glass(Some([(0xffe2b0, 0.85), (0xf6e8cf, 0.8), (0xffd79a, 0.7)][r.below(3)])));
-                    field(&mut g, (x - step * 0.5 + 0.16, x + step * 0.5 - 0.16), (y(n) + 0.85, y(n) + 3.05), 0.015);
+                    field(&mut g, (x - step * 0.5 + 0.16, x + step * 0.5 - 0.16), (y(n) + 0.80, y(n) + STOREY - 0.22), 0.015);
                 }
             }
-            b.with(paint(0xc3beb2)).cube(v(0.0, y(n) + 0.36, 0.06), v(half, 0.42, 0.10), 0.0);
+            b.with(paint(0xc3beb2)).cube(v(0.0, y(n) + 0.30, 0.06), v(half, 0.42, 0.10), 0.0);
         }
         b.with(paint(0xcfcabd));
         for i in 0..=bays {
@@ -718,6 +715,8 @@ pub(super) fn tower() -> Built {
     for (x, h) in [(5.0f32, 7.0f32), (6.2, 5.0), (-9.0, 4.0)] {
         b.cylinder(v(x, top, BACK - 5.0), v(x, top + h, BACK - 5.0), 0.09, 0.05, 6, true);
     }
+    b.pop();
+    g.pop();
     Built { body: b.finish(), lights: g.finish() }
 }
 
@@ -744,7 +743,7 @@ pub(super) fn clock() -> Mesh {
 
 /// The middle of the window behind which the lamp burns, measured like the square.
 pub(super) fn his() -> Vec3 {
-    v(-13.0 + (HIS.1 as f32 + 0.5) * 2.6 + 0.35, PODIUM + (HIS.0 - 3) as f32 * STOREY + 1.5, BACK + 0.4)
+    v(ASIDE - 13.0 + (HIS.1 as f32 + 0.5) * 2.6 + 0.2, PODIUM + (HIS.0 - 3) as f32 * STOREY + 1.5, BACK + 0.4)
 }
 
 /// Three lamps on a stem, as on the bridge. The game says whether they burn.
