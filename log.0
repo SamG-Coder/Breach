@@ -1,18 +1,19 @@
-built   377.165484ms: 67 models, 22 placed
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-1 lights, 11 moving
-wrote .work/out/room0.png
-1 lights, 11 moving
-wrote .work/out/room1.png
-1 lights, 12 moving
-wrote .work/out/room2.png
-1 lights, 13 moving
-wrote .work/out/room3.png
-1 lights, 11 moving
-wrote .work/out/room4.png
-6 lights, 12 moving
-wrote .work/out/room5.png
-1 lights, 11 moving
-wrote .work/out/room6.png
-1 lights, 11 moving
-wrote .work/out/room7.png
+error[E0308]: mismatched types
+  --> crates/core/src/sets/archive.rs:29:27
+   |
+29 |   const SIGNS: [&str; 15] = [
+   |  ______________----------___^
+   | |              |
+   | |              expected because of the type of the constant
+30 | |     "OATHS", "PROMISES", "BY TOMORROW", "NEVER AGAIN", "KEPT", "TAKE A NUMBER", "NOW SERVING 3", "BACK SOON", "QUIET PLEASE", "WAY...
+31 | | ];
+   | |_^ expected an array with a size of 15, found one with a size of 14
+   |
+help: consider specifying the actual array length
+   |
+29 - const SIGNS: [&str; 15] = [
+29 + const SIGNS: [&str; 14] = [
+   |
+
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `breach-core` (lib test) due to 1 previous error
