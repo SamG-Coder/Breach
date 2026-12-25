@@ -124,12 +124,13 @@ fn reflect_ssr(pos: vec3f, dir: vec3f, px: vec2f) -> vec4f {
   col = mix(col, mix(under, vec3f(0.0045, 0.0040, 0.0085) * e / PI, smoothstep(0.0, 0.10, deep)), v.ink);
 
   let nv = sat(dot(n, view));
-  let fr = mix(min(0.02 + 0.98 * pow(1.0 - nv, 5.0), 0.36), 0.10 + 0.80 * pow(1.0 - nv, 3.0), v.ink);
+  let fr = mix(min(0.02 + 0.98 * pow(1.0 - nv, 5.0), 0.36), 0.05 + 0.62 * pow(1.0 - nv, 3.0), v.ink);
   var r = reflect(-view, n);
   r.y = abs(r.y) + 0.004;
   r = normalize(r);
   let ssr = reflect_ssr(v.w + vec3f(0.0, 0.02, 0.0), r, v.pos.xy);
-  var refl = clouds(sky(r), r);
+  // Of the sky ink shows next to nothing, only what stands round it.
+  var refl = clouds(sky(r), r) * mix(1.0, 0.10, v.ink);
   refl = mix(refl, ssr.rgb, ssr.a);
   col = mix(col, refl, fr);
   // The sun on it: hard sparks, not a sheen.

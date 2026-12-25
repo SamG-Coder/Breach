@@ -1017,9 +1017,7 @@ fn level(p: Vec2) -> bool {
     (along > -1.0 && along < a.distance(b) && off < VERGE_HALF + 1.0)
         || off_box(p, Vec2::new(0.0, 21.0), Vec2::new(51.0, 55.0)) < 1.0
         || off_box(p, Vec2::new(74.0, 38.0), Vec2::new(21.0, 21.0)) < 0.5
-        || p.distance(place::TOLL) < 16.0
-        || p.distance(place::CUT) < 13.0
-        || p.distance(place::ARCHIVE) < 18.0
+        || [(place::LANDFALL, 8.0), (place::TOLL, 16.0), (place::TOLLBRIDGE + place::OVER * 20.0, 7.0), (place::PAPERWOOD, 23.0), (place::CUT, 13.0), (place::ARCHIVE, 18.0)].iter().any(|(c, r)| p.distance(*c) < *r)
 }
 
 #[cfg(test)]

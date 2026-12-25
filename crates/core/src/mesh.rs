@@ -12,7 +12,8 @@ pub mod layer {
     pub const DIRT: u8 = 2;
     pub const ROCK: u8 = 3;
     pub const GRAVEL: u8 = 4;
-    pub const SNOW: u8 = 5;
+    /// The floor of Paperwood.
+    pub const PAGES: u8 = 5;
     pub const COBBLE: u8 = 6;
     pub const PLANK: u8 = 7;
     pub const BEAM: u8 = 8;

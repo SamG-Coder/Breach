@@ -74,9 +74,15 @@ fn lush(p: vec2f) -> vec4f {
   let y = height_at(p);
   let height = (0.24 + 0.50 * b.a * b.a) * (0.80 + 0.35 * h.x) * land_at(p, 0).a * 2.1;
   if (off_screen(vec3f(p.x, y + 0.3, p.y), 0.8)) { return; }
-  // Red ones belong into the sun: under the trees they give way to blue and violet.
-  var kind = floor(clamp(kind_n.r * 1.25 - 0.12 + (k.x - 0.5) * 0.16, 0.0, 0.999) * 4.0);
-  if (b.g > 0.35 && kind == 2.0) { kind = select(1.0, 3.0, kind_n.g > 0.5); }
+  // Poppies and cornflowers in the gold, each in drifts of its own; heather on the moor; among the
+  // pages only white, and few.
+  let ground = land_at(p, 1);
+  if (ground.g > 0.3 && k.y >= 0.05) { return; }
+  let own = land_at(p, 0).rgb;
+  var kind = select(1.0, 2.0, kind_n.r + (k.x - 0.5) * 0.22 > 0.5);
+  if (k.x > 0.93 || own.r < own.g * 1.06 && kind_n.g > 0.55) { kind = 0.0; }
+  if (ground.b > 0.4) { kind = 3.0; }
+  if (ground.g > 0.3) { kind = 0.0; }
   let size = (0.030 + 0.026 * k.x) * smoothstep(ring.a.w, ring.a.w * 0.7, d);
   emit(Blade(vec4f(p.x, y, p.y, height), vec4f(h.y * TAU, size, k.x, kind)));
 }

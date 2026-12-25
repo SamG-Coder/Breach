@@ -67,7 +67,7 @@ pub const TRODDEN: [(Vec2, f32, f32); 9] = [
     (Vec2::new(74.0, 38.0), 27.0, 17.0),
     (place::TOLL, 22.0, 13.0),
     (Vec2::new(-115.9, 200.9), 11.0, 6.0),
-    (place::PAPERWOOD, 20.0, 9.0),
+    (place::PAPERWOOD, 10.0, 3.0),
     (place::CUT, 24.0, 18.0),
     (place::ARCHIVE, 27.0, 19.0),
     (place::WORLDS_END, 37.0, 30.5),
@@ -111,7 +111,7 @@ pub fn at(p: Vec2) -> Ground {
     g = g.to(Ground { grass: v(0.262, 0.228, 0.205), tall: 0.62, ash: 1.0, ..steppe }, moor);
     // Paperwood.
     let wood = smoothstep(196.0, 150.0, q.distance(place::PAPERWOOD));
-    g = g.to(Ground { grass: v(0.560, 0.470, 0.215), tall: 0.66, pages: 1.0, ..steppe }, wood);
+    g = g.to(Ground { grass: v(0.640, 0.520, 0.270), tall: 0.60, pages: 1.0, ..steppe }, wood);
     // Paving: the square of the town, the Avenue and its end.
     let (along, off) = on_avenue(p);
     let road = smoothstep(AVENUE_HALF + 2.0, AVENUE_HALF - 2.0, off.abs()) * smoothstep(-4.0, 1.0, along) * smoothstep(482.0, 470.0, along);
@@ -138,6 +138,13 @@ pub fn growth(p: Vec2) -> f32 {
     let red = redness(p);
     let wood = smoothstep(180.0, 120.0, p.distance(place::PAPERWOOD));
     road * verge * lerp(1.0, 0.45, red) * lerp(1.0, 0.72, wood)
+}
+
+/// Where a single tree may stand: out on the dry open ground, never where it would be in the way.
+pub fn lonely(p: Vec2) -> f32 {
+    let (along, off) = on_avenue(p);
+    let clear = smoothstep(60.0, 90.0, off.abs()).max(smoothstep(0.0, -60.0, along));
+    clear * smoothstep(120.0, 170.0, p.distance(place::THRESHOLD)) * smoothstep(30.0, 60.0, p.distance(place::LANDFALL)) * smoothstep(-470.0, -455.0, p.y).max(0.25) * (1.0 - redness(p))
 }
 
 /// How thick the trees stand, 0 to 1. `n` is noise as wide as a grove.

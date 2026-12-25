@@ -84,8 +84,14 @@ fn worn(p: vec2f, gx: vec2f, gy: vec2f, dist: f32, wander: f32, turn: f32) -> ve
   grass.alb = gc * mix(grass.alb * 2.0, vec3f(1.0), smoothstep(26.0, 105.0, dist) * (0.35 + 0.65 * b.a));
   // Under the blades lies the shade of their roots.
   grass.alb *= mix(vec3f(1.0), vec3f(0.56, 0.72, 0.72), sat(b.a * 1.4) * smoothstep(75.0, 30.0, dist));
-  let forest = lay_mix(lay(1, uv * 0.34), lay(1, uv.yx * 0.10 + 0.7), 0.3 + 0.4 * far);
-  var s = lay_over(grass, forest, sat(b.g * 0.95 + (mid.r - 0.5) * 0.35 * b.g));
+  let leaves = lay_mix(lay(1, uv * 0.34), lay(1, uv.yx * 0.10 + 0.7), 0.3 + 0.4 * far);
+  // From afar the sheets run together into cream.
+  var pages = lay_mix(lay(5, uv * 0.50), lay(5, uv.yx * 0.19 + 0.3), 0.15 + 0.35 * far);
+  pages.alb = mix(pages.alb, vec3f(0.560, 0.470, 0.320), 0.5 * smoothstep(40.0, 160.0, dist));
+  let forest = lay_mix(leaves, pages, kind.g);
+  // Pages come down in the clearing as well.
+  let litter = max(b.g, kind.g * (0.42 + 1.1 * (mid.g - 0.45)));
+  var s = lay_over(grass, forest, sat(litter * 0.95 + (mid.r - 0.5) * 0.35 * litter));
 
   var dirt = lay(2, uv * 0.36);
   let fine = textureSample(noise_tex, samp, p.xz / 2.7);
