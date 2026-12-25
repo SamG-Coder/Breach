@@ -1,0 +1,3 @@
+who=passer1;passer5;joss:own:TinyHammer;quince  gap=1.05  at=0.15,4.2,1.65,1.12
+who=vantage:candle:Stub;carter:own:Lantern;passer3:lantern:Lantern;passer5:lantern:Lantern  gap=1.05  at=0.15,4.2,1.65,1.12
+who=quiet:own:Knocker:Door;regards:own:Pen;wick:own:Candlestaff;vantage:own:Vantage;passer0;passer1;passer2;passer3;passer4;passer5  gap=1.25  dark=1  at=0.10,11.5,1.8,1.25

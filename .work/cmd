@@ -1,1 +1,1 @@
-shot giants .work/out/r2.png who=registrar 'do=stairs@1.0;stairs@1.5;stairs@2.6;volley@0.9;volley@1.2;volley@1.55;lookup@1.4;search@2.0;search@3.1;complaint@1.0;close@0.3;close@1.6' at=0.4,12,1.8,2.9 size=460,460 cols=4 man=-2.8,3.4 fast=1 warm=4
+shot row .work/out/t%.png jobs=.work/io/tmp_pl_r3_t.txt size=960,540 fast=1 warm=4
