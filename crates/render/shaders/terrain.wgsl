@@ -10,6 +10,7 @@ struct VOut {
   @location(0) wpos: vec3f,
   @location(1) cur: vec4f,
   @location(2) prev: vec4f,
+  @location(3) piece: f32,       // which piece of the land is on its way with it, see fold.wgsl
 };
 
 fn place(v: VIn) -> vec3f {
@@ -21,13 +22,26 @@ fn place(v: VIn) -> vec3f {
 }
 
 @vertex fn vs(v: VIn) -> VOut {
-  let w = place(v);
+  let at = place(v);
+  let t = turned(at, at.xz);
+  let w = vec4f(t.p, 1.0);
   var o: VOut;
-  o.pos = frame.view_proj * vec4f(w, 1.0);
-  o.wpos = w;
-  o.cur = frame.view_proj_clean * vec4f(w, 1.0);
-  o.prev = frame.prev_view_proj * vec4f(w, 1.0);
+  o.pos = select(frame.view_proj * w, NOWHERE, t.gone > 0.5);
+  o.wpos = at;
+  o.cur = frame.view_proj_clean * w;
+  o.prev = frame.prev_view_proj * w;
+  o.piece = t.piece;
   return o;
+}
+
+// The back of a piece of land is the back of a stage flat: canvas on a frame of battens.
+fn canvas(p: vec2f, dist: f32) -> vec3f {
+  let e = 0.02 + dist * 0.0016;
+  let q = abs(fract(p / 24.0) - 0.5) * 24.0;
+  let batten = 1.0 - smoothstep(0.45 - e, 0.45 + e, min(q.x, q.y));
+  let seam = 1.0 - smoothstep(0.06, 0.06 + e, abs(fract(p.x / 24.0 + 0.27) - 0.5) * 24.0);
+  let cloth = mix(vec3f(0.620, 0.545, 0.430), vec3f(0.700, 0.625, 0.505), smoothstep(0.47, 0.52, textureSampleLevel(noise_tex, samp, p / 61.0, 1.0).r));
+  return mix(cloth * (1.0 - 0.22 * seam), vec3f(0.300, 0.190, 0.110), batten);
 }
 
 const VILLAGE: vec2f = vec2f(0.0, 20.0);
@@ -66,8 +80,10 @@ fn worn(p: vec2f, gx: vec2f, gy: vec2f, dist: f32, wander: f32, turn: f32) -> ve
   return mix(col, vec3f(0.318, 0.208, 0.122), smoothstep(0.17 + w, 0.17 - w, rut) * smoothstep(-0.10, -0.22, bend) * smoothstep(80.0, 25.0, dist) * 0.85);
 }
 
-@fragment fn fs(v: VOut) -> GBuf {
+@fragment fn fs(v: VOut, @builtin(front_facing) front: bool) -> GBuf {
   let p = v.wpos;
+  // Between two pieces the land is torn.
+  let torn = abs(fract(v.piece + 0.5) - 0.5) > 0.004;
   let n0 = ground_normal(p.xz);
   let b = biome_at(p.xz);
   let slope = 1.0 - n0.y;
@@ -179,6 +195,18 @@ fn worn(p: vec2f, gx: vec2f, gy: vec2f, dist: f32, wander: f32, turn: f32) -> ve
   n = normalize(mix(n, nb, 0.88 * smoothstep(110.0, 420.0, dist) * smoothstep(0.10, 0.24, 1.0 - nb.y)));
 
   let meadow = b.a * (1.0 - nw) * smoothstep(30.0, 110.0, dist);
+  if (torn) { discard; }
+  if (v.piece > 0.5) {
+    n = turned_way(n, v.piece);
+    if (!front) {
+      var o: GBuf;
+      o.albedo = vec4f(canvas(p.xz, dist), 1.0);
+      o.normal = vec4f(oct_enc(-n), 0.0, 0.0);
+      o.mat = vec4f(0.9, 0.0, 0.0, 0.0);
+      o.vel = velocity(v.cur, v.prev);
+      return o;
+    }
+  }
   var o: GBuf;
   o.albedo = vec4f(s.alb, mix(s.ao, 1.0, meadow * 0.7) * mix(1.0, 0.72, b.g * 0.6));
   o.normal = vec4f(oct_enc(n), 0.45 * meadow, select(0.0, 1.0 / 3.0, meadow > 0.4));
@@ -189,5 +217,7 @@ fn worn(p: vec2f, gx: vec2f, gy: vec2f, dist: f32, wander: f32, turn: f32) -> ve
 
 @group(2) @binding(0) var<uniform> cascade: vec4u;
 @vertex fn vs_shadow(v: VIn) -> @builtin(position) vec4f {
-  return frame.shadow_mat[cascade.x] * vec4f(place(v), 1.0);
+  let at = place(v);
+  let t = turned(at, at.xz);
+  return select(frame.shadow_mat[cascade.x] * vec4f(t.p, 1.0), NOWHERE, t.gone > 0.5);
 }
