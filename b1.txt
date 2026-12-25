@@ -1,0 +1,24 @@
+0 0 Paper crown
+133 0 Paper crown
+266 0 Paper crown
+400 0 Welding mask
+533 0 Welding mask
+666 0 Welding mask
+800 0 Tea cosy
+933 0 Tea cosy
+1066 0 Tea cosy
+1200 0 Lampshade
+1333 0 Lampshade
+1466 0 Lampshade
+0 153 Diving helmet
+133 153 Diving helmet
+266 153 Diving helmet
+400 153 Wreath of wheat
+533 153 Wreath of wheat
+666 153 Wreath of wheat
+800 153 Traffic cone
+933 153 Traffic cone
+1066 153 Traffic cone
+1200 153 Fur hat
+1333 153 Fur hat
+1466 153 Fur hat

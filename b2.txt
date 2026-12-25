@@ -1,0 +1,21 @@
+0 0 Pointed
+177 0 Pointed
+355 0 Pointed
+533 0 Long
+711 0 Long
+888 0 Long
+1066 0 Drooping
+1244 0 Drooping
+1422 0 Drooping
+0 186 Cat
+177 186 Cat
+355 186 Cat
+533 186 Goat
+711 186 Goat
+888 186 Goat
+1066 186 Fins
+1244 186 Fins
+1422 186 Fins
+0 372 Moth feelers
+177 372 Moth feelers
+355 372 Moth feelers

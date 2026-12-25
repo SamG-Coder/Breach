@@ -1,0 +1,81 @@
+0 0 Crop
+133 0 Crop
+266 0 Crop
+400 0 Side part
+533 0 Side part
+666 0 Side part
+800 0 Swept back
+933 0 Swept back
+1066 0 Swept back
+1200 0 Curtains
+1333 0 Curtains
+1466 0 Curtains
+0 139 Tousled
+133 139 Tousled
+266 139 Tousled
+400 139 Spikes
+533 139 Spikes
+666 139 Spikes
+800 139 Bob
+933 139 Bob
+1066 139 Bob
+1200 139 Shag
+1333 139 Shag
+1466 139 Shag
+0 279 Long, cut straight
+133 279 Long, cut straight
+266 279 Long, cut straight
+400 279 Long waves
+533 279 Long waves
+666 279 Long waves
+800 279 High tail
+933 279 High tail
+1066 279 High tail
+1200 279 Low tail
+1333 279 Low tail
+1466 279 Low tail
+0 419 Two tails
+133 419 Two tails
+266 419 Two tails
+400 419 One braid
+533 419 One braid
+666 419 One braid
+800 419 Topknot
+933 419 Topknot
+1066 419 Topknot
+1200 419 Undercut
+1333 419 Undercut
+1466 419 Undercut
+0 558 Bun and pencil
+133 558 Bun and pencil
+266 558 Bun and pencil
+400 558 Shaved
+533 558 Shaved
+666 558 Shaved
+800 558 Headscarf
+933 558 Headscarf
+1066 558 Headscarf
+1200 558 Afro
+1333 558 Afro
+1466 558 Afro
+0 698 Short coils
+133 698 Short coils
+266 698 Short coils
+400 698 Twists
+533 698 Twists
+666 698 Twists
+800 698 Locs
+933 698 Locs
+1066 698 Locs
+1200 698 Cornrows and a puff
+1333 698 Cornrows and a puff
+1466 698 Cornrows and a puff
+0 838 Two puffs
+133 838 Two puffs
+266 838 Two puffs
+400 838 Long braids
+533 838 Long braids
+666 838 Long braids
+800 838 Ringlets
+933 838 Ringlets
+1066 838 Ringlets
