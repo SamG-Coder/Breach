@@ -105,6 +105,9 @@ pub enum Manner {
     Musing,
     /// Hands behind the back, bending forward a little, head to one side.
     Curious,
+    /// Only Hal: the pole upright beside him, and after hours the coat over his arm.
+    Lamplighter,
+    OffDuty,
 }
 
 impl Manner {
@@ -121,6 +124,8 @@ impl Manner {
             Who::Tobb => Manner::Post,
             Who::Idris => Manner::Folded,
             Who::Collector => Manner::Behind,
+            Who::Hal => Manner::Lamplighter,
+            Who::HalHome => Manner::OffDuty,
             _ => Manner::Easy,
         }
     }
@@ -142,6 +147,12 @@ pub fn drag(rig: &Rig, p: &mut Pose, len: f32, walk: f32) {
 
 /// Standing about in one's own way.
 pub fn bearing(rig: &Rig, m: Manner, time: f32) -> Pose {
+    use crate::people::hal_moves::{idle as hal, Stance as Of};
+    match m {
+        Manner::Lamplighter => return hal(Of::Stand, time).pose,
+        Manner::OffDuty => return hal(Of::Home, time).pose,
+        _ => {}
+    }
     let mut p = idle(time, 0.0, 0.0);
     let r = &rig.rest;
     let at = |b: u8| r[b as usize];
@@ -221,6 +232,7 @@ pub fn bearing(rig: &Rig, m: Manner, time: f32) -> Pose {
             // As high as it takes for the butt to stand on the ground.
             put(&mut p, R, v(at(bone::ARM[R]).x + 0.115, 0.985, -0.215), v(0.0, 1.0, -0.03), v(0.65, -0.70, 0.45));
         }
+        Manner::Lamplighter | Manner::OffDuty => {}
     }
     p
 }
