@@ -38,6 +38,14 @@ struct Frame {
   impact_col: vec4f,         // its colour, w = how bright the player wants the picture
   lens: vec4f,               // for scenes: sharp this far away, how much the rest blurs, depth of the sharp part, 1 if nothing fades before it
   hero: vec4f,               // the hero's chest, and how much of whatever stands before it thins out
+  room: vec4f,               // indoors: how much of the sky stands behind the openings, how many windows, how much the air catches the light of lamps, 1 if the floor gives light of its own
+  windows: array<vec4f, 12>, // three for each: middle and half width, way into the room and half height, colour and how many side by side
+  breach: vec4f,             // the crack in the sky: strength, opening, beat along its edges; w = how dark a night is in which only lamps show anything
+  blow: vec4f,               // a heavy blow: how far away whoever is hit stands, radius of the blank middle, 1 if flashes hurt; w = how much of the picture is a memory
+  folded: vec4f,             // how many pieces of the land are being folded away, nothing, how many strokes of the eraser there are, 1 if small flames have been added up
+  folds: array<vec4f, 18>,   // three for each: hinge and half its length, way across and how far, cosine, sine and 1 if gone
+  rubs: array<vec4f, 16>,    // two for each: from and to, then width and press
+  dawn: vec4f,               // how much of a sunrise there is, how far it has got (1 grey, 2 rose, 3 gold), what 1 on the screen is worth
 };
 
 @group(0) @binding(0) var<uniform> frame: Frame;
@@ -126,6 +134,12 @@ fn velocity(cur: vec4f, prev: vec4f) -> vec2f { return clip_uv(cur) - clip_uv(pr
 
 // ---- Sky ------------------------------------------------------------------
 
+// The middle of the crack in the sky (breach.wgsl), and the light along its edges.
+const RIFT: vec3f = vec3f(0.84685, 0.52505, 0.08469);
+const RIFT_AZ: f32 = 1.47112;
+const CYAN: vec3f = vec3f(0.212, 0.791, 1.000);
+const VIOLET: vec3f = vec3f(0.392, 0.262, 1.000);
+
 const R_GROUND: f32 = 6360.0;
 const R_TOP: f32 = 6460.0;
 
@@ -201,6 +215,7 @@ fn stroke(q: vec2f, turns: f32, a: f32, b: f32) -> f32 {
   return length(q - d * clamp(dot(q, d), a, b));
 }
 fn opening(q: vec3f) -> f32 {
+  if (frame.window.w <= 0.0) { return 1.0; }
   if (q.z <= 0.0) { return 0.0; }
   let r = length(q.xy);
   let w = 0.006 + q.z * 0.0007;
@@ -229,72 +244,6 @@ fn apply_fog(col: vec3f, pos: vec3f) -> vec3f {
   let haze = sky(h) * (1.0 + 0.35 * glow);
   let air = 1.0 - exp(-dist * vec3f(0.00016, 0.00024, 0.00042));
   return mix(col * (1.0 - air * 0.75), haze, f) + haze * air * 0.62 * (1.0 - f);
-}
-
-// Clouds hang at the back like painted flats, a few pictures used again and again, but every
-// one is lit by the real sun, in three tones with a clean edge.
-const CLOUDS: i32 = 26;
-fn clouds(back: vec3f, dir: vec3f) -> vec3f {
-  let cover = frame.moon_dir.w;
-  if (dir.y < -0.06 || frame.ambient.w > 0.5) { return back; }
-  let night = frame.sun_dir.w;
-  let t = frame.cam.w;
-  let l = frame.light_dir.xyz;
-  let lc = frame.light_col.rgb;
-  let side = normalize(vec3f(dir.x, 0.0, dir.z) + vec3f(1e-5, 0.0, 0.0));
-  let air = sky(normalize(vec3f(side.x, 0.24, side.z)));
-  let unit = max(0.26 * lum(lc), lum(air) * mix(1.0, 2.0, night));
-  let warm = lc / max(max(lc.r, lc.g), max(lc.b, 1e-4));
-  let light = mix(mix(vec3f(0.96, 0.99, 1.00), warm, 0.55) * 0.96, vec3f(0.30, 0.66, 0.92), night);
-  let shade = light * vec3f(0.34, 0.45, 0.56) + air / unit * 0.40;
-  let mid = mix(shade, light, 0.58);
-  let toward = pow(sat(dot(dir, l)), 7.0);
-  var c = back;
-
-  let q = dir.xz / (dir.y + 0.16);
-  let el = asin(clamp(dir.y, -1.0, 1.0));
-  let az = atan2(dir.x, dir.z);
-  let px = frame.cam_up.w * 2.0 * frame.size.w;
-  let along = dot(l, vec3f(side.z, 0.0, -side.x));
-  let sun = normalize(vec3f(along, l.y + 0.30, -dot(l, side)));
-  for (var i = 0; i < CLOUDS; i++) {
-    let f = f32(i);
-    let k = f / f32(CLOUDS - 1);
-    let h = hash22(vec2f(f * 1.37, 3.7));
-    let g = hash22(vec2f(f * 2.11, 9.1));
-    // The far ones come first: low over the horizon, wide and pale.
-    let grow = smoothstep(g.x * 0.75, g.x * 0.75 + 0.22, cover);
-    if (grow <= 0.0) { continue; }
-    let foot = mix(0.055, 0.46, k * k) + 0.06 * h.y;
-    let w = mix(0.24, 0.46, h.x) * mix(1.20, 0.70, k) * mix(0.4, 1.0, grow);
-    let y = (el - foot) / w;
-    if (y <= 0.0 || y >= 1.0) { continue; }
-    var x = az - f * 2.39996 - t * mix(0.0004, 0.0012, k);
-    x = (x - TAU * round(x / TAU)) * cos(foot + 0.12) / w;
-    if (abs(x) >= 1.0) { continue; }
-    let turn = select(-1.0, 1.0, g.y > 0.5);
-    let s = textureSampleLevel(cloud_pics, samp_clamp, vec2f(x * turn * 0.5 + 0.5, 1.0 - y), i % 6, max(log2(px * 512.0 / w), 0.0));
-    let a = smoothstep(0.42, 0.58, s.a);
-    if (a <= 0.0) { continue; }
-    let nxy = (s.xy * 2.0 - 1.0) * vec2f(turn, 1.0);
-    let n = vec3f(nxy, sqrt(max(1.0 - dot(nxy, nxy), 0.0)));
-    let d = dot(n, sun) + (s.z - 0.5) * 0.34 + y * 0.18;
-    var p = mix(shade, mid, smoothstep(0.16, 0.23, d));
-    p = mix(p, light, smoothstep(0.54, 0.61, d));
-    // Against the light the rims burn.
-    p += warm * 0.55 * toward * smoothstep(0.75, 0.52, s.a);
-    // The foot melts into the haze, and so does distance.
-    p = mix(p * unit, air, (1.0 - k) * 0.42 + 0.50 * smoothstep(0.30, 0.02, y));
-    c = mix(c, p, a);
-  }
-  // Rain: one grey sheet with a few broad strokes in it.
-  let sheet = smoothstep(0.70, 0.95, cover);
-  if (sheet > 0.0) {
-    let s2 = textureSampleLevel(noise_tex, samp, q * vec2f(0.05, 0.11) + t * 0.0015, 1.0).g;
-    let grey = (lum(air) * vec3f(0.62, 0.68, 0.80) + air * 0.15) * (0.80 + 0.12 * smoothstep(0.47, 0.51, s2) + 0.12 * smoothstep(0.58, 0.62, s2));
-    c = mix(c, grey, sheet * 0.94);
-  }
-  return c;
 }
 
 // ---- Wind -----------------------------------------------------------------

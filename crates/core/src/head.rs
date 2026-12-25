@@ -938,7 +938,7 @@ impl Body {
         self.hang(b, base, from, dir, len, links, 0.8);
     }
 
-    pub(crate) fn hair_chain(&mut self, from: Vec3, dir: Vec3, len: f32, links: usize, stiff: f32) -> u8 {
+    fn hair_chain(&mut self, from: Vec3, dir: Vec3, len: f32, links: usize, stiff: f32) -> u8 {
         let pts: Vec<Vec3> = (0..=links).map(|i| from + dir * len * i as f32 / links as f32).collect();
         self.rig.chains.push(Chain { parent: HEAD, pts, stiff, drag: 2.2, gravity: 0.9, wind: 0.35, keep: Keep::Back(0.012), swing: 0.9, next: None });
         self.rig.chain_base(self.rig.chains.len() - 1)
@@ -946,7 +946,7 @@ impl Body {
 
     /// Binds whatever was modelled along a chain to its links.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn hang(&mut self, b: Builder, base: u8, from: Vec3, dir: Vec3, len: f32, links: usize, pen: f32) {
+    fn hang(&mut self, b: Builder, base: u8, from: Vec3, dir: Vec3, len: f32, links: usize, pen: f32) {
         let mut out = b.finish().rigid(HEAD);
         for v in &mut out.verts {
             let x = (Vec3::from(v.v.pos) - from).dot(dir) / len * links as f32;

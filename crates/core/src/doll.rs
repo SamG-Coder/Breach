@@ -119,7 +119,6 @@ pub const TWIN: [Vec3; 2] = [Vec3::new(0.92, 0.17, 0.050), Vec3::new(0.035, 0.27
 #[derive(Clone, Copy, Debug)]
 pub struct Look {
     pub tint: Vec3,
-    /// See [`Actor`]. Below 0 whatever burns on the body burns blue instead, -1 being all of it.
     pub spectral: f32,
     /// 1 is gone; below 0 see-through instead, -1 being invisible.
     pub dissolve: f32,
@@ -129,11 +128,15 @@ pub struct Look {
     pub rim: f32,
     /// Colour and strength of the power that pours off the body.
     pub aura: Vec4,
+    /// Cracks of light: their colour, and how far they have got. See [`Actor::cracks`].
+    pub cracks: Vec4,
+    /// 1 for whoever is folded out of paper.
+    pub paper: f32,
 }
 
 impl Default for Look {
     fn default() -> Self {
-        Look { tint: Vec3::ONE, spectral: 0.0, dissolve: 0.0, flash: 0.0, glow: Vec3::ONE, rim: 0.0, aura: Vec4::ZERO }
+        Look { tint: Vec3::ONE, spectral: 0.0, dissolve: 0.0, flash: 0.0, glow: Vec3::ONE, rim: 0.0, aura: Vec4::ZERO, cracks: Vec4::ZERO, paper: 0.0 }
     }
 }
 
@@ -194,6 +197,8 @@ impl Look {
             glow: self.glow,
             rim: self.rim,
             aura: self.aura,
+            cracks: self.cracks,
+            paper: self.paper,
             center,
             radius,
             face: Expression::default(),
@@ -297,7 +302,6 @@ impl Mood {
             Pym => (0.35, 0.10, 0.0),
             // He does not look at anybody. He looks for somebody.
             Hal => return Mood { lids: 0.55, ..Mood::new(0.35, 0.05) },
-            HalHome => return Mood { lids: 0.30, ..Mood::new(0.25, 0.40) },
             Wickling | Snuffer => (-0.20, 0.30, 0.0),
             Usher | HeadUsher => (0.0, 0.0, 0.0),
         };
@@ -494,10 +498,6 @@ impl Human {
 
     pub fn joint(&self, b: u8) -> Vec3 {
         self.world.transform_point3(self.solved.pos[b as usize])
-    }
-    /// One of the strings his clothes hang on, as it hangs now.
-    pub fn string(&self, i: usize) -> &[Vec3] {
-        self.strings.string(i)
     }
     /// Wears a mood at once, without growing into it.
     pub fn feel(&mut self, m: Mood) {

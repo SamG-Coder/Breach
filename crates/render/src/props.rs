@@ -1,11 +1,12 @@
 //! Placed models and characters: storage, culling, level of detail and drawing.
 
+use crate::fold::Struck;
 use crate::frame::{Volume, CASCADES};
 use crate::gpu::*;
 use crate::ground::SHADOW_BIAS;
 use glam::{Quat, Vec3};
 use breach_core::foliage::leaf;
-use breach_core::mesh::{Features, Mesh, SkinVertex, Vertex, SKETCH};
+use breach_core::mesh::{Features, Mesh, SkinMesh, SkinVertex, Vertex, SKETCH};
 use breach_core::scene::{Actor, DrawList, Expression, Inst, Joint, Library};
 use std::collections::HashMap;
 use std::ops::Range;
@@ -55,6 +56,9 @@ struct ActorGpu {
     live: Expression,
     face: Features,
     aura: [f32; 4],
+    cracks: [f32; 4],
+    /// How much of them is paper, and how big they are.
+    stuff: [f32; 4],
 }
 /// Beyond this distance nobody needs an outline.
 const INK_FAR: f32 = 48.0;
@@ -99,6 +103,19 @@ impl Grow {
     }
 }
 
+/// The first two bodies may get another shape while one plays.
+const CHANGEABLE: usize = 2;
+/// Room for a body with twice as many corners as the one it begins with, and a bit.
+fn room(n: usize) -> usize {
+    n * 2 + 16_000
+}
+
+/// Where a changeable body lies in the two buffers, counted in corners and in indices.
+struct Room {
+    verts: Range<usize>,
+    idx: Range<usize>,
+}
+
 pub struct Props {
     vb: Buffer,
     ib: Buffer,
@@ -107,6 +124,9 @@ pub struct Props {
     models: Vec<ModelGpu>,
     /// Everybody in full, and the two sketches of them.
     bodies: Vec<[Geo; 3]>,
+    rooms: Vec<Room>,
+    /// Which of them have a new shape since the last picture. Nobody can say where that one was before.
+    fresh: Vec<u16>,
     /// Which of the three a shadow is made of. The camera's own view decides for each one.
     sketch: [usize; VIEWS],
     faces: Vec<Features>,
@@ -150,6 +170,35 @@ impl Pile {
         }
         from..from + data.len() as u32
     }
+}
+
+/// Writes a body into the two buffers: its corners, its triangles, and those of its two sketches.
+fn lay(g: &Gpu, svb: &Buffer, sib: &Buffer, (v, i): (usize, usize), b: &SkinMesh) -> [Geo; 3] {
+    let mut at = i;
+    let mut put = |idx: &[u32]| {
+        if !idx.is_empty() {
+            g.queue.write_buffer(sib, (at * size_of::<u32>()) as u64, bytemuck::cast_slice(idx));
+        }
+        at += idx.len();
+        Geo { idx: (at - idx.len()) as u32..at as u32, base: v as i32 }
+    };
+    if !b.verts.is_empty() {
+        g.queue.write_buffer(svb, (v * size_of::<SkinVertex>()) as u64, bytemuck::cast_slice(&b.verts));
+    }
+    let full = put(&b.idx);
+    let [near, far] = b.sketch.each_ref().map(|s| if s.is_empty() { full.clone() } else { put(s) });
+    [full, near, far]
+}
+
+/// The same buffer with `more` bytes behind it, and where they begin. The card copies it by itself.
+fn longer(g: &Gpu, label: &str, buf: &mut Buffer, usage: BufferUsages, more: u64) -> u64 {
+    let from = buf.size().next_multiple_of(size_of::<SkinVertex>() as u64);
+    let new = g.buffer(label, from + more, usage | BufferUsages::COPY_SRC);
+    let mut enc = g.device.create_command_encoder(&Default::default());
+    enc.copy_buffer_to_buffer(buf, 0, &new, 0, buf.size());
+    g.queue.submit([enc.finish()]);
+    *buf = new;
+    from
 }
 
 const ATTRS: [VertexAttribute; 5] = [
@@ -206,18 +255,22 @@ impl Props {
         let (vb, ib) = (verts.buf, idx.buf);
 
         let faces = lib.bodies.iter().map(|b| b.face.unwrap_or_default()).collect();
-        let mut verts = Pile::new::<SkinVertex>(g, "bodies", lib.bodies.iter().map(|b| b.verts.len()).sum(), BufferUsages::VERTEX);
-        let mut idx = Pile::new::<u32>(g, "body idx", lib.bodies.iter().map(|b| b.idx.len() + b.sketch.iter().map(Vec::len).sum::<usize>()).sum(), BufferUsages::INDEX);
-        let bodies = std::mem::take(&mut lib.bodies)
-            .into_iter()
-            .map(|b| {
-                let base = verts.put(g, &b.verts).start as i32;
-                let full = Geo { idx: idx.put(g, &b.idx), base };
-                let [near, far] = b.sketch.each_ref().map(|s| if s.is_empty() { full.clone() } else { Geo { idx: idx.put(g, s), base } });
-                [full, near, far]
-            })
-            .collect();
-        let (svb, sib) = (verts.buf, idx.buf);
+        let sizes = |b: &SkinMesh| (b.verts.len(), b.idx.len() + b.sketch.iter().map(Vec::len).sum::<usize>());
+        let mut rooms: Vec<Room> = vec![];
+        let mut starts = vec![];
+        let (mut nv, mut ni) = (0, 0);
+        for (i, b) in lib.bodies.iter().enumerate() {
+            let (v, n) = sizes(b);
+            let (rv, rn) = if i < CHANGEABLE { (room(v), room(n)) } else { (v, n) };
+            starts.push((nv, ni));
+            if i < CHANGEABLE {
+                rooms.push(Room { verts: nv..nv + rv, idx: ni..ni + rn });
+            }
+            (nv, ni) = (nv + rv, ni + rn);
+        }
+        let svb = g.buffer("bodies", (nv * size_of::<SkinVertex>()) as u64, BufferUsages::VERTEX | BufferUsages::COPY_SRC);
+        let sib = g.buffer("body idx", (ni * size_of::<u32>()) as u64, BufferUsages::INDEX | BufferUsages::COPY_SRC);
+        let bodies = std::mem::take(&mut lib.bodies).into_iter().zip(starts).map(|(b, at)| lay(g, &svb, &sib, at, &b)).collect();
 
         // Bucket the world into cells.
         let mut items = std::mem::take(&mut lib.statics);
@@ -303,6 +356,8 @@ impl Props {
             sib,
             models,
             bodies,
+            rooms,
+            fresh: vec![],
             sketch: [0; VIEWS],
             faces,
             items,
@@ -322,6 +377,30 @@ impl Props {
             lod_scale: 1.0,
             shadow_lod: 1.0,
         }
+    }
+
+    /// Gives one of the changeable bodies another shape. Whoever calls this hands in joints for the new
+    /// one from the next picture on.
+    pub fn reshape(&mut self, g: &Gpu, slot: usize, b: &SkinMesh) {
+        assert!(slot < self.rooms.len(), "only the first {CHANGEABLE} bodies can change");
+        let need = (b.verts.len(), b.idx.len() + b.sketch.iter().map(Vec::len).sum::<usize>());
+        let r = &mut self.rooms[slot];
+        // Bigger than anybody thought: a new place at the end, and more than enough of it this time.
+        if need.0 > r.verts.len() {
+            let from = longer(g, "bodies", &mut self.svb, BufferUsages::VERTEX, (room(need.0) * size_of::<SkinVertex>()) as u64) as usize / size_of::<SkinVertex>();
+            r.verts = from..from + room(need.0);
+        }
+        if need.1 > r.idx.len() {
+            let from = longer(g, "body idx", &mut self.sib, BufferUsages::INDEX, (room(need.1) * size_of::<u32>()) as u64) as usize / size_of::<u32>();
+            r.idx = from..from + room(need.1);
+        }
+        self.bodies[slot] = lay(g, &self.svb, &self.sib, (r.verts.start, r.idx.start), b);
+        self.faces[slot] = b.face.unwrap_or_default();
+        self.fresh.push(slot as u16);
+    }
+    /// Only what is drawn on the head: no geometry, no upload, nothing to wait for.
+    pub fn reface(&mut self, slot: usize, f: Features) {
+        self.faces[slot] = f;
     }
 
     fn group(g: &Gpu, i: &Grow, j: &Grow, a: &Grow) -> Bound {
@@ -426,10 +505,13 @@ impl Props {
         let cam = list.view.pos;
         let k = self.lod_scale;
         let (models, buckets) = (&self.models, &mut self.buckets);
+        let struck = Struck::all(&list.env);
+        let moves = |c: &Cell| struck.iter().any(|s| s.touches(c.lo, c.hi));
 
         // The camera's view, cross-fading between levels of detail.
         let mut add = |m: u16, i: &Inst| {
             let md = &models[m as usize];
+            let Some(i) = &(if struck.is_empty() { Some(*i) } else { Struck::carry(&struck, i) }) else { return };
             let p = Vec3::from(i.pos);
             let d = p.distance(cam);
             if d > md.far * k {
@@ -470,7 +552,7 @@ impl Props {
         };
         for c in &self.cells {
             let near = cam.clamp(c.lo, c.hi).distance(cam);
-            if near > 3300.0 || !view.aabb(c.lo, c.hi) {
+            if near > 3300.0 || !(view.aabb(c.lo, c.hi) || moves(c)) {
                 continue;
             }
             for (m, i) in &self.items[c.items.clone()] {
@@ -488,6 +570,7 @@ impl Props {
             self.sketch[ci + 1] = SKETCH.iter().rposition(|cube| *cube < texel * 0.6).map_or(0, |n| n + 1);
             let mut add = |m: u16, i: &Inst| {
                 let md = &models[m as usize];
+                let Some(i) = &(if struck.is_empty() { Some(*i) } else { Struck::carry(&struck, i) }) else { return };
                 let r = md.radius * i.scale;
                 if r < texel * 1.8 || md.shell {
                     return;
@@ -512,7 +595,7 @@ impl Props {
                 }
             };
             for c in &self.cells {
-                if beam.aabb(c.lo, c.hi) {
+                if beam.aabb(c.lo, c.hi) || moves(c) {
                     for (m, i) in &self.items[c.items.clone()] {
                         add(*m, i);
                     }
@@ -549,7 +632,7 @@ impl Props {
             .map(|a: &Actor| {
                 next.insert(a.key, a.joints);
                 let old = match self.prev.get(&a.key) {
-                    Some((s, n)) if *n == a.joints.1 && !list.cut => now + s,
+                    Some((s, n)) if *n == a.joints.1 && !list.cut && !self.fresh.contains(&a.mesh) => now + s,
                     _ => a.joints.0,
                 };
                 ActorGpu {
@@ -559,9 +642,12 @@ impl Props {
                     live: a.face,
                     face: self.faces[a.mesh as usize],
                     aura: a.aura.into(),
+                    cracks: a.cracks.into(),
+                    stuff: [a.paper, a.radius, 0.0, 0.0],
                 }
             })
             .collect();
+        self.fresh.clear();
         self.prev = next;
         self.prev_joints.clone_from(&list.joints);
         grew |= self.joints.write(g, bytemuck::cast_slice(&joints));
