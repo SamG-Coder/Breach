@@ -1,16 +1,29 @@
-Person(Vantage) 215.742624ms: 132092 triangles, 119 joints
-Gear(Vantage) 2.356779ms: 5886 triangles, 1 joints
-Gear(Stub) 508.934µs: 1166 triangles, 1 joints
-Person(Regards) 235.081063ms: 110402 triangles, 75 joints
-Gear(Pen) 1.007163ms: 2234 triangles, 1 joints
-Person(Passer1) 66.946365ms: 49510 triangles, 145 joints
-Person(Quince) 199.954747ms: 101222 triangles, 108 joints
+Gear(CraneBody) 110.386µs: 140 triangles, 1 joints
+Gear(CraneWing) 129.756µs: 176 triangles, 1 joints
+Gear(CraneNeck) 114.884µs: 244 triangles, 1 joints
+Gear(CraneTail) 49.464µs: 112 triangles, 1 joints
+Gear(CraneWingLeft) 95.234µs: 178 triangles, 1 joints
+Gear(CrookedWing) 90.006µs: 170 triangles, 1 joints
+Gear(Quarter0) 245.862µs: 572 triangles, 1 joints
+Gear(Quarter1) 205.07µs: 490 triangles, 1 joints
+Gear(Quarter2) 360.856µs: 694 triangles, 1 joints
+Gear(Quarter3) 217.038µs: 572 triangles, 1 joints
+Gear(Scar0) 15.323µs: 32 triangles, 1 joints
+Gear(Scar1) 26.59µs: 64 triangles, 1 joints
+Gear(Scar2) 20µs: 48 triangles, 1 joints
+Gear(Scar3) 73.702µs: 192 triangles, 1 joints
+Gear(StampMark) 129.145µs: 240 triangles, 1 joints
+Gear(Kite) 632.236µs: 1340 triangles, 1 joints
+Gear(PaperShield) 1.246194ms: 2596 triangles, 1 joints
+Gear(PaperLantern) 766.989µs: 1682 triangles, 1 joints
+Gear(SmallCrane) 38.578µs: 52 triangles, 1 joints
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/v00.png
-wrote .work/out/v01.png
-wrote .work/out/v02.png
-wrote .work/out/v03.png
-wrote .work/out/v04.png
-wrote .work/out/v05.png
-wrote .work/out/v06.png
-wrote .work/out/v07.png
+wrote .work/out/c00.png
+wrote .work/out/c01.png
+wrote .work/out/c02.png
+wrote .work/out/c03.png
+wrote .work/out/c04.png
+wrote .work/out/c05.png
+wrote .work/out/c06.png
+wrote .work/out/c07.png
+wrote .work/out/c08.png
