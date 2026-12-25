@@ -1,10 +1,18 @@
-built   24.404389ms: 86 models, 27 placed, 0 lamps
+warning: method `moving` is never used
+   --> crates/core/src/world.rs:261:12
+    |
+249 | impl Placer<'_> {
+    | --------------- method in this implementation
+...
+261 |     pub fn moving(&mut self, name: &'static str, m: Mesh, far: f32) -> u16 {
+    |            ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/tr_b0.png
-wrote .work/out/tr_b1.png
-wrote .work/out/tr_b2.png
-wrote .work/out/tr_b3.png
-wrote .work/out/tr_b4.png
-wrote .work/out/tr_b5.png
-wrote .work/out/tr_b6.png
-wrote .work/out/tr_b7.png
+wrote .work/out/m9-paper_birch_a.png
+wrote .work/out/m11-paper_birch_c.png
+wrote .work/out/m52-fallen_birch.png
+wrote .work/out/m45-pages.png
+wrote .work/out/m50-sealcap.png
+wrote .work/out/m48-drift.png
