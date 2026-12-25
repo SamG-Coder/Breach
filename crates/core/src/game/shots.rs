@@ -1,11 +1,12 @@
-//! Things that fly, fall and roll: spells of both sides, Aldovic's help, Echoes.
+//! Things that fly, fall and roll: arts, what the great ones throw, and Addie's help in a fight.
+//!
+//! Still that of the engine; which shape belongs to which art is in `skills.rs`.
 
 use super::data::*;
-use super::fate::Lot;
 use super::foe::State;
 use super::hero::{walk, Act};
+use super::skills;
 use super::spell::{scatter, Form};
-use super::story::Beat;
 use super::{By, Game, Hit, Note};
 use crate::fx::{Elem, Puff, EMBER};
 use crate::math::*;
@@ -17,7 +18,7 @@ pub struct Shot {
     pub pos: Vec3,
     pub vel: Vec3,
     pub elem: Elem,
-    /// Thrown at the hero rather than by him.
+    /// Thrown at us rather than by us.
     pub foe: bool,
     pub dmg: f32,
     pub poise: f32,
@@ -31,9 +32,9 @@ pub struct Shot {
     pub wait: f32,
     pub lance: bool,
     pub rock: bool,
-    pub leech: bool,
-    pub aldovic: bool,
-    /// Angle, distance and speed for things that circle the hero.
+    /// One of Addie's.
+    pub addie: bool,
+    /// Angle, distance and speed for things that circle.
     pub orbit: Option<(f32, f32, f32)>,
     pub hit: Vec<(u32, f32)>,
     pub path: Vec<Vec3>,
@@ -58,8 +59,7 @@ impl Shot {
             wait: 0.0,
             lance: false,
             rock: false,
-            leech: false,
-            aldovic: false,
+            addie: false,
             orbit: None,
             hit: vec![],
             path: vec![],
@@ -76,7 +76,6 @@ pub struct Fall {
     pub dmg: f32,
     pub elem: Elem,
     pub foe: bool,
-    pub leech: bool,
     /// Comes from the sky, or out of the ground.
     pub sky: bool,
 }
@@ -108,19 +107,12 @@ impl Game {
     }
 
     pub fn try_cast(&mut self, slot: usize) -> bool {
-        let Some(s) = &self.sheet.spells[slot] else {
+        let Some(art) = self.sheet.arts[slot].and_then(skills::art) else {
             self.fx.ui("deny");
-            self.say_once("empty slot", 14.0, "Nothing in that slot yet. Press T and tell me what you'd like it to do.");
             return false;
         };
         if self.hero.cools[slot] > 0.0 {
-            return false;
-        }
-        let cost = self.cost(slot);
-        if self.hero.mp < cost && !self.under(Lot::Blood) {
             self.fx.ui("deny");
-            let name = s.name.clone();
-            self.say_once("no mana", 12.0, &format!("Not enough mana for {name}. It comes back on its own, and hitting things helps."));
             return false;
         }
         let (_, at) = self.aim();
@@ -131,44 +123,29 @@ impl Game {
         }
         self.hero.go(Act::Cast(slot as u8), 0.06);
         self.hero.armed = 9.0;
-        let e = self.sheet.spells[slot].as_ref().unwrap().elem;
-        let p = self.hero.pos;
-        self.fx.mark(mark::SPELL, p, 1.7, e.color() * 0.20, 0.7, true);
-        self.fx.sound("cast", self.hero.chest(), 0.6);
-        if self.under(Lot::Loud) {
-            let name = self.sheet.spells[slot].as_ref().map_or(String::new(), |s| s.name.to_uppercase());
-            self.announce(&format!("{name}!!"));
+        // Its name stands in the picture while the arm goes back.
+        let key = self.sheet.arts[slot].unwrap_or("");
+        let uses = self.used_art(key);
+        if let Some(e) = skills::entry(key) {
+            self.emit(|j| {
+                j.str("e", "art").str("k", e.key).str("n", e.name).str("x", e.text).int("uses", uses);
+            });
         }
+        let p = self.hero.pos;
+        self.fx.mark(mark::SPELL, p, 1.7, art.shape.elem.color() * 0.20, 0.7, true);
+        self.fx.sound("cast", self.hero.chest(), 0.6);
         true
     }
 
-    pub fn cost(&self, slot: usize) -> f32 {
-        let c = self.sheet.spells[slot].as_ref().map_or(0.0, |s| s.cost());
-        (c * if self.sheet.has(Trinket::Ring) { 0.8 } else { 1.0 } * if self.sheet.has(Trinket::Sticker) { 0.85 } else { 1.0 } * if self.under(Lot::Mana) { 0.0 } else { 1.0 }).round()
-    }
-
     pub fn cast(&mut self, slot: usize) {
-        let Some(s) = self.sheet.spells[slot].clone() else { return };
-        let cost = self.cost(slot);
-        if self.under(Lot::Blood) {
-            // It says so in the contract. It also says that the last drop is his.
-            self.hero.hp = (self.hero.hp - cost).max(1.0);
-            self.hero.hurt = (self.hero.hurt + 0.2).min(1.0);
-            let c = self.hero.chest();
-            self.fx.flakes(c, Vec3::Y, Vec3::new(3.4, 0.17, 0.15), 10, 3.5, 0.05);
-            self.fx.pop(c + Vec3::Y * 0.7, format!("{cost}"), "hurt");
-            self.count(Lot::Blood, 1.0);
-        } else if self.hero.mp < cost {
-            return;
-        } else {
-            self.hero.mp -= cost;
-        }
-        self.hero.cools[slot] = s.cooldown() * if self.under(Lot::Mana) { 0.35 } else { 1.0 } * if self.sheet.has(Trinket::Sticker) { 0.75 } else { 1.0 };
+        let Some(art) = self.sheet.arts[slot].and_then(skills::art) else { return };
+        let s = art.shape;
+        self.hero.cools[slot] = art.wait;
         let (target, at) = self.aim();
         let id = target.map(|i| self.foes[i].id);
         let hand = self.hero.body.joint(bone::HAND[0]);
         let dir = (at - hand).normalize_or(yaw_dir(self.hero.yaw));
-        let p = self.sheet.magic() * s.force() * self.fervour();
+        let p = self.sheet.magic() * s.force();
         let c = s.elem.color();
         self.fx.light(hand + dir * 0.4, 8.0, c * 0.7, 0.35);
         self.fx.glint(hand, c, 0.9, 0.22);
@@ -192,7 +169,7 @@ impl Game {
                 for k in 0..n {
                     let fan = k as f32 - (n - 1) as f32 * 0.5;
                     let d = (dir + side * fan * if lance { 0.05 } else { 0.16 } + Vec3::Y * if lance { 0.0 } else { 0.05 }).normalize();
-                    let speed = if lance { 46.0 } else { 23.0 } * if s.fast { 1.4 } else { 1.0 };
+                    let speed = if lance { 46.0 } else { 23.0 };
                     let from = hand + side * fan * 0.45 + Vec3::Y * (0.25 - 0.10 * fan.abs()) * if n > 1 { 1.0 } else { 0.0 };
                     self.shots.push(Shot {
                         poise: if lance { 20.0 } else { 11.0 },
@@ -203,7 +180,6 @@ impl Game {
                         burst: if lance { 0.0 } else { 0.9 * s.size },
                         wait: k as f32 * if lance { 0.09 } else { 0.05 },
                         lance,
-                        leech: s.leech,
                         ..Shot::new(from, d * speed, s.elem, p)
                     });
                 }
@@ -211,7 +187,7 @@ impl Game {
             Form::Burst => {
                 for k in 0..n {
                     let o = if k == 0 { Vec3::ZERO } else { scatter(&mut self.rng, 1.8) };
-                    self.falls.push(Fall { pos: at + o, r: 2.3 * s.size, t: 0.0, wait: 0.22 + 0.17 * k as f32, dmg: p, elem: s.elem, foe: false, leech: s.leech, sky: false });
+                    self.falls.push(Fall { pos: at + o, r: 2.3 * s.size, t: 0.0, wait: 0.22 + 0.17 * k as f32, dmg: p, elem: s.elem, foe: false, sky: false });
                 }
             }
             Form::Nova => {
@@ -219,7 +195,7 @@ impl Game {
                 let r = 4.4 * s.size;
                 self.fx.blast(s.elem, q, r * 0.72);
                 self.fx.ring(q, c * 0.35, 0.4, r * 0.8, 0.45);
-                self.burst(q, r, p, s.elem, 34.0, if s.elem == Elem::Wind { 9.0 } else { 4.0 }, s.leech);
+                self.burst(q, r, p, s.elem, 34.0, if s.elem == Elem::Wind { 9.0 } else { 4.0 });
                 self.fx.sound("boom", q, 0.8);
             }
             Form::Rain => {
@@ -230,7 +206,7 @@ impl Game {
                     let o = scatter(&mut self.rng, r);
                     let q = ground + o;
                     let q = Vec3::new(q.x, self.world.floor(q + Vec3::Y), q.z);
-                    self.falls.push(Fall { pos: q, r: 1.25, t: 0.0, wait: 0.35 + k as f32 * 1.7 / (7 + 3 * n) as f32, dmg: p, elem: s.elem, foe: false, leech: s.leech, sky: true });
+                    self.falls.push(Fall { pos: q, r: 1.25, t: 0.0, wait: 0.35 + k as f32 * 1.7 / (7 + 3 * n) as f32, dmg: p, elem: s.elem, foe: false, sky: true });
                 }
             }
             Form::Rift => {
@@ -238,7 +214,7 @@ impl Game {
                 for k in 0..(6 + 2 * n).min(14) {
                     let q = self.hero.pos + f * (1.7 + 1.45 * k as f32);
                     let q = Vec3::new(q.x, self.world.floor(q + Vec3::Y * 1.5), q.z);
-                    self.falls.push(Fall { pos: q, r: 1.35 * s.size, t: 0.0, wait: 0.03 + 0.065 * k as f32, dmg: p, elem: s.elem, foe: false, leech: s.leech, sky: false });
+                    self.falls.push(Fall { pos: q, r: 1.35 * s.size, t: 0.0, wait: 0.03 + 0.065 * k as f32, dmg: p, elem: s.elem, foe: false, sky: false });
                 }
             }
             Form::Ward => self.raise_ward(p * 1.15, 10.0, s.elem),
@@ -264,7 +240,6 @@ impl Game {
                         life: 10.0,
                         orbit: Some((TAU * k as f32 / m as f32, 2.1, 3.1)),
                         pierce: true,
-                        leech: s.leech,
                         poise: 8.0,
                         ..Shot::new(hand, Vec3::ZERO, s.elem, p)
                     });
@@ -289,7 +264,7 @@ impl Game {
                     }
                     self.fx.light(q, 7.0, c * 1.3, 0.25);
                     hit.push(fid);
-                    self.spell_hit(fid, p, s.elem, from, 16.0, 1.5, s.leech);
+                    self.spell_hit(fid, p, s.elem, from, 16.0, 1.5);
                     from = q;
                 }
                 if hit.is_empty() {
@@ -314,7 +289,7 @@ impl Game {
                 self.fx.jolt(0.15);
                 let ids: Vec<u32> = self.foes.iter().filter(|q| q.hostile() && seg_dist2(xz(q.pos), xz(a), xz(b)).0.sqrt() < q.radius() + 1.0).map(|q| q.id).collect();
                 for q in ids {
-                    self.spell_hit(q, p, s.elem, a, 26.0, 1.0, s.leech);
+                    self.spell_hit(q, p, s.elem, a, 26.0, 1.0);
                 }
             }
         }
@@ -338,28 +313,22 @@ impl Game {
         if let Some(id) = foe {
             let p = self.sheet.magic() * 0.5;
             let from = self.hero.chest();
-            self.spell_hit(id, p, e, from, 12.0, 2.0, false);
+            self.spell_hit(id, p, e, from, 12.0, 2.0);
         }
     }
 
-    pub fn spell_hit(&mut self, id: u32, dmg: f32, e: Elem, from: Vec3, poise: f32, push: f32, leech: bool) {
+    pub fn spell_hit(&mut self, id: u32, dmg: f32, e: Elem, from: Vec3, poise: f32, push: f32) {
         if let Some(i) = self.foes.iter().position(|f| f.id == id) {
             let at = self.foes[i].center();
-            let before = self.foes[i].hp;
             self.hurt_foe(i, Hit { dmg, poise, from, at, push, elem: Some(e), weight: 0.8, by: By::Hero, magic: true });
-            if leech {
-                let d = self.foes.iter().find(|f| f.id == id).map_or(before, |f| before - f.hp.max(0.0));
-                self.heal(d * 0.22);
-            }
         }
     }
 
     /// Damage to every enemy in a ball.
-    #[allow(clippy::too_many_arguments)]
-    pub fn burst(&mut self, p: Vec3, r: f32, dmg: f32, e: Elem, poise: f32, push: f32, leech: bool) {
+    pub fn burst(&mut self, p: Vec3, r: f32, dmg: f32, e: Elem, poise: f32, push: f32) {
         let ids: Vec<u32> = self.foes.iter().filter(|f| f.hostile() && f.center().distance(p) < r + f.radius().max(f.height() * 0.4)).map(|f| f.id).collect();
         for id in ids {
-            self.spell_hit(id, dmg, e, p, poise, push, leech);
+            self.spell_hit(id, dmg, e, p, poise, push);
         }
     }
 
@@ -369,8 +338,7 @@ impl Game {
         match b.extra {
             Extra::None | Extra::Blink => {}
             Extra::Wave => {
-                let king = self.foes.iter().any(|f| f.id == id && f.breed == Breed::King);
-                let c = if king { Vec3::new(0.5, 1.3, 3.2) } else { Vec3::new(2.6, 1.3, 0.5) };
+                let c = Vec3::new(2.6, 1.3, 0.5);
                 self.waves.push(Wave { pos: pos + dir * 1.6, r: 1.0, max: 15.0, speed: 11.0, dmg: atk * 0.75, done: false, color: c });
             }
             Extra::Boulder => {
@@ -389,7 +357,7 @@ impl Game {
                 for s in [-1.0f32, 1.0] {
                     let q = pos + yaw_dir(yaw + s * 1.9) * 9.0;
                     let q = self.world.push_out(Vec3::new(q.x, self.world.floor(q + Vec3::Y * 2.0), q.z), 0.8);
-                    let k = self.spawn(Breed::Wolf, lvl, q, yaw, usize::MAX);
+                    let k = self.spawn(Breed::Crease, lvl, q, yaw, super::foe::BAND);
                     self.foes[k].aware = true;
                     self.foes[k].set(State::Chase);
                 }
@@ -402,24 +370,7 @@ impl Game {
                     let o = if k % 3 == 0 { Vec3::ZERO } else { scatter(&mut self.rng, 5.5) };
                     let q = self.hero.pos + lead * 0.5 + o;
                     let q = Vec3::new(q.x, self.world.floor(q + Vec3::Y), q.z);
-                    self.falls.push(Fall { pos: q, r: 1.35, t: 0.0, wait: 0.95 + 0.14 * k as f32, dmg: atk * b.dmg, elem: Elem::Shade, foe: true, leech: false, sky: true });
-                }
-            }
-            Extra::Nightfall => {
-                self.fx.blast(Elem::Shade, pos + Vec3::Y * 1.5, 9.0);
-                self.fx.sound("nightfall", pos, 1.0);
-                self.fx.jolt(0.8);
-                if self.hero.ward > 0.0 {
-                    let q = self.hero.chest();
-                    self.hero.ward = self.hero.ward.min(1.0);
-                    self.hero.ward_t = 0.4;
-                    self.fx.shards(q, EMBER * 0.8, 60, 7.0, 0.13);
-                    self.fx.sound("ward_break", q, 1.0);
-                    self.hero.safe = 0.6;
-                    self.note(Note::Warded);
-                } else {
-                    let d = atk * b.dmg;
-                    self.hurt_hero(d, pos, Some(id), true, false);
+                    self.falls.push(Fall { pos: q, r: 1.35, t: 0.0, wait: 0.95 + 0.14 * k as f32, dmg: atk * b.dmg, elem: Elem::Shade, foe: true, sky: true });
                 }
             }
         }
@@ -450,14 +401,14 @@ impl Game {
                 if flat(p - f.pos).length() < f.r + 0.25 && (p.y - f.pos.y).abs() < 1.6 {
                     self.hurt_hero(f.dmg, f.pos, None, false, false);
                 }
-                let echoes: Vec<u32> = self.foes.iter().filter(|e| e.echo && e.alive() && flat(e.pos - f.pos).length() < f.r + e.radius()).map(|e| e.id).collect();
-                for id in echoes {
+                let friends: Vec<u32> = self.foes.iter().filter(|e| e.ours && e.alive() && flat(e.pos - f.pos).length() < f.r + e.radius()).map(|e| e.id).collect();
+                for id in friends {
                     if let Some(i) = self.foes.iter().position(|e| e.id == id) {
                         self.hurt_foe(i, Hit { dmg: f.dmg * 0.5, poise: 10.0, from: f.pos, at: c, push: 1.0, elem: None, weight: 0.3, by: By::Foe, magic: true });
                     }
                 }
             } else {
-                self.burst(c, f.r, f.dmg, f.elem, 13.0, 2.0, f.leech);
+                self.burst(c, f.r, f.dmg, f.elem, 13.0, 2.0);
             }
             false
         });
@@ -568,9 +519,9 @@ impl Game {
             let id = f.id;
             let from = s.pos - s.vel.normalize_or(Vec3::Z);
             s.hit.push((id, 0.7));
-            if s.aldovic {
+            if s.addie {
                 if let Some(i) = self.foes.iter().position(|f| f.id == id) {
-                    self.hurt_foe(i, Hit { dmg: s.dmg, poise: s.poise, from, at: s.pos, push: 2.0, elem: None, weight: 0.6, by: By::Aldovic, magic: true });
+                    self.hurt_foe(i, Hit { dmg: s.dmg, poise: s.poise, from, at: s.pos, push: 2.0, elem: None, weight: 0.6, by: By::Addie, magic: true });
                 }
                 self.fx.glint(s.pos, EMBER * 1.3, 1.2, 0.25);
                 return false;
@@ -578,10 +529,10 @@ impl Game {
             if s.burst > 0.0 {
                 self.fx.blast(s.elem, s.pos, s.burst);
                 self.fx.sound("impact", s.pos, 0.7);
-                let (p, b, d, e, q, l) = (s.pos, s.burst, s.dmg, s.elem, s.poise, s.leech);
-                self.burst(p, b, d, e, q, 2.4, l);
+                let (p, b, d, e, q) = (s.pos, s.burst, s.dmg, s.elem, s.poise);
+                self.burst(p, b, d, e, q, 2.4);
             } else {
-                self.spell_hit(id, s.dmg, s.elem, from, s.poise, 1.5, s.leech);
+                self.spell_hit(id, s.dmg, s.elem, from, s.poise, 1.5);
             }
             if !s.pierce {
                 return false;
@@ -598,162 +549,37 @@ impl Game {
         true
     }
 
-    // ------------------------------------------------------------ Aldovic lends a hand
+    // ------------------------------------------------------------ Addie lends a wing
 
-    /// Q: whatever helps most right now.
+    /// Q in a fight: whatever helps most right now.
     pub fn assist(&mut self) {
-        if !self.story.met || self.quiet() {
-            return;
-        }
-        if self.others.taken {
-            self.fx.ui("deny");
-            return;
-        }
-        // The one time it needs to be said out loud.
-        if self.story.beat == Beat::Ask {
-            return self.asked();
-        }
         if self.hero.assist > 0.0 {
             self.fx.ui("deny");
             return;
         }
-        let from = self.aldovic.pos;
-        let doom = self.foes.iter().any(|f| f.hostile() && f.current().is_some_and(|b| b.extra == Extra::Nightfall) && !f.struck);
-        let hp = self.hero.hp / self.sheet.max_hp();
+        let from = self.addie.pos;
         let near = self.seek(yaw_dir(self.cam.yaw), 16.0).or_else(|| self.seek(yaw_dir(self.hero.yaw), 16.0));
-        if doom {
-            self.raise_ward(9999.0, 4.0, Elem::Light);
-            self.hero.assist = 6.0;
-            self.aldovic_does("ward", "Behind me. Now.");
-        } else if hp < 0.5 && self.hero.act != Act::Dead {
-            let d = self.sheet.max_hp() * 0.36;
-            self.heal(d);
-            self.raise_ward(self.sheet.max_hp() * 0.15, 6.0, Elem::Light);
-            let p = self.hero.pos;
-            self.fx.pillar(p, EMBER * 0.7, 0.7, 3.4, 0.9);
+        if self.hero.hp < self.sheet.max_hp() * 0.5 && self.hero.act != Act::Dead {
+            self.raise_ward(self.sheet.max_hp() * 0.35, 6.0, Elem::Light);
             self.fx.arc(from, self.hero.chest(), EMBER, 0.05, 0.4);
-            self.fx.ui("heal");
+            self.fx.sound("fold", from, 0.9);
             self.hero.assist = 15.0;
-            self.aldovic_does("heal", "");
         } else if let Some(i) = near {
-            let id = self.foes[i].id;
-            let q = self.foes[i].center();
+            let (id, q) = (self.foes[i].id, self.foes[i].center());
             for k in 0..3 {
                 let d = (q - from).normalize_or(Vec3::Y) + self.rng.unit3() * 0.55;
-                self.shots.push(Shot {
-                    homing: 10.0,
-                    target: Some(id),
-                    wait: 0.09 * k as f32,
-                    aldovic: true,
-                    poise: 24.0,
-                    size: 0.8,
-                    ..Shot::new(from, d.normalize() * 20.0, Elem::Light, self.sheet.magic() * 0.75)
-                });
+                self.shots.push(Shot { homing: 10.0, target: Some(id), wait: 0.09 * k as f32, addie: true, poise: 24.0, size: 0.8, ..Shot::new(from, d.normalize() * 20.0, Elem::Light, self.sheet.magic() * 0.75) });
             }
-            self.fx.sound("cast_light", from, 0.7);
+            self.fx.sound("unfold", from, 0.7);
             self.hero.assist = 12.0;
-            self.aldovic_does("bolt", "");
-        } else {
-            self.guide();
-            self.hero.assist = 5.0;
         }
-    }
-
-    // ------------------------------------------------------------ Echoes
-
-    /// F: bind what is left of a fallen enemy, or call and dismiss.
-    pub fn echo_key(&mut self) {
-        if !self.story.binding {
-            return;
-        }
-        if self.others.taken {
-            self.fx.ui("deny");
-            return;
-        }
-        if let Some((p, breed, lvl, _)) = self.remnant {
-            if p.distance(self.hero.pos) < 5.5 {
-                self.remnant = None;
-                self.hero.go(Act::Do(crate::anim::Move::Cast), 0.12);
-                self.hero.yaw = dir_yaw(flat(p - self.hero.pos));
-                self.fx.pillar(p, EMBER, 1.0, 6.0, 1.4);
-                self.fx.runes(p, EMBER, 24, 1.6);
-                self.fx.ui("bind");
-                self.fx.jolt(0.3);
-                // The strongest come first; six are remembered.
-                self.sheet.echoes.push((breed, lvl));
-                self.sheet.echoes.sort_by_key(|e| std::cmp::Reverse((e.0.info().boss, e.1)));
-                self.sheet.echoes.truncate(6);
-                let first = self.sheet.echoes.len() == 1 && !self.story.has("bound");
-                self.story.set("bound");
-                self.summon(Some(p));
-                self.note(Note::Bound(breed, first));
-                return;
-            }
-        }
-        if self.echoes.is_empty() {
-            self.summon(None);
-        } else {
-            self.dismiss();
-        }
-    }
-
-    pub fn dismiss(&mut self) {
-        let ids = std::mem::take(&mut self.echoes);
-        for f in self.foes.iter_mut().filter(|f| ids.contains(&f.id)) {
-            let c = f.center();
-            self.fx.motes(c, EMBER, 30, f.info().radius + 0.4, 1.4);
-            f.gone = 2.0;
-        }
-        if !ids.is_empty() {
-            self.fx.ui("dismiss");
-        }
-    }
-
-    /// Calls as many Echoes as Aldovic can hold in mind.
-    pub fn summon(&mut self, at: Option<Vec3>) {
-        if self.sheet.echoes.is_empty() {
-            self.fx.ui("deny");
-            self.say_once("no echo", 20.0, "Nobody to call yet. When something strong falls, stand next to what's left and press F.");
-            return;
-        }
-        self.dismiss();
-        self.foes.retain(|f| f.gone < 1.0);
-        // Two can hold more in mind than one.
-        let n = if self.resonating() { 4 } else { self.sheet.window() }.min(self.sheet.echoes.len());
-        for k in 0..n {
-            let (breed, lvl) = self.sheet.echoes[k];
-            let side = if k % 2 == 0 { 1.0 } else { -1.0 };
-            let p = match at {
-                Some(p) if k == 0 => p,
-                _ => self.hero.pos + yaw_dir(self.hero.yaw - PI * 0.5 * side) * (2.0 + breed.info().radius) + yaw_dir(self.hero.yaw) * -0.5,
-            };
-            let p = self.world.push_out(p, breed.info().radius);
-            let lvl = lvl.max(self.sheet.lvl);
-            let i = self.spawn(breed, lvl, p, self.hero.yaw, usize::MAX);
-            let f = &mut self.foes[i];
-            f.echo = true;
-            f.aware = true;
-            f.climb();
-            // Echoes of the great are smaller than life.
-            f.max *= if breed.info().boss { 0.35 } else { 1.2 };
-            f.hp = f.max;
-            let (id, q) = (f.id, f.pos);
-            self.echoes.push(id);
-            // Up out of the ground, like ink that remembers a shape.
-            let r = breed.info().radius + 0.55;
-            self.fx.mark(crate::scene::mark::POOL, q, r * 1.5, EMBER, 1.7, true);
-            self.fx.tongues(q, EMBER * 0.8, 12, r * 0.55);
-            self.fx.flakes(q + Vec3::Y * 0.2, Vec3::Y, EMBER * 0.8, 18, 5.0, 0.06);
-            self.fx.light(q + Vec3::Y * 0.6, 7.0, EMBER, 0.8);
-        }
-        self.fx.ui("summon");
     }
 
     // ------------------------------------------------------------ Pictures
 
     pub fn draw_shots(&self, list: &mut DrawList) {
         for s in self.shots.iter().filter(|s| s.wait <= 0.0) {
-            let c = if s.aldovic { EMBER } else { s.elem.color() };
+            let c = if s.addie { EMBER } else { s.elem.color() };
             if s.rock {
                 let mut a = Shape::new(shape::STONE, s.pos, 0.5 * s.size, Vec3::new(0.34, 0.30, 0.27));
                 a.rot = Quat::from_euler(glam::EulerRot::XYZ, s.life * 5.0, s.life * 3.0, 0.0).into();
@@ -810,25 +636,9 @@ impl Game {
         }
         if self.hero.ward > 0.0 {
             let c = self.hero.ward_elem.color();
-            let big = self.hero.ward > 5000.0;
-            let mut a = Shape::new(shape::WARD, self.hero.pos + Vec3::Y * 0.95, if big { 2.3 } else { 1.28 }, if big { EMBER } else { c * 0.5 });
-            a.opacity = smoothstep(0.0, 0.5, self.hero.ward_t) * if big { 1.6 } else { 0.35 + 0.5 * saturate(self.hero.ward / self.hero.ward_max) };
+            let mut a = Shape::new(shape::WARD, self.hero.pos + Vec3::Y * 0.95, 1.28, c * 0.5);
+            a.opacity = smoothstep(0.0, 0.5, self.hero.ward_t) * (0.35 + 0.5 * saturate(self.hero.ward / self.hero.ward_max));
             list.shapes.push((ShapeMesh::Sphere, a));
-        }
-        // What is left of someone strong, waiting to be called.
-        if let Some((p, breed, _, t)) = self.remnant {
-            // Fades in and out, unless it stays for as long as it takes.
-            let k = if t > 100.0 { 1.0 } else { smoothstep(0.0, 1.5, t) * smoothstep(22.0, 21.0, t) };
-            let r = breed.info().radius;
-            let time = self.real;
-            list.lights.push(Light::new(p + Vec3::Y * 0.8, 7.0, EMBER * 0.7 * k));
-            list.marks.push(Mark { pos: p.into(), radius: 1.2 + r, kind: mark::SPELL, progress: 0.5, color: (EMBER * 0.18 * k).into(), strength: 1.0, ..Default::default() });
-            for i in 0..26 {
-                let a = i as f32 * 2.4 + time * 1.1;
-                let h = (i as f32 * 0.37 + time * 0.35).fract();
-                let q = p + Vec3::new(a.cos() * (0.25 + 0.5 * r) * (1.2 - h), h * (1.2 + r), a.sin() * (0.25 + 0.5 * r) * (1.2 - h));
-                list.particles.push(crate::scene::Particle { pos: q.into(), size: 0.10 * (1.1 - h), color: (EMBER * k * (1.0 - h)).into(), kind: part::GLOW, age: 0.3, seed: i as f32 * 0.1, ..Default::default() });
-            }
         }
     }
 }

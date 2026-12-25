@@ -1,0 +1,76 @@
+# Monday, by day. Everybody is good company, and nobody has read anything.
+
+= mon_day boards
+phone: The Boards
+boards: fourlamps, 212: he's scripted, people. nobody beats him because nobody is MEANT to.
+boards: mildew, 87: it's the rain. look at the clip again. it's always raining.
+boards: wickwatcher, 3: put out every lamp on the avenue at once. then he can fall. nobody has ever tried.
+boards: Tallowgate, 9040: Known issues: none of the six can be relieved. This is intended.
+boards: you, 0: watched 41 times
+
+= mon_day tam lobby
+tam (sweat): Hi! You're new. You're not in the system, but you were, so that's progress.
+tam: It's lost every photo since the letter M. Stand on the mark? I've got a camera and a plan.
+? What's the plan? -> mon_day tam plan
+? On the mark. -> mon_day tam mark
+
+= mon_day tam plan
+tam (proud): You stand there. I press this. Everybody looks at it for years.
+-> mon_day tam mark
+
+= mon_day tam mark
+! cue badge
+
+= mon_day tam
+tam: Snack trolley's at eleven. It's the only thing here that runs on time.
+
+= mon_day dom floor
+[met dom] -> mon_day dom done
+dom (tired): Morning. Dominic. Dom. That's your desk, next to Nell's. It wobbles.
+! look folder
+dom: Don't take the folder out. The yellow one, under the leg.
+? It's a folder. -> mon_day dom folder
+? What's in it? -> mon_day dom folder
+
+= mon_day dom folder
+dom (flat): It's load-bearing.
+! thread folder
+! look nothing
+dom: Read the deed, read the letter, stamp the clause that broke. If none did, it's kept.
+dom: Kind regards.
+! flag met dom
+! name Dom
+
+= mon_day dom done
+dom: The stamp is on the right. The left one is for people who are left-handed.
+
+= mon_day nell
+[met nell] -> mon_day nell again
+nell (shy): *She holds up a sticky note: WELCOME. The kettle lies.*
+! flag met nell
+! name Nell
+
+= mon_day nell again
+nell: *Another note: It says it's boiling. It isn't.*
+
+= mon_day osman
+osman: Claims. If it's on fire, it's mine. If it was on fire, it's yours.
+
+= mon_day bea
+bea: Legal. I'm not allowed to say good morning without a second opinion.
+
+= mon_day lunch nell
+nell (shy): I read deeds at lunch. You had two. I mean, you looked as if you had two.
+nell: In the game there's a bridge. This is what it says on the board. First line.
+! perk clause
+! flag met nell
+
+= mon_day lunch tam
+tam (happy): Fourteen floors, nine biscuits. It's all in the driving.
+tam: You play, right? Everybody plays. Take these. For the way.
+! perk draught
+
+= mon_day lunch osman
+osman: Nine. It stopped on nine. I'm a professional.
+osman: Here. Spend it where it's dark.
+! perk coin

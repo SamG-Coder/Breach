@@ -1,1 +1,1 @@
-shot beasts .work/out/d.png cols=4 size=480,320 fast=1 'do=cam=0.35,1.35,0.75,0.36 put=wickling:0,0,0:stand@1.0 snap clear cam=0.9,1.35,0.75,0.36 put=wickling:0,0,0:hug@1.0:speed=1.6,loot=1 snap clear cam=-0.5,1.35,0.75,0.40 put=wickling:0,0,0:reach@1.1 snap clear cam=3.6,1.35,0.95,0.36 put=wickling:0,0,0:stand@2.0 snap clear cam=0.9,1.7,0.8,0.40 film=wickling:snatch:0.0,1.2,8:flame=2 clear cam=0.4,2.7,1.5,0.8 put=snuffer:0,0,0:stand@1 snap clear cam=0.9,3.6,1.6,0.8 film=snuffer:smother:0.0,1.4,6 clear cam=0.5,2.9,1.4,0.9 put=snuffer:0,0,0:scold@0.3 snap' warm=4
+cg test pace
