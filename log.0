@@ -1,3 +1,16 @@
-built   30.311952ms: 96 models, 47 placed, 0 lamps
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/st_hi0.png
+
+running 1 test
+
+thread 'game::pace::the_week_can_be_played' (2437) panicked at crates/core/src/game/pace.rs:231:9:
+stuck in thu_night at vantage: Somebody famous (at Some(Vec3(120.0, 44.000603, -462.0)), we are at [119.9, 44.0, -462.0] in Free, foes [], up None, talk None)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+game::pace::the_week_can_be_played --- FAILED
+
+failures:
+
+failures:
+    game::pace::the_week_can_be_played
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 51 filtered out; finished in 1.61s
+
+error: test failed, to rerun pass `-p breach-core --lib`
