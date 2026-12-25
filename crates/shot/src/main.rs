@@ -13,7 +13,7 @@ use breach_core::{anim, body, cast, gesture, math::*, sets, terrain::*};
 use breach_render::{Gpu, Quality, Renderer};
 
 mod fx;
-mod views;
+mod office;
 
 fn save(path: &str, w: u32, h: u32, rgba: &[u8]) {
     let f = std::io::BufWriter::new(std::fs::File::create(path).expect("create png"));
@@ -849,9 +849,9 @@ fn main() {
         Some("reel") => reel(&args),
         Some("props") => props(&args),
         Some("place") => set(&args),
-        Some("views") => views::views(&args),
         Some("play") => play(&args),
         Some("fx") => fx::run(&args),
+        Some("office") => office::run(&args),
         _ => println!("usage: shot map out.png [span]\n       shot land out%.png view=x,z,yaw,pitch[,up];... hour=9.5 size=1600,900"),
     }
 }

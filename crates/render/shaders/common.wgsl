@@ -191,11 +191,6 @@ fn fog_amount(ro: vec3f, dir: vec3f, dist: f32) -> f32 {
 fn through(p: vec3f) -> vec3f {
   let l = frame.light_dir.xyz;
   let d = frame.window.xyz - p;
-  if (frame.dial.z < -0.5) {
-    // Not a hole in a wall but a lamp with a round mask: the beam is as wide whichever way it comes.
-    let u = normalize(cross(l, vec3f(0.0, 1.0, 0.0)) + vec3f(1e-4, 0.0, 0.0));
-    return vec3f(dot(d, u) / frame.window.w, dot(d, cross(u, l)) / frame.window.w, dot(d, l) + 30.0);
-  }
   if (frame.dial.z > 0.5) {
     let t = d.z / l.z;
     return vec3f((l.xy * t - d.xy) / frame.window.w, t);
