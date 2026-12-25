@@ -1,11 +1,8 @@
-Person(Quiet) 235.426631ms: 146634 triangles, 63 joints
-Gear(Knocker) 3.11392ms: 6468 triangles, 1 joints
-Gear(Door) 2.58153ms: 5092 triangles, 1 joints
+Person(Hal) 261.199219ms: 145704 triangles
+Person(Avatar) 106.221876ms: 55960 triangles
+Gear(Lamppole) 4.12121ms: 9000 triangles
+Gear(Long0) 808.42µs: 1656 triangles
+Gear(Lantern) 700.511µs: 1142 triangles
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/q00.png
-wrote .work/out/q01.png
-wrote .work/out/q02.png
-wrote .work/out/q03.png
-wrote .work/out/q04.png
-wrote .work/out/q05.png
-wrote .work/out/q06.png
+wrote .work/out/a-stand.png
+wrote .work/out/a-ready.png
