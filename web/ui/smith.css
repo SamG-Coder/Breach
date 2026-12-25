@@ -1,0 +1,191 @@
+/* Whoever sells something: see smith.js. Everybody has a counter, and it is the counter that is different. */
+.counter { font-stretch: 78%; }
+.counter .drawn { display: block; overflow: visible; }
+.counter .drawn.none { display: grid; place-items: center; }
+.counter header { display: flex; align-items: baseline; justify-content: space-between; gap: 2rem; }
+.counter .speaks { display: flex; align-items: center; gap: 1.6rem; }
+.counter .speaks .face { width: 6.6rem; height: 7.26rem; }
+.counter .speaks .voice > p { font-size: 1.3rem; padding: 1.15rem 2.4rem 1.25rem; }
+.counter .speaks .who { left: 1.9rem; }
+.counter .price { display: inline-flex; flex-wrap: wrap; gap: 0.15rem 0.9rem; }
+.counter .price i { display: inline-flex; align-items: center; gap: 0.35rem; font-style: normal; font-weight: 700; }
+.counter .price svg.i { width: 1.05em; height: 1.05em; }
+.counter .lacks b { text-decoration: line-through 0.12em; }
+.counter .sr { width: 1px; }
+.counter.refused .deal { animation: shakes-head 0.28s linear; }
+@keyframes shakes-head { 25%, 75% { translate: 0.5rem 0; } 50% { translate: -0.5rem 0; } }
+.counter .shut { position: absolute; right: calc(var(--sr) - 0.3rem); top: calc(var(--st) + 0.2rem); z-index: 9; }
+
+/* ------------------------------------------------------------ By night: on the left what there is, on the right the counter */
+
+.night .counter { color: rgb(var(--paper)); background: linear-gradient(90deg, rgb(var(--glass) / 0.93) 24%, rgb(var(--glass) / 0.74) 52%, rgb(var(--glass) / 0.8)); overflow: hidden; }
+.night .counter header { position: absolute; left: calc(3.4rem + var(--sl)); top: calc(2rem + var(--st)); width: 29rem; }
+.night .counter h1 { font: 3.1rem/1.05 var(--f-old); color: #fff; }
+.night .counter .have { font: 500 1.2rem/1.2 var(--f-cond); font-stretch: 80%; white-space: nowrap; }
+.night .counter .have b { font: 700 1.9rem/1 var(--f-cond); font-stretch: 75%; color: rgb(var(--amber)); }
+.night .counter .speaks { position: absolute; left: calc(3.4rem + var(--sl)); top: calc(7.4rem + var(--st)); width: 30rem; }
+.night .counter .wares { position: absolute; left: calc(2.4rem + var(--sl)); top: calc(17.4rem + var(--st)); width: 31rem; }
+.counter .wares .ware { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 1rem; width: 100%; }
+.counter .wares small { grid-column: 1; }
+.counter .wares .price, .counter .wares .got { grid-area: 1 / 2 / 3 / 3; justify-content: flex-end; }
+.night .counter .wares .ware { min-height: 5rem; padding: 0.55rem 1.6rem 0.6rem 1rem; border-bottom: 1px solid rgb(var(--paper) / 0.16); }
+.night .counter .wares .ware b { font: 700 1.42rem/1.2 var(--f-cond); font-stretch: 76%; }
+.night .counter .wares .ware small { font: 500 1.08rem/1.3 var(--f-cond); font-stretch: 82%; opacity: 0.86; }
+.night .counter .wares .price { max-width: 9rem; font: 700 1.2rem/1.2 var(--f-cond); }
+.night .counter .wares .got { width: 1.6rem; height: 1.6rem; color: rgb(126 206 158); }
+.night .counter .dear > :is(b, small) { opacity: 0.6; }
+.night .counter .lacks { color: rgb(255 128 104); }
+.night .counter .wares .sel { background: rgb(var(--paper) / 0.12); box-shadow: inset 0.28rem 0 0 rgb(var(--amber)); }
+.night .counter .wares .ware:focus { background: rgb(var(--paper)); color: rgb(var(--ink)); clip-path: var(--shard); box-shadow: none; }
+.night .counter .wares .ware:focus .lacks { color: rgb(var(--dry)); }
+.night .counter .wares .ware:focus .got { color: rgb(var(--kept)); }
+.night .counter .closes { position: absolute; left: calc(3.4rem + var(--sl)); bottom: calc(2rem + var(--sb)); width: 30rem; display: grid; justify-items: start; gap: 0.7rem; font: 500 1.16rem/1.35 var(--f-cond); font-stretch: 82%; }
+.night .counter .closes p:empty { display: none; }
+.counter .deal { padding: 0.62rem 2.6rem 0.58rem 1.5rem; background: rgb(var(--stamp)); color: #fff; font: 700 1.5rem/1.2 var(--f-cond); font-stretch: 76%; clip-path: var(--shard); }
+.counter .deal:disabled { background: rgb(var(--paper) / 0.16); color: rgb(var(--paper) / 0.75); }
+.counter .deal:focus { background: rgb(var(--paper)); color: rgb(var(--ink)); }
+.busy .deal { opacity: 0; }
+
+/* Joss. Everything about her is large except for the hammer. */
+.counter .bench { position: absolute; left: 33rem; right: 0; top: 0; bottom: 0; }
+.counter .bench > * { position: absolute; }
+.counter .worktop { left: 0.5rem; right: -3rem; bottom: -3.4rem; width: calc(100% + 2.5rem); height: 33rem; filter: drop-shadow(0 -0.6rem 1.6rem rgb(0 0 0 / 0.45)); }
+.counter .lies { left: 11.500rem; top: 24.6rem; width: 46rem; aspect-ratio: var(--r); max-height: 16rem; }
+.counter .lies .arm { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0.15rem 0.5rem 0.25rem rgb(0 0 0 / 0.42)); }
+.counter .lies .wick { filter: drop-shadow(0 0 0.35rem rgb(255 140 40 / 0.9)); }
+.counter .right-hand { left: min(38rem, 10.3rem + var(--tap) * 46rem); top: 7.8rem; width: 20.500rem; filter: drop-shadow(0.3rem 0.9rem 0.6rem rgb(0 0 0 / 0.35)); }
+.counter .left-hand { left: 6rem; top: 17.4rem; width: 20rem; filter: drop-shadow(0.2rem 0.6rem 0.5rem rgb(0 0 0 / 0.35)); }
+.counter .things { left: 22rem; right: 4rem; bottom: 9.8rem; display: flex; justify-content: flex-end; align-items: flex-end; gap: 2.6rem; }
+.counter .cost { display: grid; justify-items: center; gap: 0.7rem; animation: set-down 0.24s calc(var(--i) * 0.07s) cubic-bezier(0.3, 0, 0.4, 1.25) both; }
+@keyframes set-down { from { opacity: 0; transform: translateY(-1.8rem); } }
+.counter .cost .drawn { height: 6.4rem; width: auto; filter: drop-shadow(0.2rem 0.35rem 0.15rem rgb(0 0 0 / 0.4)); }
+.counter .some { display: flex; }
+.counter .some .drawn + .drawn { margin-left: -2.2rem; }
+.counter .cost.lacks .drawn { filter: grayscale(1) brightness(0.55) contrast(0.7); opacity: 0.55; }
+.counter .label { display: block; padding: 0.24rem 1rem 0.3rem; background: var(--grain), color-mix(in srgb, rgb(var(--paper)) 60%, #fff); color: rgb(var(--ink)); box-shadow: 0.05rem 0.12rem 0.25rem rgb(0 0 0 / 0.5); font: 1.1rem/1.3 var(--f-book); text-align: center; white-space: nowrap; }
+.counter .label b { font-size: 1.24rem; }
+.counter .label em { display: block; font-size: 0.98rem; color: rgb(var(--dry)); }
+/* She takes it, and then she taps three times. */
+.takes .cost { animation: goes-off-with 0.36s calc(var(--i) * 0.07s) ease-in both; }
+@keyframes goes-off-with { to { opacity: 0; transform: translate(-3rem, -7rem) scale(0.6); } }
+.taps .right-hand { animation: taps 0.22s cubic-bezier(0.5, 0, 0.8, 0.5); }
+@keyframes taps { 0% { transform: rotate(-3deg) translateY(-0.9rem); } 45% { transform: rotate(1.500deg) translateY(1.1rem); } 100% { transform: none; } }
+.counter .right-hand { transform-origin: 80% 0; }
+.counter .sparks { position: absolute; left: var(--nx); top: var(--ny); width: 0; height: 0; }
+.taps .sparks::before, .taps .sparks::after { content: ""; position: absolute; left: -3.4rem; top: -3.4rem; width: 6.8rem; height: 6.8rem; background: conic-gradient(from 8deg, #ffdf9a 0 3deg, transparent 3deg 38deg, #ffb648 38deg 42deg, transparent 42deg 88deg, #fff 88deg 91deg, transparent 91deg 140deg, #ffb648 140deg 144deg, transparent 144deg 205deg, #ffdf9a 205deg 208deg, transparent 208deg 262deg, #ffb648 262deg 266deg, transparent 266deg 316deg, #fff 316deg 319deg, transparent 319deg); -webkit-mask: radial-gradient(circle, transparent 30%, #000 32% 62%, transparent 66%); mask: radial-gradient(circle, transparent 30%, #000 32% 62%, transparent 66%); animation: sparkle 0.2s 0.09s ease-out both; }
+@keyframes sparkle { from { opacity: 1; transform: scale(0.3); } to { opacity: 0; transform: scale(1.3); } }
+.at-joss.just .arm { animation: cools 0.9s ease-out; }
+@keyframes cools { from { filter: drop-shadow(0 0 1.2rem rgb(255 150 50)) brightness(1.9) saturate(1.5); } }
+
+/* Mother Quince: a board, and hooks. */
+.counter .hooks { position: absolute; left: 36.500rem; right: calc(3rem + var(--sr)); top: 4.6rem; height: 41rem; display: grid; grid-template-rows: 1fr 1fr; gap: 0; padding: 2.4rem 2rem 1.4rem; background:
+  repeating-linear-gradient(rgb(20 12 4 / 0.55) 0 0.16rem, rgb(255 220 170 / 0.16) 0.16rem 0.3rem, transparent 0.3rem 10.2rem), repeating-linear-gradient(1.4deg, rgb(40 20 4 / 0.12) 0 0.14rem, transparent 0.14rem 1.15rem), linear-gradient(100deg, #96673f, #83572f 55%, #6f4826);
+  box-shadow: inset 0 0 0 0.2rem rgb(var(--ink)), inset 0 0 0 0.85rem #5a3820, inset 0 0 0 1.02rem rgb(var(--ink) / 0.75), 0 1.2rem 2.4rem rgb(0 0 0 / 0.55); }
+.counter .hooks.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.counter .hooks.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.counter .hangs-here { position: relative; display: grid; justify-items: center; align-content: start; padding-top: 1.1rem; }
+.counter .brasshook { position: relative; z-index: 2; width: 3.1rem; height: 2.3rem; margin-left: 0.3rem; }
+.counter .hangs-here .nr { position: absolute; left: 50%; top: -0.15rem; z-index: 1; translate: -50% 0; min-width: 1.7rem; padding: 0.08rem 0.4rem; border-radius: 0.9rem; background: #f7f2e4; color: rgb(var(--ink)); box-shadow: 0 0 0 0.13rem rgb(var(--ink)); font: 700 0.98rem/1.35 var(--f-cond); text-align: center; }
+.counter .hangs-here .bigkey { width: 8.1rem; height: 11.8rem; }
+.counter .hangs-here .shape, .counter .hangs-here .key-on { position: absolute; left: 50%; top: 2.1rem; margin-left: -5.2rem; }
+.counter .hangs-here .shape { translate: 0.35rem 0.3rem; }
+.counter .hangs-here .key-on { transform-origin: 62% 6%; }
+.counter .hangs-here .slip-of { position: absolute; left: 0.5rem; right: 0.5rem; bottom: 0.4rem; z-index: 2; display: grid; justify-items: center; gap: 0.05rem; padding: 0.4rem 0.4rem 0.45rem; background: var(--grain), color-mix(in srgb, rgb(var(--paper)) 62%, #fff); color: rgb(var(--ink)); box-shadow: 0.06rem 0.14rem 0.3rem rgb(0 0 0 / 0.55); font: 1.08rem/1.25 var(--f-book); text-align: center; }
+.counter .slip-of b { font-weight: 700; text-wrap: balance; }
+.counter .slip-of em { font-size: 1rem; }
+.counter .slip-of .price { font-size: 1.06rem; justify-content: center; }
+.counter .slip-of .lacks { color: rgb(var(--dry)); }
+.counter .hangs-here.dear .key-on { filter: brightness(0.72) saturate(0.7); }
+.counter .hangs-here.sel .slip-of { background: rgb(var(--note)); }
+.counter .hangs-here:focus .slip-of { box-shadow: 0 0 0 0.2rem rgb(var(--stamp)), 0.06rem 0.14rem 0.3rem rgb(0 0 0 / 0.55); }
+.counter.looks .hangs-here.sel .key-on, .counter .hangs-here:hover .key-on { animation: dangles 0.9s ease-in-out; }
+@keyframes dangles { 0%, 100% { transform: none; } 18% { transform: rotate(9deg); } 42% { transform: rotate(-6deg); } 64% { transform: rotate(3.500deg); } 82% { transform: rotate(-1.500deg); } }
+.counter .hangs-here.taken .key-on { animation: goes-with-you 0.5s cubic-bezier(0.5, 0, 0.8, 0.6) both; }
+@keyframes goes-with-you { 25% { transform: translateY(-1.4rem) rotate(-8deg); opacity: 1; } 100% { transform: translate(-9rem, 14rem) rotate(24deg) scale(1.5); opacity: 0; } }
+.at-quince .closes h2 { font: 700 2rem/1.15 var(--f-cond); font-stretch: 76%; color: #fff; }
+.at-quince .closes p { font-size: 1.24rem; }
+.at-quince .closes, .at-pym .closes { gap: 0.6rem; }
+.counter .why-not { opacity: 0.85; }
+
+/* Corporal Pym: everything has been counted. */
+.counter .clipboard { position: absolute; left: 37rem; top: 2.2rem; bottom: -1.4rem; width: 39rem; padding: 3.4rem 1.5rem 1.5rem; background: linear-gradient(100deg, #7b5a38, #6a4a2b); box-shadow: inset 0 0 0 0.18rem rgb(var(--ink)), 0 1.2rem 2.4rem rgb(0 0 0 / 0.55); border-radius: 0.9rem 0.9rem 0 0; }
+.counter .jaw { position: absolute; z-index: 2; left: 50%; top: -0.7rem; width: 14rem; height: 4.6rem; translate: -50% 0; background: linear-gradient(#d9dee8, #9aa3b4 55%, #7c8597); clip-path: polygon(6% 34%, 36% 34%, 40% 0, 60% 0, 64% 34%, 94% 34%, 100% 100%, 0 100%); filter: drop-shadow(0 0.16rem 0 rgb(var(--ink))); }
+.counter .ruled-sheet { --rule: 2.2rem; position: relative; height: 100%; padding: 2.6rem 2rem 1rem 4rem; color: rgb(var(--ink)); background: linear-gradient(90deg, transparent 3.1rem, rgb(var(--dry) / 0.4) 3.1rem calc(3.1rem + 1px), transparent calc(3.1rem + 1px)), repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), rgb(var(--pen) / 0.2) calc(var(--rule) - 1px) var(--rule)), var(--grain), color-mix(in srgb, rgb(var(--paper)) 68%, #fff); box-shadow: var(--lies); display: grid; grid-template: auto auto 1fr / 1.55fr 1fr; gap: 0 1.6rem; align-content: start; }
+.counter .ruled-sheet section { position: relative; display: grid; align-content: start; }
+.counter .ruled-sheet h3 { font: 700 1.5rem/2.2rem var(--f-old); }
+.counter .strokes { width: 100%; height: 8.4rem; margin: 0.2rem 0; fill: none; stroke: rgb(var(--pen)); stroke-width: 1.5; stroke-linecap: round; }
+.counter .struck > b, .counter .fell > b { font: 700 2.1rem/2.2rem var(--f-old); }
+.counter .nothing { height: 8.8rem; }
+.counter .checked { grid-column: 1 / 3; align-self: end; display: flex; gap: 2.4rem; padding-bottom: 1.6rem; font: italic 1.05rem/2.2rem var(--f-book); }
+.counter .checked .signed { height: 2.1rem; vertical-align: middle; }
+.counter .also { grid-column: 1 / 3; margin-top: 0.4rem; padding-bottom: 0.3rem; color: rgb(var(--pen)); font-size: 1.7rem; line-height: 2.2rem; border-bottom: 0.13rem solid rgb(var(--ink)); }
+.night .at-pym .wares, .night .counter.at-pym .wares { position: static; grid-column: 1 / 3; width: auto; margin: 0.6rem 0 0 -3rem; }
+.night .counter.at-pym .wares .ware { grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 0 1rem; padding: 0.5rem 0.4rem 0.55rem 0.5rem; min-height: 4.4rem; border-bottom: 1px solid rgb(var(--pen) / 0.3); color: rgb(var(--ink)); }
+.night .counter.at-pym .ware > b { grid-area: 1 / 2; font: 700 1.3rem/1.25 var(--f-book); }
+.night .counter.at-pym .ware > small { grid-area: 2 / 2; font: italic 1.1rem/1.3 var(--f-book); }
+.night .counter.at-pym .ware .price { grid-area: 1 / 3 / 3 / 4; font-family: var(--f-type); }
+.counter .ware .box { grid-area: 1 / 1 / 3 / 2; width: 1.5rem; height: 1.5rem; box-shadow: inset 0 0 0 0.12rem rgb(var(--ink)); }
+.counter .box svg { width: 1.9rem; height: 1.9rem; margin-top: -0.4rem; overflow: visible; fill: none; stroke: rgb(var(--pen)); stroke-width: 3; stroke-linecap: round; }
+.night .counter.at-pym .wares .sel { background: rgb(var(--note) / 0.55); box-shadow: none; }
+.night .counter.at-pym .wares .ware:focus { background: rgb(var(--note) / 0.75); clip-path: none; box-shadow: inset 0 0 0 0.16rem rgb(var(--dry)); }
+.night .counter.at-pym .lacks { color: rgb(var(--dry)); }
+.counter .ticket { position: absolute; right: calc(2.2rem + var(--sr)); top: 9rem; width: 15rem; padding: 1.6rem 1.2rem 1.5rem; display: grid; justify-items: center; gap: 0.5rem; background: var(--grain), #f2b9a6; color: rgb(var(--ink)); --size: 5.2rem; text-align: center; filter: drop-shadow(0.1rem 0.4rem 0.5rem rgb(0 0 0 / 0.5)); clip-path: polygon(0 0.5rem, 4% 0, 8% 0.5rem, 12% 0, 16% 0.5rem, 20% 0, 24% 0.5rem, 28% 0, 32% 0.5rem, 36% 0, 40% 0.5rem, 44% 0, 48% 0.5rem, 52% 0, 56% 0.5rem, 60% 0, 64% 0.5rem, 68% 0, 72% 0.5rem, 76% 0, 80% 0.5rem, 84% 0, 88% 0.5rem, 92% 0, 96% 0.5rem, 100% 0, 100% 100%, 0 100%); }
+.counter .ticket small { font: 700 1rem/1.3 var(--f-type); }
+.counter .ticket .word { max-width: 100%; }
+.counter .ticket p { font: italic 1.12rem/1.3 var(--f-book); }
+
+/* ------------------------------------------------------------ By day: a catalogue, open where it falls open by itself */
+
+.day .counter { background: rgb(60 48 28 / 0.46); color: rgb(var(--ink)); display: grid; place-items: center; }
+.counter .magazine { position: relative; width: min(91rem, 97vw); height: min(48rem, 94vh); display: grid; grid-template: "head head tree lamp" auto "chair curtains tree lamp" minmax(0, 1fr) "chair kettle order order" 20.2rem / 1.18fr 1fr 1fr 1fr; background: linear-gradient(90deg, transparent 46%, rgb(30 20 6 / 0.2) 49.7%, rgb(30 20 6 / 0.42) 50%, rgb(255 255 255 / 0.6) 50.1%, transparent 53%), var(--grain), color-mix(in srgb, rgb(var(--paper)) 34%, #fff); box-shadow: 0 0.2rem 0 -0.05rem #d9d2c2, 0 0.42rem 0 -0.1rem #c9c1ae, var(--lifted); padding: 1.8rem 2.2rem 1.6rem; column-gap: 1.8rem; }
+.counter .magazine header { grid-area: head; display: block; padding: 0 0 1rem; border-bottom: 0.28rem solid rgb(var(--ink)); margin-right: 1.2rem; }
+.counter .magazine header p { font: italic 1.12rem/1.3 var(--f-book); }
+.counter .magazine h1 { --size: 4.6rem; margin-top: 0.4rem; color: rgb(var(--dry)); line-height: 0; }
+.counter .magazine .season { position: absolute; left: calc(50% - 13.5rem); top: 1.8rem; font: 700 1rem/1.4 var(--f-type) !important; }
+.counter .articles { display: contents; }
+.counter .article { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0.9rem 0.7rem 0.7rem; text-align: left; }
+.counter .a0 { grid-area: chair; }
+.counter .a1 { grid-area: curtains; margin-right: 1.2rem; }
+.counter .a2 { grid-area: kettle; margin-right: 1.2rem; border-top: 1px solid rgb(var(--ink) / 0.3); }
+.counter .a3 { grid-area: tree; margin-left: 1rem; }
+.counter .a4 { grid-area: lamp; }
+.counter .art-pic { position: relative; flex: 1; min-height: 0; }
+.counter .art-pic .drawn { position: absolute; inset: 0; width: 100%; height: 100%; }
+.counter .burst { position: absolute; z-index: 1; right: -0.4rem; top: -0.5rem; width: 7rem; height: 7rem; rotate: 8deg; fill: rgb(var(--dry)); }
+.counter .burst text { fill: #fff; font: 700 18px var(--f-cond); text-anchor: middle; text-transform: uppercase; }
+.counter .a0 .art-pic { background: radial-gradient(60% 42% at 50% 62%, rgb(255 198 92 / 0.5), transparent 70%); }
+.counter .a3 .art-pic { background: radial-gradient(62% 40% at 50% 60%, rgb(95 154 146 / 0.32), transparent 70%); }
+.counter .blurb b { display: block; font: 700 1.42rem/1.2 var(--f-book); }
+.counter .a0 .blurb b { font-size: 2.1rem; }
+.counter .blurb small { display: block; margin-top: 0.15rem; font: 1.08rem/1.32 var(--f-book); text-wrap: pretty; }
+.counter .a0 .blurb small { font-size: 1.24rem; }
+.counter .tag-price { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; margin-top: 0.5rem; min-height: 2.6rem; }
+.counter .tag-price b { font: 700 2.2rem/1 var(--f-cond); font-stretch: 75%; color: rgb(var(--dry)); }
+.counter .tag-price b::after { content: ",\2013"; }
+.counter .a0 .tag-price b { font-size: 3.2rem; }
+.counter .tag-price small { font: 0.95rem/1.3 var(--f-type); color: rgb(var(--ink) / 0.75); }
+.counter .article .loop { inset: auto auto 0.1rem -0.4rem; width: 6rem; height: 3.7rem; }
+.counter .a0 .loop { width: 8.2rem; height: 5rem; }
+.counter .article.sel .loop { opacity: 0.94; }
+.counter .article.done .loop { display: none; }
+.counter .article.done .art-pic { opacity: 0.5; }
+.counter .article:focus { background: rgb(var(--note) / 0.3); }
+.counter .lands-on { position: absolute; left: 50%; top: 34%; translate: -50% -50%; rotate: -7deg; --size: 3.6rem; }
+.just .article.sel .stamped { animation: lands 0.24s cubic-bezier(0.55, 0, 0.9, 0.45) both; }
+.counter .order { grid-area: order; position: relative; margin: 0.8rem 0 1rem 1rem; padding: 0.7rem 1.4rem 0.7rem; border: 0.16rem dashed rgb(var(--ink) / 0.75); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 0 1.2rem; }
+.counter .order h2 { grid-column: 1 / 3; font: 700 1.25rem/1.3 var(--f-type); }
+.counter .order dl { grid-column: 1 / 3; display: grid; grid-template-columns: 8.6rem 1fr; margin-top: 0.4rem; }
+.counter .order :is(dt, dd) { margin: 0; padding: 0.24rem 0 0.08rem; border-bottom: 1px solid rgb(var(--ink) / 0.35); font: 1.04rem/1.6 var(--f-type); min-height: 2.1rem; }
+.counter .order dd { color: rgb(var(--pen)); font-size: 1.62rem; line-height: 1.15; }
+.counter .order .plain- { font: italic 1.14rem/1.6 var(--f-book); color: rgb(var(--ink)); }
+.counter .order .why-not { grid-area: 3 / 1; align-self: center; margin-top: 0.7rem; font: italic 1.14rem/1.3 var(--f-book); color: rgb(var(--dry)); }
+.counter .order .deal { grid-area: 3 / 2; margin-top: 0.8rem; padding: 0.5rem 1.7rem; clip-path: none; background: rgb(var(--ink)); color: rgb(var(--paper)); font: 700 1.16rem/1.3 var(--f-book); }
+.counter .order .deal:disabled { background: none; color: rgb(var(--ink) / 0.72); box-shadow: inset 0 0 0 0.12rem rgb(var(--ink) / 0.5); }
+.counter .order .deal:focus { background: rgb(var(--dry)); color: #fff; }
+.counter .small-print { grid-column: 1 / 3; margin-top: 0.7rem; font: 0.96rem/1.3 var(--f-book); color: rgb(var(--ink) / 0.72); }
+.counter .folio { position: absolute; bottom: 0.7rem; font: 0.95rem/1 var(--f-type); }
+.counter .folio:nth-last-of-type(1) { right: 2.2rem; }
+.counter .folio:nth-last-of-type(2) { left: 2.2rem; }
+.counter .staples { position: absolute; left: 50%; top: 50%; width: 0.22rem; height: 46%; translate: -50% -50%; background: linear-gradient(#8e97a3 0 2.4rem, transparent 2.4rem calc(100% - 2.4rem), #8e97a3 calc(100% - 2.4rem)); }
+.day .counter .closes { position: absolute; right: 3.4rem; bottom: 0.7rem; font: 1rem/1.3 var(--f-book); color: #fff; text-shadow: 0 0 0.4rem rgb(30 18 0 / 0.9); }
+.day .counter .closes kbd { background: rgb(var(--ink)); color: rgb(var(--paper)); box-shadow: none; margin: 0; text-shadow: none; }
