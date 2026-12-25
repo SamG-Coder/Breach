@@ -1,1 +1,1 @@
-shot fx .work/out/b_%.png what=body+paper+shard+reshape+memory+rub fast=1 paper.hour=17.6 memory.k=1 rub.k=0.7 warm=4
+shot props .work/out/m%.png 'what=paper birch a,paper birch c,fallen birch,pages,sealcap,drift' yaw=0.0 pitch=-0.05 hour=10 size=700,700 fast=1 warm=4

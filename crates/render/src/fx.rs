@@ -3,7 +3,7 @@
 use crate::gpu::*;
 use breach_core::math::{Rng, TAU};
 use breach_core::mesh::{layer, Builder, Mat, Vertex};
-use breach_core::scene::{DrawList, Mark, Particle, RibbonVert, Shape, ShapeMesh, Wick};
+use breach_core::scene::{DrawList, Mark, Particle, RibbonVert, Shape, ShapeMesh};
 use glam::{Vec2, Vec3};
 use std::ops::Range;
 use wgpu::*;
@@ -12,20 +12,18 @@ const MAX_PARTICLES: usize = 6000;
 const MAX_RIBBON: usize = 24_000;
 const MAX_MARKS: usize = 96;
 const MAX_SHAPES: usize = 160;
-const MAX_FLAMES: usize = 512;
 
 pub struct Fx {
     parts: Buffer,
     ribbons: Buffer,
     marks: Buffer,
     shapes: Buffer,
-    flames: Buffer,
     group: BindGroup,
     vb: Buffer,
     ib: Buffer,
     meshes: Vec<(Range<u32>, i32)>,
-    pipes: [RenderPipeline; 5],
-    counts: [u32; 4],
+    pipes: [RenderPipeline; 4],
+    counts: [u32; 3],
     draws: Vec<(usize, Range<u32>)>,
 }
 
@@ -83,10 +81,6 @@ fn shape_mesh(which: ShapeMesh) -> breach_core::mesh::Mesh {
                 facet(&mut b, c, a, Vec3::Z * -0.8);
             }
         }
-        ShapeMesh::Plate => {
-            let v = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].map(|(x, y)| b.vert(Vec3::new(x, y, 0.0), Vec3::Z, Vec2::new(x, y)));
-            b.quad_idx(v[0], v[1], v[2], v[3]);
-        }
         ShapeMesh::Rock => {
             // A ball of eighty faces, dented.
             let mut ball = Builder::new();
@@ -108,13 +102,12 @@ impl Fx {
         let ribbons = g.buffer("ribbons", (MAX_RIBBON * 52) as u64, BufferUsages::VERTEX);
         let marks = g.buffer("marks", (MAX_MARKS * 48) as u64, st);
         let shapes = g.buffer("shapes", (MAX_SHAPES * 80) as u64, st);
-        let flames = g.buffer("flames", (MAX_FLAMES * size_of::<Wick>()) as u64, st);
-        let bound = g.bind("fx", ShaderStages::VERTEX_FRAGMENT, &[B::Storage(&parts), B::Storage(&marks), B::Storage(&shapes), B::Storage(&flames)]);
+        let bound = g.bind("fx", ShaderStages::VERTEX_FRAGMENT, &[B::Storage(&parts), B::Storage(&marks), B::Storage(&shapes)]);
 
         let mut verts: Vec<Vertex> = Vec::new();
         let mut idx: Vec<u32> = Vec::new();
         let mut meshes = Vec::new();
-        for s in [ShapeMesh::Sphere, ShapeMesh::Disc, ShapeMesh::Column, ShapeMesh::Spike, ShapeMesh::Rock, ShapeMesh::Plate] {
+        for s in [ShapeMesh::Sphere, ShapeMesh::Disc, ShapeMesh::Column, ShapeMesh::Spike, ShapeMesh::Rock] {
             let m = shape_mesh(s);
             meshes.push((idx.len() as u32..(idx.len() + m.idx.len()) as u32, verts.len() as i32));
             verts.extend(m.verts);
@@ -145,20 +138,18 @@ impl Fx {
             g.pipeline(Pipe { vs: "vs_shape", fs: Some("fs_shape"), buffers: &sb, ..base }),
             g.pipeline(Pipe { vs: "vs_ribbon", fs: Some("fs_ribbon"), buffers: &rb, ..base }),
             g.pipeline(Pipe { vs: "vs_part", fs: Some("fs_part"), topology: strip, ..base }),
-            g.pipeline(Pipe { vs: "vs_flame", fs: Some("fs_flame"), topology: strip, ..base }),
         ];
         Fx {
             parts,
             ribbons,
             marks,
             shapes,
-            flames,
             group: bound.group,
             vb: g.buffer_init("shape verts", bytemuck::cast_slice(&verts), BufferUsages::VERTEX),
             ib: g.buffer_init("shape idx", bytemuck::cast_slice(&idx), BufferUsages::INDEX),
             meshes,
             pipes,
-            counts: [0; 4],
+            counts: [0; 3],
             draws: Vec::new(),
         }
     }
@@ -179,14 +170,12 @@ impl Fx {
             let d = |p: &Particle| (Vec3::from(p.pos) - cam).dot(fwd);
             d(b).total_cmp(&d(a))
         });
-        let flames: Vec<Wick> = l.wicks.iter().filter(|w| w.burn > 0.01 && Vec3::from(w.pos).distance(cam) < 1200.0).copied().collect();
         let ribbons: &[RibbonVert] = &l.ribbons;
         let marks: &[Mark] = &l.marks;
         self.counts = [
             put(g, &self.marks, marks, MAX_MARKS),
             put(g, &self.ribbons, &ribbons[..ribbons.len() / 3 * 3], MAX_RIBBON),
             put(g, &self.parts, &parts, MAX_PARTICLES),
-            put(g, &self.flames, &flames, MAX_FLAMES),
         ];
         let mut shapes: Vec<(ShapeMesh, Shape)> = l.shapes.clone();
         shapes.sort_by(|a, b| Vec3::from(b.1.pos).distance(cam).total_cmp(&Vec3::from(a.1.pos).distance(cam)));
@@ -202,10 +191,6 @@ impl Fx {
         if self.counts[0] > 0 {
             p.set_pipeline(&self.pipes[0]);
             p.draw(0..14, 0..self.counts[0]);
-        }
-        if self.counts[3] > 0 {
-            p.set_pipeline(&self.pipes[4]);
-            p.draw(0..4, 0..self.counts[3]);
         }
         if !self.draws.is_empty() {
             p.set_pipeline(&self.pipes[1]);

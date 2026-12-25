@@ -12,8 +12,6 @@ use breach_core::world::{crypt, crypt_env, Clock, LampKind, World};
 use breach_core::{anim, body, cast, gesture, math::*, sets, terrain::*};
 use breach_render::{Gpu, Quality, Renderer};
 
-mod fx;
-
 fn save(path: &str, w: u32, h: u32, rgba: &[u8]) {
     let f = std::io::BufWriter::new(std::fs::File::create(path).expect("create png"));
     let mut e = png::Encoder::new(f, w, h);
@@ -45,22 +43,23 @@ fn map(out: &str, span: f32, center: Vec2) {
             let h = t.height(p.x, p.y);
             let nn = t.normal(p.x, p.y);
             let b = t.biome_at(p.x, p.y);
-            let mut c = Vec3::new(0.30, 0.42, 0.16).lerp(Vec3::new(0.10, 0.24, 0.08), b[1]);
-            c = c.lerp(Vec3::new(0.40, 0.37, 0.33), smoothstep(0.16, 0.36, 1.0 - nn.y));
-            c = c.lerp(Vec3::splat(0.9), smoothstep(330.0, 420.0, h) * smoothstep(0.5, 0.3, 1.0 - nn.y));
-            c = c.lerp(Vec3::new(0.62, 0.50, 0.32), b[0]);
-            c = c.lerp(Vec3::new(0.70, 0.64, 0.46), b[2] * 0.8);
-            if h < 0.0 {
-                c = Vec3::new(0.10, 0.30, 0.42).lerp(Vec3::new(0.02, 0.08, 0.16), saturate(-h / 10.0));
+            let g = breach_core::marches::ground::at(p);
+            // Stone in its layers under grass, trees, roads and paving.
+            let stone = Vec3::new(0.52, 0.45, 0.36).lerp(Vec3::new(0.56, 0.24, 0.13), g.red).lerp(Vec3::new(0.24, 0.25, 0.29), g.ash) * (0.85 + 0.3 * ((h / 5.3).floor() * 0.618).fract());
+            let mut c = g.grass.lerp(Vec3::new(0.10, 0.17, 0.05).lerp(Vec3::new(0.82, 0.76, 0.58), g.pages), b[1] * 0.75);
+            c = c.lerp(stone, smoothstep(0.12, 0.26, 1.0 - nn.y));
+            c = c.lerp(Vec3::new(0.72, 0.58, 0.38), b[0]).lerp(Vec3::splat(0.62), g.paved);
+            if let Some(y) = t.water(p) {
+                c = if y > SEA { Vec3::splat(0.015) } else { Vec3::new(0.10, 0.34, 0.46).lerp(Vec3::new(0.02, 0.10, 0.20), saturate((y - h) / 16.0)) };
             } else {
                 c *= 0.35 + 0.95 * nn.dot(sun).max(0.0);
-                if (h / 20.0).fract() < 0.03 {
-                    c *= 0.8;
+                if (h / 10.0).rem_euclid(1.0) < 0.03 {
+                    c *= 0.85;
                 }
             }
             let o = (j * n + i) * 4;
             for k in 0..3 {
-                img[o + k] = unorm8(c[k].powf(1.0 / 2.0));
+                img[o + k] = unorm8(c[k].powf(1.0 / 2.1));
             }
         }
     }
@@ -190,6 +189,8 @@ fn land(args: &[String]) {
             cut: true,
             ..Default::default()
         };
+        breach_core::marches::air(list.view.pos, &mut list.env);
+        breach_core::marches::stir(&world, &mut list);
         let night = smoothstep(0.12, -0.05, sun_at(hour).y);
         let mut lamps: Vec<_> = world.lamps.iter().filter(|l| night > 0.0 || l.kind != LampKind::Night).collect();
         lamps.sort_by(|a, b| a.pos.distance_squared(list.view.pos).total_cmp(&b.pos.distance_squared(list.view.pos)));
@@ -317,7 +318,6 @@ fn who(args: &[String]) {
                 center: Vec3::new(x, 1.0, 0.0),
                 radius: 2.5,
                 face: moods.get(i).copied().unwrap_or(mood),
-                ..Default::default()
             };
             let scale = if let Doll::Human(r) = doll { r.scale } else { 1.0 };
             let world = Mat4::from_scale_rotation_translation(Vec3::splat(scale), Quat::from_rotation_y(PI), Vec3::new(x, 0.0, 0.0));
@@ -465,7 +465,6 @@ fn set(args: &[String]) {
                 center: pos + Vec3::Y,
                 radius: 2.5 * rig.scale,
                 face: Mood::of(*who).still(),
-                ..Default::default()
             });
         }
         for i in 0..warm(args) {
@@ -601,7 +600,6 @@ fn reel(args: &[String]) {
                 center: Vec3::new(x, 1.0, 0.0),
                 radius: 3.0,
                 face: Expression::default(),
-                ..Default::default()
             };
             let place = |scale: f32, turn: f32| Mat4::from_scale_rotation_translation(Vec3::splat(scale), Quat::from_rotation_y(PI + yaw + turn), Vec3::new(x, 0.0, 0.0));
             match &doll {
@@ -846,7 +844,6 @@ fn main() {
         Some("props") => props(&args),
         Some("place") => set(&args),
         Some("play") => play(&args),
-        Some("fx") => fx::run(&args),
         _ => println!("usage: shot map out.png [span]\n       shot land out%.png view=x,z,yaw,pitch[,up];... hour=9.5 size=1600,900"),
     }
 }
