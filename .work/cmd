@@ -1,1 +1,1 @@
-shot views .work/out/mood%.png at=ante fast=1 size=960,540 warm=6 'v=step=3 who=nell:0,0,0,99 under=dom knob=light:0 | knob=light:1 | knob=light:2 | knob=light:3 | time=22.95 | step=1 knob=light:1 time=20 | knob=light:2 | knob=light:3'
+shot folk .work/out/pair3.png pose=pair who=nell,dom,tam see=front,full,whole tile=330,470 fast=1 + .work/out/row3.png row=1 see=full,behind tile=1500,600 fast=1 warm=4
