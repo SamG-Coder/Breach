@@ -1,1 +1,1 @@
-cg test pace
+shot hal .work/out/a-%.png act=stand,ready cam=face,first man=0,-10.5 size=640,640 n=1 fast=1 warm=4

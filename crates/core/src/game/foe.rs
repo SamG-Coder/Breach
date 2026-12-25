@@ -1,21 +1,17 @@
-//! Creatures: noticing, circling, taking turns to attack, falling over. Friends who fight at one's
-//! side are the same thing with the flag `ours`.
-//!
-//! Still that of the engine, with Breach's names in it: composure is the old poise, and the breach the
-//! old stagger. `docs/FIGHTING.md` is the law for whoever takes it from here.
+//! Creatures: noticing, circling, taking turns to attack, falling over.
+//! Echoes are the same creatures on the hero's side.
 
 use super::data::*;
+use super::fate::Lot;
 use super::hero::walk;
 use super::{By, Game, Hit, Note};
 use crate::anim::{locomotion, stride, wolf_gait, wolf_stride, Loco, Move, WolfMove};
 use crate::beast::{paw, Kind};
 use crate::cast::Who;
 use crate::doll::{Beast, Blob, Human, Look, Mood, Stage};
-use crate::fx::{Elem, EMBER, STAMP};
-use crate::gesture::Say;
+use crate::fx::{Elem, EMBER, SYSTEM};
 use crate::math::*;
 use crate::rig::bone;
-use crate::monsters::blots::INKS;
 use crate::scene::{mark, DrawList, Mark};
 use glam::{Quat, Vec2, Vec3};
 
@@ -48,8 +44,7 @@ pub struct Foe {
     pub id: u32,
     pub breed: Breed,
     pub lvl: u32,
-    /// On our side.
-    pub ours: bool,
+    pub echo: bool,
     pub pos: Vec3,
     vel: Vec3,
     pub yaw: f32,
@@ -70,9 +65,6 @@ pub struct Foe {
     dir: Vec2,
     turn: f32,
     pub body: Body,
-    /// What the free hand does while somebody speaks, and with what face.
-    pub say: Option<Say>,
-    pub face: Option<Mood>,
     pub flash: f32,
     /// How much of its power shows.
     aura: f32,
@@ -114,10 +106,8 @@ pub struct Foe {
     pub calm: bool,
     /// How much faster than at a walk.
     pub haste: f32,
-    /// Keeps to one point of health instead of falling: the story ends this fight, not a blow.
-    pub spared: bool,
-    /// Nobody is shown how much health is left: there is nothing to win by it any more.
-    pub bare: bool,
+    /// How much of an Echo is still in the ground, 1 to 0.
+    rise: f32,
 }
 
 /// What the others look like to one of them.
@@ -125,7 +115,7 @@ struct Other {
     id: u32,
     pos: Vec3,
     radius: f32,
-    ours: bool,
+    echo: bool,
     live: bool,
     aware: bool,
     calm: bool,
@@ -139,24 +129,34 @@ enum Order {
 }
 
 impl Foe {
+    /// An Echo comes up out of the ground.
+    pub fn climb(&mut self) {
+        self.set(State::Show(Move::Roar));
+        self.rise = 1.0;
+    }
     /// How much power pours off it right now, 0 to 1.
     fn power(&self) -> f32 {
         let hurt = 1.0 - self.hp / self.max;
         match self.breed {
-            _ if !self.alive() || self.ours || self.state == State::Sleep => 0.0,
-            Breed::Hal => 0.30 + 0.45 * hurt,
-            Breed::Regards => 0.20 + 0.40 * hurt,
-            Breed::Dogear | Breed::HeadUsher => 0.15 + 0.35 * hurt,
+            _ if !self.alive() || self.state == State::Sleep => 0.0,
+            _ if self.echo => 0.42,
+            Breed::Nocturne => 0.62 + 0.30 * hurt,
+            Breed::Captain => 0.42 + 0.45 * hurt,
+            Breed::Double => 0.38 + 0.40 * hurt,
+            Breed::Bailiff => 0.34 + 0.40 * hurt,
+            Breed::Noriko => 0.30 + 0.45 * hurt,
+            Breed::Collector => 0.40 + 0.45 * hurt,
+            // Freed, he burns no more.
+            Breed::King if self.stage >= 3 => 0.0,
+            Breed::King => 0.45 + 0.55 * hurt,
             _ => 0.0,
         }
     }
     pub fn info(&self) -> &'static Info {
         self.breed.info()
     }
-    /// How big it is compared to a man, or to a wolf: for dust, thuds and voices.
-    pub fn bulk(&self) -> f32 {
-        let i = self.info();
-        if matches!(i.kind, Kind::Person(_) | Kind::Giant(_)) { i.height / 1.8 } else { i.size }
+    pub fn size(&self) -> f32 {
+        self.info().size
     }
     pub fn radius(&self) -> f32 {
         self.info().radius
@@ -168,14 +168,14 @@ impl Foe {
         self.state != State::Dead
     }
     pub fn hostile(&self) -> bool {
-        self.alive() && !self.ours && !matches!(self.state, State::Sleep | State::Show(_))
+        self.alive() && !self.echo && !matches!(self.state, State::Sleep | State::Show(_))
     }
-    /// Has seen us and means it.
+    /// Has seen him and means it.
     pub fn after_hero(&self) -> bool {
         self.hostile() && self.aware && self.target.is_none() && self.state != State::Home
     }
     pub fn solid(&self) -> bool {
-        self.alive() && !self.ours && self.lift < 0.6
+        self.alive() && !self.echo && self.lift < 0.6
     }
     pub fn atk(&self) -> f32 {
         self.info().atk * (1.0 + 0.09 * (self.lvl as f32 - 1.0))
@@ -229,8 +229,8 @@ impl Foe {
         let b = &info.blows[self.blow];
         let top = c.keys.iter().find(|k| k.stop && k.t > 0.0).map_or(0.0, |k| k.t).min(c.hit.0);
         // Spells go at their own speed, whatever weighs more than a man a little slower than he would.
-        let spell = matches!(b.extra, Extra::Spears | Extra::Howl | Extra::Boulder);
-        let swing = if spell { b.rate } else { b.rate.max(if self.giant() { 0.70 } else { 0.86 }) };
+        let spell = matches!(b.extra, Extra::Nightfall | Extra::Spears | Extra::Howl | Extra::Boulder);
+        let swing = if spell { b.rate } else { b.rate.max(if self.breed == Breed::Golem { 0.70 } else { 0.86 }) };
         let least = if b.weight == 0.0 && !spell { 0.27 } else if info.boss { 0.62 } else { 0.42 } + if b.heavy { 0.06 } else { 0.0 };
         let over = c.hit.1 + 0.04;
         let back = ((c.len - over) / b.rate).clamp(0.50, 0.95);
@@ -250,14 +250,6 @@ impl Foe {
             p.over + (t - p.up - through) * p.back
         }
     }
-    /// Two metres are a man; whatever is more shakes the ground.
-    pub fn giant(&self) -> bool {
-        self.info().height > 3.0
-    }
-    /// Half open, and everything strikes home.
-    pub fn open(&self) -> bool {
-        self.state == State::Stagger
-    }
     pub fn current(&self) -> Option<&'static Blow> {
         (self.state == State::Strike).then(|| &self.info().blows[self.blow])
     }
@@ -272,9 +264,6 @@ struct Pace {
     over: f32,
     back: f32,
 }
-
-/// The nest of those a stretch has called: they do not go home.
-pub const BAND: usize = usize::MAX - 1;
 
 /// Creatures that live somewhere and come back.
 pub struct Nest {
@@ -321,15 +310,11 @@ impl Game {
         self.next_id += 1;
         let seed = self.rng.f();
         let body = match info.kind {
-            Kind::Crease(coat) => Body::Dog(Beast::new(&self.stage, coat, info.size)),
-            Kind::Blot(g) => Body::Gel(Blob::new(g, info.size)),
+            Kind::Wolf(coat) => Body::Dog(Beast::new(&self.stage, coat, info.size)),
+            Kind::Slime(g) => Body::Gel(Blob::new(g, info.size)),
             k => {
                 let mut h = Human::new(&self.stage, k, info.gear, seed);
-                // Whatever mesh there is: it becomes as tall as the table says.
-                h.size = info.size / self.stage.tall(k);
-                if let Kind::Person(w) = k {
-                    h.off = crate::cast::carries_left(w);
-                }
+                h.size = info.size;
                 Body::Man(h)
             }
         };
@@ -338,7 +323,7 @@ impl Game {
             id: self.next_id,
             breed,
             lvl,
-            ours: false,
+            echo: false,
             pos,
             vel: Vec3::ZERO,
             yaw,
@@ -358,8 +343,6 @@ impl Game {
             dir: Vec2::Y,
             turn: 0.0,
             body,
-            say: None,
-            face: None,
             flash: 0.0,
             aura: 0.0,
             awake: 9.0,
@@ -390,8 +373,7 @@ impl Game {
             still: false,
             calm: false,
             haste: 1.0,
-            spared: false,
-            bare: false,
+            rise: 0.0,
         });
         self.foes.len() - 1
     }
@@ -431,7 +413,7 @@ impl Game {
                         q = pos + Vec3::new(o.x, 0.0, o.y);
                         q.y = self.world.floor(q + Vec3::Y * 0.5);
                         let free = self.world.push_out(q, 0.9).distance(q) < 0.05;
-                        if free && (q.y > 0.1 || crate::sets::inside(q)) && self.foes.iter().all(|f| f.pos.distance(q) > 2.0) {
+                        if free && (q.y > 0.1 || crate::world::in_crypt(q)) && self.foes.iter().all(|f| f.pos.distance(q) > 2.0) {
                             break;
                         }
                     }
@@ -446,8 +428,8 @@ impl Game {
     pub fn step_foes(&mut self, dt: f32) {
         self.nests_step(dt);
         let mut foes = std::mem::take(&mut self.foes);
-        let all: Vec<Other> = foes.iter().map(|f| Other { id: f.id, pos: f.pos, radius: f.radius(), ours: f.ours, live: f.alive() && !matches!(f.state, State::Sleep | State::Show(_)), aware: f.aware, calm: f.calm }).collect();
-        let mut busy = foes.iter().filter(|f| f.state == State::Strike && !f.ours && !f.info().boss).count();
+        let all: Vec<Other> = foes.iter().map(|f| Other { id: f.id, pos: f.pos, radius: f.radius(), echo: f.echo, live: f.alive() && !matches!(f.state, State::Sleep | State::Show(_)), aware: f.aware, calm: f.calm }).collect();
+        let mut busy = foes.iter().filter(|f| f.state == State::Strike && !f.echo && !f.info().boss).count();
         let mut orders = vec![];
         for f in foes.iter_mut() {
             self.think(f, &all, &mut busy, &mut orders, dt);
@@ -472,7 +454,7 @@ impl Game {
                 }
                 Order::Alert { from, nest } => {
                     for f in self.foes.iter_mut() {
-                        if !f.aware && !f.ours && f.nest == nest && f.pos.distance(from) < 16.0 && matches!(f.state, State::Idle | State::Roam) {
+                        if !f.aware && !f.echo && f.nest == nest && f.pos.distance(from) < 16.0 && matches!(f.state, State::Idle | State::Roam) {
                             f.aware = true;
                             f.set(State::Chase);
                             f.cool = 0.8 + f.seed;
@@ -500,12 +482,12 @@ impl Game {
                 f.pos.y = self.world.floor(f.pos + Vec3::Y * 0.6);
                 f.vel *= (-4.2 * dt).exp();
             }
-            if f.t < 0.35 && !f.ours {
+            if f.t < 0.35 && !f.echo {
                 f.yaw = damp_angle(f.yaw, f.fell.1, 16.0, dt);
             }
-            let ground = if f.fell.0 { 0.34 } else if matches!(info.kind, Kind::Crease(_)) { 0.48 } else { 1.10 };
-            if before < ground && f.t >= ground && !matches!(info.kind, Kind::Blot(_)) {
-                let size = f.bulk();
+            let ground = if f.fell.0 { 0.34 } else if matches!(info.kind, Kind::Wolf(_)) { 0.48 } else { 1.10 };
+            if before < ground && f.t >= ground && !matches!(info.kind, Kind::Slime(_)) {
+                let size = f.size();
                 self.kick_dust(f.pos, 8, 0.34 * size, 1.5 * size);
                 self.fx.sound("thud", f.pos, 0.35 * size);
             }
@@ -515,11 +497,21 @@ impl Game {
                     self.fx.sound("dissolve", f.pos, 0.5);
                 }
                 f.gone += dt / 1.5;
-                let c = if f.ours { EMBER } else { self.stuff(f.breed) };
+                let c = if f.echo { EMBER } else { SYSTEM };
                 let r = f.radius();
                 let p = f.pos + Vec3::Y * r * 0.5;
-                self.fx.motes(p, EMBER * 0.5, 1, r * 1.3, 1.6);
+                self.fx.motes(p, c * 0.8, 1, r * 1.3, 1.6);
                 self.fx.flakes(p + self.rng.unit3() * r, Vec3::Y, c * 0.6, 1, 1.6, 0.075);
+            }
+            return;
+        }
+        // Still on the way up.
+        if f.rise > 0.0 {
+            f.t += dt;
+            f.rise = (f.rise - dt / 0.80).max(0.0);
+            if f.rise == 0.0 {
+                f.set(State::Circle);
+                f.cool = 0.1;
             }
             return;
         }
@@ -552,8 +544,8 @@ impl Game {
         let hero = self.hero.pos;
         let hero_ok = self.hero.act != super::hero::Act::Dead && !self.quiet();
         let mut goal: Option<(Vec3, f32)> = None;
-        if f.ours {
-            let near = |o: &&Other| o.live && !o.ours && (o.aware || !o.calm) && o.pos.distance(hero) < 17.0 && (o.aware || self.hero.alone < 3.0);
+        if f.echo {
+            let near = |o: &&Other| o.live && !o.echo && (o.aware || !o.calm) && o.pos.distance(hero) < 17.0 && (o.aware || self.hero.alone < 3.0);
             let best = all.iter().filter(near).min_by(|a, b| a.pos.distance(f.pos).total_cmp(&b.pos.distance(f.pos)));
             if let Some(o) = best {
                 goal = Some((o.pos, o.radius));
@@ -566,7 +558,7 @@ impl Game {
             goal = Some((hero, 0.35));
             f.target = None;
             if f.aware {
-                if let Some(o) = all.iter().filter(|o| o.ours && o.live).min_by(|a, b| a.pos.distance(f.pos).total_cmp(&b.pos.distance(f.pos))) {
+                if let Some(o) = all.iter().filter(|o| o.echo && o.live).min_by(|a, b| a.pos.distance(f.pos).total_cmp(&b.pos.distance(f.pos))) {
                     if o.pos.distance(f.pos) < d * 0.55 {
                         goal = Some((o.pos, o.radius));
                         f.target = Some(o.id);
@@ -599,12 +591,12 @@ impl Game {
                     f.cool = 0.4;
                 }
             }
-            State::Idle | State::Roam if f.ours => {
-                if goal.is_some() && !f.calm {
+            State::Idle | State::Roam if f.echo => {
+                if goal.is_some() {
                     f.set(State::Chase);
                     f.aware = true;
                 } else {
-                    self.stay_near(f, &mut want);
+                    self.follow(f, &mut want);
                 }
             }
             State::Idle | State::Roam => {
@@ -625,7 +617,7 @@ impl Game {
                     f.think = 0.2;
                     let sneak = if self.hero.speed < 2.0 { 0.55 } else { 1.0 };
                     let seen = yaw_dir(f.yaw).dot(to.normalize_or(Vec3::Z)) > -0.25 || dist < 3.5;
-                    if dist < info.sight * sneak && seen && (tp.y - f.pos.y).abs() < 7.0 {
+                    if dist < info.sight * sneak * self.presence() && seen && (tp.y - f.pos.y).abs() < 7.0 {
                         f.set(State::Notice);
                         f.aware = true;
                         self.fx.pop(f.head() + Vec3::Y * 0.2, "!", "alert");
@@ -653,18 +645,18 @@ impl Game {
             State::Chase | State::Circle => {
                 if goal.is_none() {
                     // During scenes everyone holds still.
-                    if f.ours || !self.quiet() {
-                        f.set(if f.ours { State::Idle } else { State::Home });
+                    if f.echo || !self.quiet() {
+                        f.set(if f.echo { State::Idle } else { State::Home });
                     }
                 } else {
                     face = Some(to);
                     self.hunt(f, to, dist, gap, busy, &mut want);
                     // They do not queue up: each looks for a side of its own, at its own pace, and
                     // stops now and then to look.
-                    if f.state == State::Circle && f.target.is_none() && !f.ours && !info.boss {
+                    if f.state == State::Circle && f.target.is_none() && !f.echo && !info.boss {
                         let mine = dir_yaw(-to);
                         let mut push = 0.0;
-                        for o in all.iter().filter(|o| o.live && !o.ours && o.aware && o.id != f.id) {
+                        for o in all.iter().filter(|o| o.live && !o.echo && o.aware && o.id != f.id) {
                             let it = flat(o.pos - hero);
                             if it.length() < 9.0 {
                                 let a = wrap_angle(mine - dir_yaw(it));
@@ -704,14 +696,14 @@ impl Game {
         f.turn = damp(f.turn, wrap_angle(f.yaw - old) / dt.max(1e-3), 8.0, dt);
         if let Some(a) = self.arena {
             let v = flat(f.pos - a.0);
-            if v.length() > a.1 && !f.ours {
+            if v.length() > a.1 && !f.echo {
                 f.pos = Vec3::new(a.0.x, f.pos.y, a.0.z) + v.normalize() * a.1;
             }
         }
     }
 
-    /// A friend with nothing to fight stays near.
-    fn stay_near(&mut self, f: &mut Foe, want: &mut Vec3) {
+    /// An Echo with nothing to fight stays near.
+    fn follow(&mut self, f: &mut Foe, want: &mut Vec3) {
         let k = self.foes_order(f.id);
         let side = if k.is_multiple_of(2) { 1.0 } else { -1.0 };
         let back = self.hero.pos - yaw_dir(self.hero.yaw) * (1.6 + 1.2 * f.radius() + 0.5 * k as f32) + yaw_dir(self.hero.yaw - PI * 0.5) * side * (1.5 + f.radius());
@@ -726,21 +718,21 @@ impl Game {
         }
     }
     fn foes_order(&self, id: u32) -> usize {
-        self.party.members.iter().position(|m| m.id == id).unwrap_or(0)
+        self.echoes.iter().position(|e| *e == id).unwrap_or(0)
     }
 
     /// Closing in, circling, choosing an attack.
     fn hunt(&mut self, f: &mut Foe, to: Vec3, dist: f32, gap: f32, busy: &mut usize, want: &mut Vec3) {
         let info = f.info();
         let dir = to.normalize_or(Vec3::Z);
-        if !f.ours && !info.boss && f.nest != BAND && (flat(f.pos - f.home).length() > 46.0 || dist > 44.0) {
+        if !f.echo && !info.boss && f.nest != super::fate::FATE && (flat(f.pos - f.home).length() > 46.0 || dist > 44.0) {
             f.set(State::Home);
             return;
         }
-        let slime = matches!(info.kind, Kind::Blot(_));
+        let slime = matches!(info.kind, Kind::Slime(_));
         // Friends come from the side, not from between the player's eyes and the fight. Unless it
         // takes too long to get there.
-        if f.ours && f.cool > -1.4 && gap < 9.0 {
+        if f.echo && f.cool > -1.4 && gap < 9.0 {
             let (p, r, it) = (f.center(), f.radius() + 0.35, f.pos + to);
             let hides = self.cam.aside(p, r, self.hero.pos + Vec3::Y * 1.2, 0.0).max(self.cam.aside(p, r, it + Vec3::Y, 0.8));
             if hides > 0.2 {
@@ -754,13 +746,13 @@ impl Game {
             }
         }
         // Take a turn: two at a time at most, bosses whenever they please.
-        let turn = f.ours || info.boss || *busy < 2;
+        let turn = f.echo || info.boss || *busy < 2;
         if f.cool <= 0.0 && turn {
             if let Some(b) = self.pick_blow(f, gap) {
                 f.blow = b;
                 f.set(State::Strike);
                 self.begin_blow(f);
-                if !f.ours && !info.boss {
+                if !f.echo && !info.boss {
                     *busy += 1;
                 }
                 return;
@@ -788,7 +780,12 @@ impl Game {
 
     fn pick_blow(&mut self, f: &Foe, gap: f32) -> Option<usize> {
         let blows = f.info().blows;
-        let n = blows.len();
+        let n = match (f.breed, f.stage) {
+            (Breed::King, 0) => 6,
+            // Nobody has lent him anything yet, or he has just given it back.
+            (Breed::Collector, 0 | 2) => blows.len() - 1,
+            _ => blows.len(),
+        };
         let fit = |b: &Blow| b.weight > 0.0 && gap >= b.reach.0 * 0.8 && gap <= b.reach.1;
         let sum: f32 = blows[..n].iter().filter(|b| fit(b)).map(|b| b.weight).sum();
         if sum <= 0.0 {
@@ -813,14 +810,14 @@ impl Game {
         f.aimed = false;
         f.from = f.pos;
         // Whoever is outside the picture waits a moment longer: that is only fair.
-        let unseen = !f.ours && b.weight > 0.0 && !self.project(f.center()).is_some_and(|p| p.0.abs() < 1.05);
+        let unseen = !f.echo && b.weight > 0.0 && !self.project(f.center()).is_some_and(|p| p.0.abs() < 1.05);
         f.pre = if b.extra == Extra::Blink { 0.62 } else if unseen { 0.25 } else { 0.0 };
         let head = match &f.body {
             Body::Man(h) => h.joint(bone::HEAD),
             Body::Dog(d) => d.joint(paw::HEAD),
             Body::Gel(_) => f.pos + Vec3::Y * 0.5,
         };
-        if !f.ours {
+        if !f.echo {
             if !matches!(b.anim, Anim::Man(_)) {
                 self.warn(f, head);
             }
@@ -868,7 +865,7 @@ impl Game {
             self.fx.sound("blink", f.pos, 1.0);
         }
         // Always the same quarter of a second before it lands, and on the very thing that will.
-        if let (Body::Man(h), false) = (&f.body, f.ours) {
+        if let (Body::Man(h), false) = (&f.body, f.echo) {
             let at = h0 + (h1 - h0) * 0.5 - 0.27;
             if t >= at && t - dt < at {
                 let p = if f.info().gear.is_some() { h.blade(&self.stage).1 } else { h.joint(bone::HAND[1]) };
@@ -895,7 +892,7 @@ impl Game {
             f.aim = f.pos + yaw_dir(f.yaw) * if b.leap > 0.0 { go.max(b.lunge * 0.3) } else { go };
             if b.leap > 0.0 {
                 self.fx.sound("leap", f.pos, 0.5);
-                self.kick_dust(f.pos, 5, 0.25 * f.bulk(), 1.4);
+                self.kick_dust(f.pos, 5, 0.25 * f.size(), 1.4);
             }
         }
         if f.aimed && t <= h0 + dt && b.lunge > 0.0 {
@@ -920,15 +917,18 @@ impl Game {
         }
         if t > len {
             let (lo, hi) = f.info().pause;
-            f.cool = self.rng.range(lo, hi) * if f.ours { 0.7 } else { self.mercy };
+            f.cool = self.rng.range(lo, hi) * if f.echo { 0.7 } else { self.mercy };
             f.set(State::Circle);
+            if self.hero.thinking {
+                f.weak = self.rng.range(-PI, PI);
+            }
         }
     }
 
     fn move_foe(&mut self, f: &mut Foe, want: Vec3, face: Option<Vec3>, dt: f32) {
         let info = f.info();
-        if let Kind::Blot(_) = info.kind {
-            // Blots only move while they are in the air.
+        if let Kind::Slime(_) = info.kind {
+            // Slimes only move while they are in the air.
             if matches!(f.state, State::Strike | State::Flinch | State::Stagger | State::Sleep) {
                 f.speed = 0.0;
                 f.phase = 0.0;
@@ -991,11 +991,11 @@ impl Game {
                 Body::Gel(_) => 1.0,
             };
             let s = f.speed / scale;
-            let step = if matches!(info.kind, Kind::Crease(_)) { wolf_stride(s) } else { stride(s) };
+            let step = if matches!(info.kind, Kind::Wolf(_)) { wolf_stride(s) } else { stride(s) };
             let before = f.phase;
             f.phase += s * dt / step;
-            // The earth notices who is five metres tall.
-            if f.giant() && (before * 2.0).floor() != (f.phase * 2.0).floor() && f.speed > 0.4 {
+            // The earth notices golems.
+            if f.breed == Breed::Golem && (before * 2.0).floor() != (f.phase * 2.0).floor() && f.speed > 0.4 {
                 self.fx.sound("stomp", f.pos, 0.7);
                 let near = 1.0 - saturate(f.pos.distance(self.hero.pos) / 22.0);
                 self.fx.jolt(0.10 * near);
@@ -1009,14 +1009,16 @@ impl Game {
     /// Growls, squeaks and shouts. `what`: 0 noticing, 1 attacking, 2 hurt, 3 dying.
     fn voice(&mut self, f: &Foe, what: usize) {
         let n = match f.info().kind {
-            Kind::Blot(_) => ["blot", "blot", "squish", "pop"][what],
-            Kind::Crease(_) => ["fold", "snap", "paper", "unfold"][what],
-            Kind::Giant(_) => ["rumble", "rumble", "stone", "crumble"][what],
-            Kind::Person(Who::Wickling | Who::Snuffer) => ["cackle", "grunt", "yap", "croak"][what],
-            Kind::Person(w) if w.hollow() => ["armour", "breath", "clank", "collapse"][what],
-            _ => ["breath", "breath", "hurt", "collapse"][what],
+            Kind::Slime(crate::beast::BOX) => ["mimic", "snap", "crunch", "crumple"][what],
+            Kind::Slime(_) => ["blip", "blip", "squish", "pop"][what],
+            Kind::Wolf(_) => ["growl", "snarl", "yelp", "whine"][what],
+            Kind::Golem => ["rumble", "rumble", "stone", "crumble"][what],
+            Kind::Person(w) if w.goblin() => ["cackle", "grunt", "yap", "croak"][what],
+            Kind::Person(crate::cast::Who::Hero | crate::cast::Who::Noriko) => ["breath", "breath", "hurt", "collapse"][what],
+            Kind::Person(crate::cast::Who::Collector) => ["talk_mask", "breath", "paper", "collapse"][what],
+            _ => ["armour", "breath", "clank", "collapse"][what],
         };
-        let rate = (1.25 - 0.28 * f.bulk()).clamp(0.5, 1.3) * (0.94 + 0.12 * f.seed);
+        let rate = (1.25 - 0.28 * f.size()).clamp(0.5, 1.3) * (0.94 + 0.12 * f.seed);
         self.fx.sound_at(n, f.center(), if f.info().boss { 1.0 } else { 0.6 }, rate);
     }
 
@@ -1031,9 +1033,11 @@ impl Game {
         let time = self.time + f.seed * 40.0;
         let info = f.info();
         let slow = if f.frozen > 0.0 { 0.0 } else { dt };
-        let ground = (f.lift < 0.05 && f.state != State::Dead).then_some(&self.world);
-        let at = f.pos + Vec3::Y * f.lift;
+        let ground = (f.lift < 0.05 && f.rise == 0.0 && f.state != State::Dead).then_some(&self.world);
+        let sink = f.rise * f.rise * (3.0 - 2.0 * f.rise) * (f.height() + 0.25);
+        let at = f.pos + Vec3::Y * (f.lift - sink);
         let hero = self.hero.pos;
+        let raised = if self.story.beat == super::story::Beat::End { smoothstep(0.8, 3.0, self.story.t) } else { 0.0 };
         let moves = &self.stage.moves;
         let (swing, fast, top) = match (f.state, info.blows[f.blow.min(info.blows.len() - 1)].anim) {
             (State::Strike, Anim::Man(m)) => (f.swing_at(&moves[m], (f.t - f.pre).max(0.0)), f.pace(&moves[m]).swing, f.pace(&moves[m]).top),
@@ -1050,10 +1054,9 @@ impl Game {
         match &mut f.body {
             Body::Man(h) => {
                 let scale = h.scale(&self.stage);
-                let imp = matches!(info.kind, Kind::Person(Who::Wickling | Who::Snuffer));
-                let giant = matches!(info.kind, Kind::Giant(_));
-                let armed = if giant || (f.ours && !f.aware) { 0.0 } else if f.aware || !imp { 1.0 } else { 0.55 };
-                h.drawn = !f.ours || armed > 0.5;
+                let goblin = matches!(info.kind, Kind::Person(w) if w.goblin());
+                let golem = f.breed == Breed::Golem;
+                let armed = if golem { 0.0 } else if f.aware || !goblin { 1.0 } else { 0.55 };
                 let base = Loco {
                     phase: f.phase,
                     speed: f.speed / scale,
@@ -1061,8 +1064,8 @@ impl Game {
                     armed,
                     bank: 0.0,
                     time,
-                    hunch: if imp { 0.85 } else { 0.0 },
-                    heavy: if giant { 1.0 } else { 0.0 },
+                    hunch: if info.kind == Kind::Person(Who::Foreman) { 0.45 } else if goblin { 0.85 } else { 0.0 },
+                    heavy: if golem { 1.0 } else { 0.0 },
                     ..Loco::default()
                 };
                 let mut spin = 0.0;
@@ -1092,51 +1095,90 @@ impl Game {
                     }
                     State::Dead => moves[if f.fell.0 { Move::Fall } else { Move::Die }].at(f.t),
                     State::Show(m) => moves[m].at(f.t),
-                    State::Sleep if giant => crate::anim::heap(),
+                    State::Sleep if golem => crate::anim::heap(),
+                    State::Sleep if f.breed == Breed::King => crate::anim::sit(time),
                     _ => locomotion(&base),
                 };
+                // He fights with his eyes shut until he wakes.
+                if f.breed == Breed::King && f.stage == 0 {
+                    pose.lids = 1.0;
+                }
+                // Nobody gets out of a chair with a straight back.
+                if let (Breed::King, Some(k)) = (f.breed, self.king_up()) {
+                    let k = (PI * smoothstep(0.0, 0.92, k)).sin();
+                    pose.torso.x += 0.42 * k;
+                    pose.lean.x += 0.22 * k;
+                    pose.head.x -= 0.30 * k;
+                }
+                // At the end he kneels, and then lifts his face to talk.
+                if f.breed == Breed::King && matches!(f.state, State::Show(Move::Kneel)) {
+                    pose.head.x = lerp(pose.head.x, -0.16, raised);
+                    pose.torso.x = lerp(pose.torso.x, 0.02, raised);
+                    pose.lids *= 1.0 - 0.65 * raised;
+                }
                 if blow != 0.0 && f.state != State::Dead {
                     pose.torso += Vec3::new(-0.17 * back, 0.30 * turn * blow, -0.16 * side);
                     pose.lean += Vec3::new(-0.05 * back, 0.08 * turn * blow, -0.05 * side);
                     pose.head += Vec3::new(-0.16 * back, 0.14 * turn * blow, -0.12 * side);
                     pose.hips.z += 0.04 * back;
                 }
-                if imp && matches!(f.state, State::Strike) {
+                if goblin && matches!(f.state, State::Strike) {
                     pose.lean.x += 0.10;
                     pose.hips.y -= 0.04;
                 }
-                if let Some(mut s) = f.say {
-                    s.over(self.stage.rig(h.kind), &mut pose, crate::rig::L, false);
-                    f.say = s.step(dt).then_some(s);
+                // What the king does with his hands while he says goodbye.
+                if let Some(t) = self.talk.as_ref().filter(|t| t.who == "king" && f.breed == Breed::King && !t.done()) {
+                    use crate::gesture::{Gesture, Say};
+                    let what = match t.text.get(..15).unwrap_or("") {
+                        "Take the crown." => Some((Gesture::Crown, 2.6)),
+                        "They asked what" => Some((Gesture::Open, 3.0)),
+                        "...Oh. That's b" => Some((Gesture::Heart, 3.2)),
+                        _ => None,
+                    };
+                    if let Some((what, len)) = what {
+                        Say { what, t: t.t, len }.over(self.stage.rig(h.kind), &mut pose, crate::rig::L, false);
+                    }
                 }
                 h.look = (f.aware && !matches!(f.state, State::Dead | State::Stagger | State::Sleep)).then_some(hero + Vec3::Y * 1.5);
                 h.mood = match f.state {
                     State::Flinch | State::Stagger | State::Dead => Mood::HURT,
-                    // Imps enjoy themselves.
-                    State::Strike if imp => Mood { smile: 0.55, ..Mood::ANGRY },
+                    // Goblins enjoy themselves.
+                    State::Strike if goblin => Mood { smile: 0.55, ..Mood::ANGRY },
                     State::Strike => Mood::ANGRY,
-                    State::Show(_) | State::Sleep => Mood::default(),
-                    _ if f.aware && imp => Mood { smile: 0.35, ..Mood::KEEN },
+                    // The King, when all is said and done.
+                    State::Show(_) if self.story.cine.as_ref().is_some_and(|c| c.name == "rise") => Mood { lids: 0.05, ..Mood::named("soft").unwrap() },
+                    State::Show(Move::Parried) if f.breed == Breed::King => super::story::FREED,
+                    State::Show(_) => self.talk.as_ref().filter(|t| t.who == "king" && f.breed == Breed::King).map_or(Mood::default(), |t| t.mood),
+                    State::Sleep => Mood::default(),
+                    _ if f.aware && goblin => Mood { smile: 0.35, ..Mood::KEEN },
                     _ if f.aware => Mood::KEEN,
-                    _ => match h.kind {
-                        Kind::Person(w) => Mood::of(w),
-                        _ => Mood::default(),
-                    },
+                    _ => Mood::default(),
                 };
-                if let Some(m) = f.face {
-                    h.mood = m;
+                // Freed, he has his own eyes again.
+                if f.breed == Breed::King && f.stage >= 3 {
+                    let t = self.last_blow().unwrap_or(9.0);
+                    h.mood.glow = -smoothstep(3.7, 4.3, t);
+                    h.mood.brow += 0.35;
                 }
-                if imp && matches!(f.state, State::Strike) {
+                if goblin && matches!(f.state, State::Strike) {
                     pose.mouth = pose.mouth.max(0.7);
                 }
                 // Close up there is time for a face.
-                if self.over.looking_at(f.id).is_some() {
-                    h.feel(Mood { glow: 1.0, ..Mood::ANGRY });
+                if let Some(t) = self.reso.looking_at(f.id) {
+                    h.feel(match f.breed {
+                        Breed::King => Mood { brow: -0.55, glow: 1.0, ..Mood::default() },
+                        Breed::Foreman => Mood { shrink: 0.75, teeth: 1.0, gape: 0.55, ..Mood::ANGRY },
+                        _ => Mood { glow: 1.0, ..Mood::ANGRY },
+                    });
+                    if f.breed == Breed::King {
+                        pose.lids = smoothstep(0.42, 0.33, t);
+                        pose.mouth = 0.0;
+                    }
                 }
                 let rot = Quat::from_rotation_y(f.yaw + spin);
                 if let Some((m, t, rate)) = trail {
                     let c = &moves[m];
-                    let color = if f.ours { EMBER * 0.7 } else { Vec3::new(1.7, 0.55, 0.40) };
+                    let color = if f.echo { EMBER * 0.7 } else { Vec3::new(1.7, 0.55, 0.40) };
                     for k in 1..=6 {
                         let s = t - slow * rate * (1.0 - k as f32 / 6.0);
                         if s > top {
@@ -1221,18 +1263,21 @@ impl Game {
         let f = &self.foes[i];
         let info = f.info();
         let b = &info.blows[blow];
-        let (id, pos, yaw, ours, atk, size) = (f.id, f.pos, f.yaw, f.ours, f.atk(), f.bulk());
+        let (id, pos, yaw, echo, atk, size) = (f.id, f.pos, f.yaw, f.echo, f.atk(), f.size() * if f.breed == Breed::Golem { 2.0 } else { 1.0 });
         let dir = yaw_dir(yaw);
         let area = b.area;
         // Its own noise and dust.
         match (info.kind, b.anim) {
-            (Kind::Blot(g), _) => {
+            (Kind::Slime(g), _) => {
                 self.fx.sound("splat", pos, 0.6);
-                let c = hex(INKS[g as usize].0);
+                let c = crate::math::hex(crate::beast::GELS[g as usize].0);
                 self.fx.droplets(pos + Vec3::Y * 0.15, c * 0.9, 14, 3.4, 0.035, pos.y);
+                if g == 2 {
+                    self.fx.blast(Elem::Fire, pos + Vec3::Y * 0.2, 1.2);
+                }
             }
-            (Kind::Crease(_), Anim::Beast(WolfMove::Bite)) => self.fx.sound("snap", pos, 0.8),
-            (Kind::Crease(_), _) => {
+            (Kind::Wolf(_), Anim::Beast(WolfMove::Bite)) => self.fx.sound("snap", pos, 0.8),
+            (Kind::Wolf(_), _) => {
                 self.fx.sound("thud", pos, 0.4 * size);
                 self.kick_dust(pos, (6.0 * size) as usize, 0.3 * size, 2.0);
             }
@@ -1253,7 +1298,7 @@ impl Game {
             _ => {}
         }
         let mut hits = vec![];
-        for g in self.foes.iter().filter(|g| g.alive() && g.ours != ours && !matches!(g.state, State::Sleep | State::Show(_))) {
+        for g in self.foes.iter().filter(|g| g.alive() && g.echo != echo && !matches!(g.state, State::Sleep | State::Show(_))) {
             if inside(&area, pos, yaw, g.pos, g.radius()) {
                 hits.push(g.id);
             }
@@ -1261,16 +1306,17 @@ impl Game {
         for g in hits {
             if let Some(k) = self.foes.iter().position(|f| f.id == g) {
                 let at = self.foes[k].center();
-                let dmg = atk * b.dmg;
-                self.hurt_foe(k, Hit { dmg, poise: 14.0 * size, from: pos, at, push: 2.0, elem: None, weight: 0.4, by: if ours { By::Friend } else { By::Foe }, magic: false });
+                let boost = if echo && self.sheet.has(Trinket::Collar) { 1.3 } else { 1.0 };
+                let dmg = atk * b.dmg * boost * if echo { 0.75 + 0.02 * self.sheet.int() } else { 1.0 };
+                self.hurt_foe(k, Hit { dmg, poise: 14.0 * size, from: pos, at, push: 2.0, elem: None, weight: 0.4, by: if echo { By::Echo } else { By::Foe }, magic: false });
             }
         }
         let p = self.hero.pos;
-        if !ours {
+        if !echo {
             let level = (p.y - pos.y).abs() < 2.2;
             // A jump clears anything that stays on the ground.
             let over = p.y - self.world.floor(p) > 0.7 && matches!(b.anim, Anim::Man(Move::Sweep | Move::Stomp));
-            if b.dmg > 0.0 && level && !over && inside(&area, pos, yaw, p, 0.32) {
+            if b.dmg > 0.0 && level && !over && inside(&area, pos, yaw, p, 0.32) && b.extra != Extra::Nightfall {
                 let d = atk * b.dmg * self.rng.range(0.92, 1.08);
                 self.hurt_hero(d, pos, Some(id), b.heavy, b.parry);
             }
@@ -1280,13 +1326,22 @@ impl Game {
 
     /// Damage to a creature, with everything that follows from it.
     pub fn hurt_foe(&mut self, i: usize, hit: Hit) {
-        let floor: f32 = if self.foes[i].spared { 1.0 } else { 0.0 };
+        let thinking = self.hero.thinking;
+        let hero = self.hero.pos;
+        let mine = matches!(hit.by, By::Hero);
+        let crit = mine && self.rng.chance(self.sheet.crit() + if self.under(Lot::Ink) { 0.25 } else { 0.0 });
+        let (dealt, shout) = if mine { (self.dealt(), if self.under(Lot::Loud) && !hit.magic { 1.6 } else { 1.0 }) } else { (1.0, 1.0) };
+        let crit_dmg = self.sheet.crit_dmg();
+        let floor = self.floor_hp(i);
+        // The first big slime is a lesson: its moss drinks blows until Aldovic has had a think.
+        let padded = self.story.beat == super::story::Beat::Moss && !self.story.has("thought");
         let f = &mut self.foes[i];
+        let padded = padded && f.breed == Breed::Moss && f.nest == usize::MAX;
         if !f.alive() || matches!(f.state, State::Show(_) | State::Sleep) {
             return;
         }
         let info = f.info();
-        let mut d = hit.dmg * self.rng.range(0.97, 1.03);
+        let mut d = hit.dmg * dealt * self.rng.range(0.93, 1.07);
         let mut kind = "hit";
         let tick = hit.weight == 0.0;
         if let Some(e) = hit.elem {
@@ -1298,13 +1353,30 @@ impl Game {
             }
         }
         d *= 100.0 / (100.0 + 4.0 * info.def);
-        if f.state == State::Stagger {
-            d *= 1.5;
-            kind = "crit";
+        if padded {
+            d *= 0.22;
         }
-        let mut poise = hit.poise;
-        if !f.aware && !f.ours && !tick {
+        if f.state == State::Stagger {
+            d *= if f.breed == Breed::Golem { 1.7 } else { 1.35 };
+        }
+        let mut poise = hit.poise * shout;
+        // Long Thought shows from where to strike.
+        let mut found = false;
+        if thinking && matches!(hit.by, By::Hero) && !tick {
+            let from = wrap_angle(dir_yaw(flat(hero - f.pos)) - f.yaw - f.weak);
+            if from.abs() < 0.62 {
+                found = true;
+                d *= 2.2 + 0.02 * self.sheet.per();
+                poise *= 2.0;
+                kind = "crit";
+                f.weak = wrap_angle(f.weak + self.rng.range(1.3, 2.6) * if self.rng.chance(0.5) { 1.0 } else { -1.0 });
+            }
+        }
+        if !f.aware && !f.echo && !tick {
             d *= 1.6;
+            kind = "crit";
+        } else if crit && !tick && !found {
+            d *= crit_dmg;
             kind = "crit";
         }
         if matches!(hit.by, By::Foe) {
@@ -1324,8 +1396,12 @@ impl Game {
         if hit.push > 0.0 {
             f.vel += v * hit.push * 2.2 / (0.55 + info.radius * info.radius * 2.4);
         }
-        if !f.ours && !f.aware {
+        if !f.echo && !f.aware {
             f.aware = true;
+        }
+        // A parade is a peaceful thing, up to here.
+        if f.nest == super::fate::PARADE {
+            f.calm = false;
         }
         match hit.elem {
             Some(Elem::Fire) if !tick => f.burn = (d * 0.10 + 2.0, 3.0),
@@ -1357,6 +1433,7 @@ impl Game {
             }
         }
         let breed = f.breed;
+        let echo = f.echo;
         let to = (at - hit.from).normalize_or(Vec3::Y);
         // Steel strikes gold, and a lucky blow fire.
         let steel = if kind == "crit" { Vec3::new(4.6, 1.45, 0.30) } else { Vec3::new(4.2, 2.7, 0.95) };
@@ -1364,29 +1441,35 @@ impl Game {
         // What flies off depends on what was hit.
         if !tick {
             match info.kind {
-                Kind::Blot(g) => {
-                    self.fx.droplets(at, hex(INKS[g as usize].0) * 0.9, 12, 4.2, 0.04, at.y - 1.0);
+                Kind::Slime(crate::beast::BOX) => {
+                    self.fx.flakes(at, to, Vec3::new(0.95, 0.66, 0.38), (10.0 + 6.0 * hit.weight) as usize, 5.0, 0.07);
+                    self.fx.sound("crunch", at, 0.7 + 0.2 * hit.weight);
+                }
+                Kind::Slime(g) => {
+                    let col = hex(crate::beast::GELS[g as usize].0);
+                    self.fx.droplets(at, col * 0.9, 12, 4.2, 0.04, at.y - 1.0);
                     self.fx.sound("squish", at, 0.6 + 0.2 * hit.weight);
                 }
-                Kind::Giant(_) => {
+                Kind::Golem => {
                     self.fx.shards(at, Vec3::new(0.30, 0.29, 0.26), 9, 4.0, 0.09);
                     self.fx.dust(at, Vec3::splat(0.4), 3, 0.25, 0.8);
                     self.fx.sound("stone", at, 0.7);
                 }
-                Kind::Person(w) if w.hollow() => {
-                    self.fx.flakes(at, to, self.stuff(breed), (9.0 + 5.0 * hit.weight) as usize, 5.5, 0.055);
+                Kind::Person(w) if w.sleepless() => {
+                    self.fx.flakes(at, to, SYSTEM * 0.8, (9.0 + 5.0 * hit.weight) as usize, 5.5, 0.055);
                     self.fx.sound("clank", at, 0.7);
                 }
                 _ => {
-                    // Nobody bleeds here. One sees what a body is made of.
-                    self.fx.flakes(at, to, self.stuff(breed), (10.0 + 6.0 * hit.weight) as usize, 5.5, 0.055);
+                    // The System does not care for blood. It shows what a body is made of here.
+                    let c = if echo { EMBER * 0.8 } else if matches!(breed, Breed::Double | Breed::Bailiff | Breed::Noriko | Breed::Collector) { SYSTEM * 0.8 } else { Vec3::new(3.4, 0.17, 0.15) };
+                    self.fx.flakes(at, to, c, (10.0 + 6.0 * hit.weight) as usize, 5.5, 0.055);
                     self.fx.sound("cut", at, 0.7 + 0.2 * hit.weight);
                 }
             }
             self.fx.strike(at, to, c, 0.45 * hit.weight + if kind == "crit" { 0.5 } else { 0.0 });
         }
         let jitter = Vec3::new(self.rng.s() * 0.3, 0.25 + self.rng.f() * 0.25, self.rng.s() * 0.3);
-        self.number(at + jitter, format!("{d}"), if tick { "faint" } else { kind });
+        self.fx.pop(at + jitter, format!("{d}"), if tick { "faint" } else { kind });
         if matches!(hit.by, By::Hero) && !tick {
             self.hero.alone = 0.0;
             if !hit.magic {
@@ -1396,26 +1479,46 @@ impl Game {
                 }
                 self.fx.jolt(0.06 + 0.08 * hit.weight);
             }
+            if found {
+                self.fx.ring(at, EMBER * 0.5, 0.2, 1.3, 0.35);
+                self.fx.sound("weakpoint", at, 0.9);
+                self.attune(0.05);
+                self.note(Note::Weak);
+            }
+        }
+        if mine && !tick {
+            if kind == "crit" {
+                self.count(Lot::Ink, 1.0);
+            }
+            if self.under(Lot::Midas) {
+                let n = 2 + self.sheet.lvl / 3;
+                self.gain_gold(n);
+                self.fx.droplets(at, Vec3::new(1.0, 0.78, 0.18), 7, 3.6, 0.045, self.hero.pos.y);
+                self.fx.sound_at("coin", at, 0.5, 1.15);
+            }
         }
         if broke {
-            self.fx.pop(at + Vec3::Y * 0.9, "Breach", "entry");
+            self.fx.pop(at + Vec3::Y * 0.9, "Staggered", "word");
             self.fx.sound("stagger", at, 0.9);
             self.fx.ring(at, Vec3::new(1.5, 1.0, 0.45), 0.2, 1.2, 0.35);
         }
         if dead {
-            self.kill(i);
+            self.kill(i, hit.by);
         } else {
             if !tick && self.rng.chance(0.5) {
                 let f = std::mem::take(&mut self.foes);
                 self.voice(&f[i], 2);
                 self.foes = f;
             }
+            self.milestones(i);
         }
-        let left = self.foes.get(i).map_or(0.0, |f| f.hp / f.max);
-        self.note(Note::Struck(breed, left));
+        if !echo {
+            let k = &mut self.sheet.known[breed as usize];
+            *k = (*k + 0.006).min(1.0);
+        }
     }
 
-    fn kill(&mut self, i: usize) {
+    fn kill(&mut self, i: usize, by: By) {
         let f = std::mem::take(&mut self.foes);
         self.voice(&f[i], 3);
         self.foes = f;
@@ -1425,7 +1528,7 @@ impl Game {
         // his face.
         let (way, front) = (f.knock.0.normalize_or_zero(), yaw_dir(f.yaw));
         let back = -way.dot(front);
-        let light = !f.info().boss && !matches!(f.info().kind, Kind::Giant(_));
+        let light = !f.info().boss && !matches!(f.info().kind, Kind::Golem);
         f.fell = if back > 0.2 && light {
             f.vel = way * f.vel.length().max(3.2);
             (true, dir_yaw(-way))
@@ -1439,8 +1542,10 @@ impl Game {
         f.lift = 0.0;
         let (info, pos, breed, lvl, id) = (f.info(), f.pos, f.breed, f.lvl, f.id);
         let c = f.center();
-        if f.ours {
-            self.note(Note::Down(breed));
+        if f.echo {
+            self.echoes.retain(|e| *e != id);
+            self.fx.shards(c, EMBER * 0.5, 40, 4.0, 0.12);
+            self.note(Note::EchoLost(breed));
             return;
         }
         if self.hero.lock == Some(id) {
@@ -1449,39 +1554,50 @@ impl Game {
             self.hero.lock = self.seek(dir, 13.0).filter(|&k| self.foes[k].aware).map(|k| self.foes[k].id);
         }
         match info.kind {
-            Kind::Blot(g) => {
-                let col = hex(INKS[g as usize].0);
+            Kind::Slime(crate::beast::BOX) => {
+                self.fx.flakes(c, Vec3::Y, Vec3::new(0.95, 0.66, 0.38), 46, 5.5, 0.09);
+                self.fx.dust(pos, Vec3::new(0.62, 0.52, 0.40), 10, 0.5, 1.6);
+            }
+            Kind::Slime(g) => {
+                let col = hex(crate::beast::GELS[g as usize].0);
                 self.fx.droplets(c, col, 46, 6.0, 0.06, pos.y);
                 self.fx.ring(c, col, 0.2, 0.9, 0.25);
             }
-            Kind::Giant(_) => {
+            Kind::Golem => {
                 self.fx.shards(c, Vec3::new(0.3, 0.29, 0.26), 70, 7.0, 0.16);
                 self.fx.dust(pos, Vec3::new(0.56, 0.50, 0.43), 26, 1.1, 2.4);
             }
             _ => {
-                self.fx.flakes(c, Vec3::Y * 0.6, self.stuff(breed), 40, 5.0, 0.075);
+                self.fx.shards(c, SYSTEM * 0.4, 12, 4.0, 0.08);
+                self.fx.flakes(c, Vec3::Y * 0.6, SYSTEM * 0.8, 34, 5.0, 0.075);
             }
         }
         if info.boss {
             self.slow(0.18, 1.8);
             self.great_fall(id);
-            self.impact(c, STAMP);
+            self.impact(c, SYSTEM);
             self.fx.jolt(0.6);
             self.fx.sound("boss_down", c, 1.0);
         }
-        self.wind_clock(if info.boss { 0.25 } else { 0.05 });
+        self.attune(if info.boss { 0.25 } else { 0.05 });
         self.sheet.kills[breed as usize] += 1;
+        let k = &mut self.sheet.known[breed as usize];
+        *k = (*k + if info.boss { 0.5 } else { 0.14 }).min(1.0);
         // Experience and loot, less for prey far below you.
         let gap = self.sheet.lvl.saturating_sub(lvl) as f32;
         let xp = (info.xp as f32 * (1.0 + 0.12 * (lvl as f32 - 1.0)) * (1.0 - 0.12 * gap).max(0.15)).round() as u32;
-        let coin = (info.coin as f32 * self.rng.range(0.7, 1.3)).round() as u32;
-        self.gain_coin(coin);
+        let gold = (info.gold as f32 * self.rng.range(0.7, 1.3)).round() as u32;
+        self.gain_gold(gold);
         if let Some((item, p)) = info.drop {
             if self.rng.chance(p) {
                 self.gain(item, 1);
             }
         }
         self.gain_xp(xp);
+        if breed.binds() && self.story.binding && !matches!(by, By::Foe) {
+            self.remnant = Some((pos, breed, lvl, 22.0));
+            self.note(Note::Remnant(breed));
+        }
         self.note(Note::Kill(breed));
     }
 
@@ -1502,14 +1618,18 @@ impl Game {
     /// What a creature looks like when nothing is going on.
     fn look_of(f: &Foe) -> Look {
         let mut look = Look { flash: f.flash * 0.55, dissolve: f.gone, ..Look::default() };
-        if f.info().boss {
-            look.rim = 0.35;
-        }
-        // The lamp is out until something wakes it.
-        if f.giant() && f.state == State::Sleep {
-            look.flash = -1.0;
-        } else if f.giant() && f.awake < 1.0 {
-            look.flash = smoothstep(0.05, 0.75, f.awake) - 1.0;
+        match f.breed {
+            Breed::Nocturne => look.rim = 0.8,
+            Breed::Foreman => look.tint = Vec3::new(1.05, 0.82, 0.70),
+            Breed::Captain => look.tint = Vec3::new(1.1, 0.9, 0.75),
+            Breed::Golden => (look.rim, look.glow) = (0.7, Vec3::splat(1.35)),
+            // The same, but with the light off.
+            Breed::Double => (look.tint, look.rim) = (Vec3::new(0.30, 0.34, 0.50), 0.9),
+            Breed::Bailiff | Breed::Collector => look.rim = 0.35,
+            // The heart is out until something wakes it.
+            Breed::Golem if f.state == State::Sleep => look.flash = -1.0,
+            Breed::Golem if f.awake < 1.0 => look.flash = smoothstep(0.05, 0.75, f.awake) - 1.0,
+            _ => {}
         }
         look.glow *= f.glow;
         look
@@ -1524,22 +1644,10 @@ impl Game {
             Body::Gel(b) => b.draw(&self.stage, f.id * 2 + 100, &look, list),
         }
     }
-    /// What a creature falls apart into: ink, paper, wax, coins, sheets.
-    fn stuff(&self, b: Breed) -> Vec3 {
-        match b {
-            Breed::Blot => hex(INKS[0].1),
-            Breed::RedBlot => hex(INKS[1].1),
-            Breed::GoldBlot => Vec3::new(2.4, 1.7, 0.4),
-            Breed::Crease | Breed::Dogear | Breed::Registrar | Breed::Regards => Vec3::new(1.0, 0.95, 0.84),
-            Breed::Wickling | Breed::Snuffer | Breed::Hal => EMBER * 0.7,
-            Breed::Usher | Breed::HeadUsher | Breed::Toll => Vec3::new(1.5, 1.1, 0.5),
-            Breed::Quiet | Breed::Wick => STAMP * 0.6,
-        }
-    }
 
     pub fn draw_foes(&self, list: &mut DrawList) {
         let hero = self.hero.pos;
-        // Whoever we are fighting: locked on to, or else the nearest.
+        // Whoever the hero is fighting: locked on to, or else the nearest.
         let rival = self
             .foes
             .iter()
@@ -1553,23 +1661,34 @@ impl Game {
             let mut look = Game::look_of(f);
             // Some have more power than a body can hold.
             let hue = match f.breed {
-                Breed::Hal => 0x5f9dff,
-                Breed::Regards => 0xc8ccd8,
-                _ => 0xff4b2e,
+                _ if f.echo => 0xe0673a,
+                Breed::Captain => 0x2f6bff,
+                Breed::Double => 0x35c8ff,
+                Breed::Bailiff => 0xd0302a,
+                Breed::Noriko => 0xf2cf6a,
+                _ => 0x7a2fe0,
             };
             look.aura = hex(hue).extend(f.aura);
             if f.frozen > 0.0 {
                 look.tint = look.tint.lerp(Vec3::new(0.7, 1.3, 2.0), 0.7);
             }
-            if f.ours {
-                // Nobody has to look around a friend.
+            if f.echo {
+                look.spectral = 1.0;
+                look.glow = Vec3::new(0.80, 0.30, 0.15);
+                look.aura.w = look.aura.w.max(0.62);
+                // They step out of scenes, and nobody has to look around them.
+                look.dissolve = look.dissolve.max(self.aside);
+                if look.dissolve > 0.96 {
+                    continue;
+                }
                 if look.dissolve < 0.02 {
                     let me = self.cam.aside(f.center(), f.radius(), hero + Vec3::Y * 1.2, 0.0);
                     let it = rival.map_or(0.0, |r| self.cam.aside(f.center(), f.radius(), r.0, r.1 + 0.4));
                     look.dissolve = -me.max(it);
+                    look.glow *= 1.0 + 0.8 * look.dissolve;
                 }
             }
-            if !f.ours && look.dissolve <= 0.0 {
+            if !f.echo && look.dissolve <= 0.0 {
                 look.dissolve = -self.cam.veil(f.center(), f.radius());
             }
             // Stepping through the dark.
@@ -1589,7 +1708,7 @@ impl Game {
             if let (Some(b), false) = (f.current(), f.struck) {
                 if b.mark {
                     let (h0, _, _) = f.times(&self.stage);
-                    let color = if f.ours { EMBER * 0.4 } else { self.danger_color() };
+                    let color = if f.echo { EMBER * 0.4 } else { self.danger_color() };
                     let d = yaw_dir(f.yaw);
                     let base = if f.aimed { f.aim } else { f.pos + d * if b.leap > 0.0 { (flat(hero - f.pos).length() - f.radius() - 0.5).clamp(0.0, b.lunge) } else { 0.0 } };
                     let ground = |p: Vec3| Vec3::new(p.x, self.world.floor(p + Vec3::Y * 0.5), p.z);
@@ -1601,6 +1720,15 @@ impl Game {
                     };
                     list.marks.push(Mark { progress: k, yaw: f.yaw, color: color.into(), strength: smoothstep(0.0, 0.12, k), ..m });
                 }
+            }
+            // Long Thought: stand here, strike there.
+            if self.hero.thinking && f.hostile() && f.pos.distance(hero) < 22.0 {
+                let y = f.yaw + f.weak;
+                let r = f.radius() + 1.9;
+                let c = EMBER * 0.9;
+                list.marks.push(Mark { pos: f.pos.into(), radius: r, kind: mark::CONE, progress: 0.9, yaw: y, arc: 0.62, color: c.into(), strength: 0.8 });
+                let p = f.center() + yaw_dir(y) * f.radius() * 0.9;
+                list.particles.push(crate::scene::Particle { pos: p.into(), size: 0.34 + 0.05 * (self.real * 9.0).sin(), color: (EMBER * 1.3).into(), kind: crate::scene::part::GLINT, rot: self.real * 0.8, age: 0.4, seed: f.seed, ..Default::default() });
             }
         }
     }
