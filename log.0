@@ -1,7 +1,5 @@
-Person(Hal) 203.100177ms: 145704 triangles
-Person(Avatar) 82.585946ms: 55960 triangles
-Gear(Lamppole) 3.036884ms: 9000 triangles
-Gear(Long0) 595.99µs: 1656 triangles
-Gear(Lantern) 525.054µs: 1142 triangles
+Person(Wickling): 27866 triangles, 53.284655ms
+Person(Snuffer): 38938 triangles, 75.228533ms
+Gear(Snuff): 3362 triangles, 1.231033ms
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/b-dark.png
+wrote .work/out/d.png
