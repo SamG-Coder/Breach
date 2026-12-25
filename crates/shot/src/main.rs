@@ -2,13 +2,14 @@
 #![cfg(not(target_arch = "wasm32"))]
 
 use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
-use breach_core::beast::{self, Quad, GELS};
+use breach_core::beast::{Jelly, Quad};
 use breach_core::doll::{Mood, Stage};
 use breach_core::foliage::LeafAtlas;
 use breach_core::game::{sun_at, Game, Input, BTNS};
 use breach_core::rig::{self, Pose, Strings};
 use breach_core::scene::{joint, Actor, DrawList, Env, Expression, Inst, Library, View};
-use breach_core::world::{crypt, crypt_env, Clock, LampKind, World};
+use breach_core::monsters::{blots, creases, giants};
+use breach_core::world::{LampKind, World};
 use breach_core::{anim, body, cast, gesture, math::*, sets, terrain::*};
 use breach_render::{Gpu, Quality, Renderer};
 
@@ -182,7 +183,7 @@ fn land(args: &[String]) {
                 rot: Quat::from_rotation_y(v[2]) * Quat::from_rotation_x(v[3]),
                 fov: 1.0,
             },
-            env: if let Some(e) = sets::env(Vec3::new(v[0], up, v[1]), &sets::Air { hour, ..Default::default() }) { e } else if v[0] > 4000.0 { crypt_env(Vec3::new(v[0], 0.0, v[1]), &Clock { day: hour < 9.0, ..Default::default() }) } else { Env { sun: sun_at(hour), ..Default::default() } },
+            env: if let Some(e) = sets::env(Vec3::new(v[0], up, v[1]), &sets::Air { hour, ..Default::default() }) { e } else { Env { sun: sun_at(hour), ..Default::default() } },
             time: 20.0,
             dt: 1.0 / 60.0,
             cut: true,
@@ -196,11 +197,10 @@ fn land(args: &[String]) {
         list.props.extend(lamps.iter().take(60).filter_map(|l| world.flame(l, 1.0, eye, 20.0)));
         let s = world.sails_at;
         list.props.push((world.movers.sails, Inst::new(s.pos, s.yaw, 1.0)));
-        if v[0] > 4000.0 {
-            world.draw_clock(&mut list, &Clock { day: hour < 9.0, ..Default::default() });
-            if arg(args, "door").is_none() {
-                list.props.push((world.movers.door, Inst::new(crypt(0.0, 0.0, -72.2), 0.0, 1.0)));
-            }
+        // The lamps of the Avenue all burn, after dark.
+        for p in world.avenue.iter().filter(|_| night > 0.0) {
+            let at = p.pos + Vec3::Y * p.height;
+            list.particles.push(breach_core::scene::Particle { pos: at.into(), size: 0.34 * (1.0 + at.distance(eye) * 0.012), color: [2.7 * night, 1.4 * night, 0.27 * night], kind: breach_core::scene::part::GLOW, age: 0.3, ..Default::default() });
         }
         let t0 = std::time::Instant::now();
         for i in 0..frames {
@@ -226,34 +226,35 @@ enum Doll {
     Slime,
 }
 
-/// Characters on an empty lawn: `who out%.png who=hero,maren at=yaw,dist,height,look;... hour=10`.
+/// Somebody or something by name: a key of the cast, `blot0`, `crease2`, `toll`, `registrar`, `gear18`.
+fn body_of(name: &str) -> (breach_core::mesh::SkinMesh, Doll) {
+    let number = |s: &str| s.parse::<usize>().unwrap_or(0);
+    if let Some(n) = name.strip_prefix("gear") {
+        return (cast::gear(cast::GEAR[number(n)]), Doll::Thing);
+    }
+    if let Some(n) = name.strip_prefix("blot") {
+        return (blots::blot(number(n)), Doll::Slime);
+    }
+    if let Some(n) = name.strip_prefix("crease") {
+        return (creases::crease(number(n)), Doll::Wolf(Quad::default()));
+    }
+    let b = match name {
+        "toll" => giants::giant(giants::TOLL),
+        "registrar" => giants::giant(giants::REGISTRAR),
+        _ => cast::make(cast::Who::from_key(name).unwrap_or_else(|| panic!("no such character: {name}"))),
+    };
+    (b.mesh, Doll::Human(b.rig))
+}
+
+/// Characters on an empty lawn: `who out%.png who=nell,crease2,blot0 at=yaw,dist,height,look;... hour=10`.
 fn who(args: &[String]) {
     let mut lib = Library::default();
     let terrain = Terrain::flat();
     let mut dolls = vec![];
-    let names: Vec<&str> = arg(args, "who").unwrap_or("hero").split(',').collect();
+    let names: Vec<&str> = arg(args, "who").unwrap_or("avatar").split(',').collect();
     for name in names.iter().copied() {
         let t0 = std::time::Instant::now();
-        let (mesh, doll) = match name {
-            "wolf" => (beast::wolf(0), Doll::Wolf(Quad::default())),
-            "wolf1" => (beast::wolf(1), Doll::Wolf(Quad::default())),
-            "wolf2" => (beast::wolf(2), Doll::Wolf(Quad::default())),
-            _ if name.starts_with("gear") => (cast::gear(cast::GEAR[name[4..].parse::<usize>().unwrap()]), Doll::Thing),
-            "slime" => (beast::slime(GELS[0].0, GELS[0].1), Doll::Slime),
-            "slime1" => (beast::slime(GELS[1].0, GELS[1].1), Doll::Slime),
-            "slime2" => (beast::slime(GELS[2].0, GELS[2].1), Doll::Slime),
-            "slime3" => (beast::slime(GELS[3].0, GELS[3].1), Doll::Slime),
-            "mimic" => (beast::mimic(), Doll::Slime),
-            "golem" => {
-                let b = beast::golem();
-                (b.mesh, Doll::Human(b.rig))
-            }
-            _ => {
-                let (who, _) = cast::ALL.iter().find(|w| w.1 == name).expect("no such character");
-                let b = cast::make(*who);
-                (b.mesh, Doll::Human(b.rig))
-            }
-        };
+        let (mesh, doll) = body_of(name);
         println!("{name:8} {:?}: {} triangles", t0.elapsed(), mesh.tris());
         lib.bodies.push(mesh);
         dolls.push(doll);
@@ -332,23 +333,18 @@ fn who(args: &[String]) {
                     let time = 4.0 + i as f32 * 1.7;
                     let own = names.get(i).and_then(|n| cast::ALL.iter().find(|w| w.1 == *n)).map(|w| w.0);
                     let p = if still { Pose::stand() } else { anim::bearing(rig, own.map_or(anim::Manner::Easy, anim::Manner::of), time) };
-                    let tier = tier.or(own.filter(|w| !still && *w != cast::Who::Sylwen).and_then(cast::carries).map(|g| cast::GEAR.iter().position(|q| *q == g).unwrap() as u16));
+                    let number = |g: cast::Gear| cast::GEAR.iter().position(|q| *q == g).unwrap() as u16;
+                    let tier = tier.or(own.filter(|_| !still).and_then(cast::carries).map(number));
+                    let left = own.filter(|_| !still).and_then(cast::carries_left).map(number);
                     let s = rig.solve(&p);
                     rig.joints(&s, &world, &mut list.joints);
                     swing(rig, &s, &mut list.joints);
                     actor.joints.1 = list.joints.len() as u32 - start;
                     list.actors.push(actor);
-                    if own == Some(cast::Who::Collector) && arg(args, "mask").is_some() {
-                        let h = rig::bone::HEAD as usize;
-                        let on = Mat4::from_scale_rotation_translation(Vec3::splat(rig.head), Quat::IDENTITY, Vec3::new(0.0, 0.117, -0.008) * rig.head);
-                        let m = world * Mat4::from_rotation_translation(s.rot[h], s.pos[h]) * on;
-                        let mesh = swords + cast::GEAR.iter().position(|q| *q == cast::Gear::Mask).unwrap() as u16;
-                        list.actors.push(Actor { key: actor.key + 200, mesh, joints: (list.joints.len() as u32, 1), ..actor });
-                        list.joints.push(joint(&m));
-                    }
-                    if let Some(t) = tier {
-                        let h = rig::bone::HAND[rig::R] as usize;
-                        let m = world * Mat4::from_rotation_translation(s.rot[h], s.pos[h]) * Mat4::from_translation(-rig.rest[h]) * body::grip(rig, rig::R);
+                    for (hand, t) in [(rig::R, tier), (rig::L, left)] {
+                        let Some(t) = t else { continue };
+                        let h = rig::bone::HAND[hand] as usize;
+                        let m = world * Mat4::from_rotation_translation(s.rot[h], s.pos[h]) * Mat4::from_translation(-rig.rest[h]) * body::grip(rig, hand);
                         actor.key += 100;
                         actor.mesh = swords + t;
                         actor.joints = (list.joints.len() as u32, 1);
@@ -369,7 +365,7 @@ fn who(args: &[String]) {
                     list.actors.push(actor);
                 }
                 Doll::Slime => {
-                    beast::Jelly::default().joints(&world, &mut list.joints);
+                    Jelly::default().joints(&world, &mut list.joints);
                     actor.joints.1 = list.joints.len() as u32 - start;
                     list.actors.push(actor);
                 }
@@ -537,24 +533,15 @@ fn props(args: &[String]) {
     }
 }
 
-/// Film strips: `reel out%.png who=hero move=slash1;run:5.2 n=8 yaw=1.2 sword=1`. One picture per move.
+/// Film strips: `reel out%.png who=hal move=slash1;run:5.2 n=8 yaw=1.2 sword=17`. One picture per move.
 fn reel(args: &[String]) {
     let mut lib = Library::default();
     let terrain = Terrain::flat();
-    let name = arg(args, "who").unwrap_or("hero");
-    let doll = match name {
-        "wolf" => {
-            lib.bodies.push(beast::wolf(0));
-            Doll::Wolf(Quad::default())
-        }
-        _ => {
-            let b = if name == "golem" { beast::golem() } else { cast::make(cast::ALL.iter().find(|w| w.1 == name).expect("no such character").0) };
-            lib.bodies.push(b.mesh);
-            Doll::Human(b.rig)
-        }
-    };
+    let name = arg(args, "who").unwrap_or("avatar");
+    let (mesh, doll) = body_of(name);
+    lib.bodies.push(mesh);
     let gear = arg(args, "sword").map(|v| cast::GEAR[v.parse::<usize>().unwrap()]);
-    lib.bodies.push(cast::gear(gear.unwrap_or(cast::Gear::Rusty)));
+    lib.bodies.push(cast::gear(gear.unwrap_or(cast::Gear::Long0)));
     let size = arg(args, "size").map(nums).map_or((2000, 560), |v| (v[0] as u32, v[1] as u32));
     let (gpu, tex) = Headless::open(size);
     let target = tex.create_view(&Default::default());
@@ -603,13 +590,13 @@ fn reel(args: &[String]) {
                 Doll::Human(rig) => {
                     let armed = gear.is_some() as u32 as f32;
                     let (pose, turn) = match label {
-                        "run" => (anim::locomotion(&anim::Loco { phase: k, speed, armed, hunch: if name == "goblin" { 1.0 } else { 0.0 }, heavy: if name == "golem" { 1.0 } else { 0.0 }, ..Default::default() }), 0.0),
+                        "run" => (anim::locomotion(&anim::Loco { phase: k, speed, armed, hunch: if matches!(name, "wickling" | "snuffer") { 1.0 } else { 0.0 }, heavy: if matches!(name, "toll" | "registrar") { 1.0 } else { 0.0 }, ..Default::default() }), 0.0),
                         "back" => (anim::locomotion(&anim::Loco { phase: k, speed, armed, dir: Vec2::NEG_Y, ..Default::default() }), 0.0),
                         "side" => (anim::locomotion(&anim::Loco { phase: k, speed, armed, dir: Vec2::X, ..Default::default() }), 0.0),
                         "idle" => (anim::idle(k * 6.0, armed, 0.0), 0.0),
                         "air" => (anim::airborne(1.0 - 2.0 * k, armed), 0.0),
                         "say" => {
-                            let who = cast::ALL.iter().find(|w| w.1 == name).unwrap().0;
+                            let who = cast::Who::from_key(name).expect("no such character");
                             let g = gesture::Gesture::named(what).expect("no such gesture");
                             let mut p = anim::bearing(rig, anim::Manner::of(who), 0.0);
                             gesture::Say { t: k * 2.4, ..gesture::Say::new(g, 2.4) }.over(rig, &mut p, rig::R, true);
@@ -694,7 +681,7 @@ fn game(lib: &mut Library) -> Game {
 }
 
 /// Runs the real game from a script and takes pictures:
-/// `play out%.png do="at=-150,170,0.8 spawn=slime,2,4 tap=attack wait=0.2 snap ..."`.
+/// `play out%.png do="part=mon_night:three wait=1 snap spawn=blot,2,4 tap=attack wait=0.2 snap ..."`.
 fn play(args: &[String]) {
     let mut lib = Library::default();
     let mut g = game(&mut lib);
@@ -764,14 +751,19 @@ fn play(args: &[String]) {
                 }
             }
             "new" => {
-                g.new_story(val);
-                g.settle_world();
+                let _ = g.command("new");
             }
+            // The window that is open, and what is in it.
+            "up" => match g.up.as_ref().map(|u| (u.name, u.arg.clone())) {
+                Some((n, a)) => println!("up {n} {a}: {}", g.command(n)),
+                None => println!("up: nothing"),
+            },
             "until" => {
                 // Runs on until a scene, a conversation or neither.
                 let ok = |g: &Game| match val {
                     "talk" => g.talk.is_some(),
-                    "cine" => g.story.cine.is_some(),
+                    "cine" => g.cine.is_some(),
+                    "up" => g.up.is_some(),
                     _ => !g.quiet(),
                 };
                 let t0 = g.real;
@@ -807,16 +799,18 @@ fn play(args: &[String]) {
             }
             "state" => {
                 println!(
-                    "{:?} hero {:?} t{:.2} hp {:.0}/{:.0} mp {:.0} sp {:.0} pos {:.1} talk {:?} | {}",
-                    g.story.beat,
+                    "{} {} hero {:?} t{:.2} hp {:.0}/{:.0} sp {:.0} pos {:.1} goal {:?} talk {:?} up {:?} | {}",
+                    g.part().key,
+                    g.step_key(),
                     g.hero.act,
                     g.hero.t,
                     g.hero.hp,
                     g.sheet.max_hp(),
-                    g.hero.mp,
                     g.hero.sp,
                     g.hero.pos,
+                    g.goal.task,
                     g.talk.as_ref().map(|t| format!("{}: {}", t.who, t.text)),
+                    g.up.as_ref().map(|u| u.name),
                     g.foes.iter().map(|f| format!("{} {:?} {:.2} hp {:.0}/{:.0} at {:.1}", f.breed.key(), f.state, f.t, f.hp, f.max, f.pos.distance(g.hero.pos))).collect::<Vec<_>>().join(" | ")
                 );
             }
