@@ -19,7 +19,7 @@
 .atlas .told h2 { font: 1.7rem/1.2 var(--f-old); }
 .atlas .told p { margin-top: 0.2rem; text-wrap: pretty; }
 .atlas .told h4 { margin-top: 1rem; font: 700 0.98rem/1.3 var(--f-old); letter-spacing: 0.12em; text-transform: uppercase; }
-.atlas .told .hand { font-size: 1.28rem; line-height: 1.34; color: rgb(var(--dry)); }
+.atlas .told .to-do { font-size: 1.72rem; line-height: 1.12; color: rgb(var(--dry)); margin-top: 0.35rem; }
 .atlas .v-addie { margin: 1.2rem 0 0 2.6rem; align-self: flex-start; }
 .atlas .v-addie > svg.i { color: #fffaf0; }
 .atlas .signs { display: grid; gap: 0.35rem; margin-top: auto; }
@@ -78,8 +78,8 @@
 .atlas .placename.street span { font-style: italic; letter-spacing: 0.12em; rotate: 8.500deg; }
 .atlas .placename.fresh span { animation: appear 0.4s 1.2s both; }
 .atlas .placename:focus span, .atlas .sel.placename span { color: rgb(var(--dry)); text-decoration: underline 0.1em; text-underline-offset: 0.2em; }
-.atlas .ask svg { left: -1.5rem; top: -2.2rem; width: 3rem; height: 4.2rem; overflow: visible; fill: none; stroke: rgb(88 86 92 / 0.72); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
-.atlas .ask:focus svg, .atlas .sel.ask svg { stroke: rgb(var(--dry)); }
+.atlas .unseen svg { left: -1.5rem; top: -2.2rem; width: 3rem; height: 4.2rem; overflow: visible; fill: none; stroke: rgb(88 86 92 / 0.72); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.atlas .unseen:focus svg, .atlas .sel.unseen svg { stroke: rgb(var(--dry)); }
 .atlas .round-it { overflow: visible; fill: none; stroke: rgb(var(--dry)); stroke-width: 4.4; stroke-linecap: round; }
 .atlas .goal .round-it { left: -4.7rem; top: -5rem; width: 9.4rem; height: 6.5rem; stroke-width: 2.6; }
 .atlas .placename { z-index: 1; }
@@ -118,13 +118,14 @@
 .atlas .behind { position: absolute; inset: 2.4rem 3rem; transform: scaleX(-1); display: grid; align-content: space-between; color: rgb(var(--ink)); opacity: 0.055; }
 .atlas .behind b { font: 700 2.6rem/1 var(--f-type); }
 .atlas .behind i { height: 2.2rem; border: solid currentColor; border-width: 0 0 0.12rem 0.12rem; }
-.day .atlas .legend h1 { font: 700 2.5rem/1.1 var(--f-hand); color: rgb(var(--pen)); }
+.day .atlas .legend h1 { font-size: 3.2rem; line-height: 1; color: rgb(var(--pen)); }
 .day .atlas .told h2 { font: 700 1.5rem/1.2 var(--f-book); }
 .day .atlas .neat { background: none; padding: 0.3rem; box-shadow: inset 0 0 0 0.12rem rgb(var(--brown) / 0.85); }
 .day .atlas .window { box-shadow: none; }
 .day .atlas :is(.drawing, .rose) { filter: grayscale(1) sepia(1) hue-rotate(185deg) saturate(2.1) brightness(0.98); }
 .day .atlas .street { stroke: rgb(var(--pen)); }
-.day .atlas .placename span { font: 700 1.25rem/1.2 var(--f-hand); color: rgb(var(--pen)); letter-spacing: 0; text-shadow: 0 0 0.25rem #fff, 0 0 0.25rem #fff, 0 0 0.4rem #fff; }
+.day .atlas .placename span { font-size: 1.6rem; line-height: 1; color: rgb(var(--pen)); }
+.day .atlas .placename .hw .hem { display: inline; stroke: #fff; }
 /* Paper from the office has nothing behind it. */
 .day .atlas .tear :is(.fibre, g, .rip) { display: none; }
 .day .atlas .tear polygon { fill: rgb(var(--pen) / 0.1); stroke: rgb(var(--pen)); stroke-width: 2.4; }
@@ -143,7 +144,7 @@
 .low .atlas .told { min-height: 11rem; margin-top: 0.5rem; padding-top: 0.6rem; }
 .low .atlas .told h2 { font-size: 1.35rem; }
 .low .atlas .told h4 { margin-top: 0.5rem; }
-.low .atlas .told .hand { font-size: 1.1rem; }
+.low .atlas .told .to-do { font-size: 1.4rem; }
 .low .atlas .signs { gap: 0; font-size: 0.98rem; }
 .low .atlas .signs li { min-height: 1.75rem; grid-template-columns: 2.4rem 1fr; }
 .low .atlas .neat { padding: 0.5rem; --k: 2.2rem; }

@@ -3,10 +3,11 @@
 // mark in pencil. The sky's crack goes through the paper as well. From Thursday on somebody has rubbed a piece of it out.
 import { fracture, luck, points } from '../crack.js';
 import { face } from '../faces.js';
+import { hand } from '../hand.js';
 import { icon } from '../icons.js';
-import { touched } from '../keys.js';
+import { keyed, touched } from '../keys.js';
 import { ragged } from '../paper.js';
-import { GONE, attr, calm, clamp, ease, esc, feet, make, rich, shut } from '../parts.js';
+import { GONE, attr, calm, clamp, ease, esc, feet, make, shut } from '../parts.js';
 import { PLACES, cypress, post, rose } from './places.js';
 
 /** How fine the drawing is, and the net on which it is decided how much of it there is. */
@@ -236,7 +237,7 @@ export default function map(ui) {
     ${names.filter((k) => !PLACES[k.t]?.along).sort((a, b) => a.z - b.z).map(drawnAt).join('')}${gone ? ghost(gone) + crumbs(gone) : ''}${tear()}</svg>`;
   const mark = (k, i) => {
     const p = PLACES[k.t];
-    if (k.k === 'name') return k.on ? `<div class="spot placename ${p?.along ? 'street' : ''} ${fresh(k) ? 'fresh' : ''}" tabindex="0" data-i="${i}" style="${pos(k.x, k.z + (p?.along ? 46 : 24))}"><span>${esc(k.t)}</span></div>` : `<div class="spot ask" tabindex="0" data-i="${i}" role="img" aria-label="Not seen yet" style="${pos(k.x, k.z)}"><svg viewBox="0 0 40 56" aria-hidden="true"><path d="M8 17C7 4 33 1 33 15 33 27 19 25 19 38M18.500 49l.8 1"/></svg></div>`;
+    if (k.k === 'name') return k.on ? `<div class="spot placename ${p?.along ? 'street' : ''} ${fresh(k) ? 'fresh' : ''}" tabindex="0" data-i="${i}" style="${pos(k.x, k.z + (p?.along ? 46 : 24))}"><span>${day ? hand(k.t) : esc(k.t)}</span></div>` : `<div class="spot unseen" tabindex="0" data-i="${i}" role="img" aria-label="Not seen yet" style="${pos(k.x, k.z)}"><svg viewBox="0 0 40 56" aria-hidden="true"><path d="M8 17C7 4 33 1 33 15 33 27 19 25 19 38M18.500 49l.8 1"/></svg></div>`;
     if (k.k === 'goal') return `<div class="spot goal" tabindex="0" data-i="${i}" role="img" aria-label="${attr(k.t)}" style="${pos(k.x, k.z)}">${circle}</div>`;
     if (k.k === 'person') return `<div class="spot person" tabindex="0" data-i="${i}" style="${pos(k.x, k.z)}"><i class="pin"></i>${k.who ? face(k.who, k.t) : ''}<em>${esc(k.t)}</em></div>`;
     return `<div class="spot ${k.k === 'inn' ? 'inn' : 'torn-sky'}" tabindex="0" data-i="${i}" role="img" aria-label="${attr(k.t)}" style="${pos(k.x, k.z)}">${icon(k.k)}</div>`;
@@ -248,7 +249,7 @@ export default function map(ui) {
   const goal = h.goal?.t;
   const el = make(
     'atlas',
-    `<div class="sheet-of-land">${day ? `<div class="behind" aria-hidden="true"><b>Form 14b</b>${'<i></i>'.repeat(9)}</div>` : ''}<aside class="legend"><h1>The Marches</h1><p class="by">${day ? 'From memory, on the back of form 14b.' : 'Drawn on foot, and mostly at a run.'}</p>
+    `<div class="sheet-of-land">${day ? `<div class="behind" aria-hidden="true"><b>Form 14b</b>${'<i></i>'.repeat(9)}</div>` : ''}<aside class="legend"><h1>${day ? hand('The Marches') : 'The Marches'}</h1><p class="by">${day ? 'From memory, on the back of form 14b.' : 'Drawn on foot, and mostly at a run.'}</p>
       <div class="told"></div>${day ? '' : `<div class="voice v-addie">${icon('crane')}<p>No relation.</p></div>`}
       <ul class="signs">${Object.entries(LEGEND).filter(([k]) => kinds.has(k)).map(([, [cls, t]]) => `<li><span class="sign s-${cls}">${cls === 'me' ? arrow : cls === 'goal' ? circle : cls === 'way' ? '<i></i>' : cls === 'ask' ? '?' : cls === 'person' ? '<i class="pin"></i>' : icon(cls)}</span>${t}</li>`).join('')}</ul>
       <p class="count"><b>${count}</b> of ${names.length} seen. ${gone ? 'You had counted one more.' : count === names.length ? 'So that is all of it.' : 'The rest is paper.'}</p>
@@ -268,7 +269,7 @@ export default function map(ui) {
     const k = m.marks[i];
     if (k?.k === 'name' && !k.on) return void (told.innerHTML = '<h2>Paper</h2><p>There is something here. Nobody has told you what.</p>');
     if (k && k.k !== 'goal') return void (told.innerHTML = `<h2>${esc(k.t)}</h2><p>${esc(saidOf(k))}</p>`);
-    told.innerHTML = `<h2>${esc(m.t)}</h2><p>${day ? 'It is not on here. Few people have noticed.' : m.inside ? 'Underneath this, somewhere.' : esc(m.sub || SAID[m.t] || '')}</p>${goal && !day ? `<h4>Now</h4><p class="hand by-you">${rich(goal)}</p>` : ''}`;
+    told.innerHTML = `<h2>${esc(m.t)}</h2><p>${day ? 'It is not on here. Few people have noticed.' : m.inside ? 'Underneath this, somewhere.' : esc(m.sub || SAID[m.t] || '')}</p>${goal && !day ? `<h4>Now</h4><p class="to-do">${hand(keyed(goal).replaceAll('*', ''))}</p>` : ''}`;
   };
 
   // ---------------------------------------------------------- Closer, and moved about

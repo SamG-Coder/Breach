@@ -5,6 +5,7 @@
 // The five leaves lie in a ring, so from any of them every other one is two presses away.
 import { fracture, luck, points } from '../crack.js';
 import { face, photoOf } from '../faces.js';
+import { hand } from '../hand.js';
 import { icon } from '../icons.js';
 import { kbd, touched } from '../keys.js';
 import { lay, word } from '../letters.js';
@@ -90,12 +91,12 @@ export default function book(ui, arg) {
     const pic = weapon(w.k, `${w.t}, with a notch in it`);
     const rest = b.skills.filter((s) => s.art && s.slot == null);
     return [
-      `<figure class="arm-lies" style="--r:${pic.ratio.toFixed(3)};--nx:${(pic.at[0] * 100).toFixed(1)}%;--ny:${(pic.at[1] * 100).toFixed(1)}%">${pic.svg}${b.weapon.notch === false ? '' : `<span class="notch"><svg viewBox="0 0 100 60" aria-hidden="true"><path pathLength="1" d="M62 5C30 0 6 12 5 31S28 56 55 55 97 44 95 26 76 3 46 8"/></svg></span><figcaption class="v-you">${lean(w.said ?? 'His. It stays.')}</figcaption>`}</figure>`,
+      `<figure class="arm-lies" style="--r:${pic.ratio.toFixed(3)};--nx:${(pic.at[0] * 100).toFixed(1)}%;--ny:${(pic.at[1] * 100).toFixed(1)}%">${pic.svg}${b.weapon.notch === false ? '' : `<span class="notch"><svg viewBox="0 0 100 60" aria-hidden="true"><path pathLength="1" d="M62 5C30 0 6 12 5 31S28 56 55 55 97 44 95 26 76 3 46 8"/></svg></span><figcaption class="v-you">${hand(w.said ?? 'His. It stays.')}</figcaption>`}</figure>`,
       `<h2>${esc(w.t)}${w.plus ? ` <b>+${w.plus}</b>` : ''}</h2><p class="about">${lean(w.x)}</p>
       <p class="sums"><span>Attack <output>${w.atk}</output></span></p>
       ${w.own ? `<p class="own"><b>${esc(w.own[0])}</b> ${lean(w.own[1])}</p>` : ''}${pocket()}`,
       `<h4>Arts, and the keys they lie on</h4><div class="artkeys">${slots().map(cell).join('')}</div>
-      <h4>${rest.length ? 'Learned, and on no key' : ''}</h4><div class="spare" data-spare>${rest.map((s) => `<button class="art ${held === s.k ? 'lifted' : ''}" data-art="${s.k}">${icon(s.k)}<b>${esc(s.n)}</b></button>`).join('')}</div>
+      <h4>${rest.length ? 'Learned, and on no key' : ''}</h4><div class="offkeys" data-spare>${rest.map((s) => `<button class="art ${held === s.k ? 'lifted' : ''}" data-art="${s.k}">${icon(s.k)}<b>${esc(s.n)}</b></button>`).join('')}</div>
       <p class="tell"></p>`,
     ];
   };
@@ -130,7 +131,7 @@ export default function book(ui, arg) {
     return [
       '',
       `<h4>${day ? 'To be informed in case of anything' : 'Whoever would come'}</h4>${all.length ? `<ul class="friends">${all.map(([k, n, times]) => `<li tabindex="0" data-say="${attr(times > 1 ? `${n} will be there on Friday, whatever it costs.` : `${n} remembers.`)}">${face(k, n)}<div><b>${esc(n)}</b><small>${upper(some(times, 'break'))} together</small></div></li>`).join('')}</ul>` : `<p class="empty">${day ? 'This field must not be left empty.' : 'Nobody yet. It is only Monday somewhere.'}</p>`}`,
-      `<h4>${day ? 'Loose slips' : 'Notes'}</h4><div class="slips">${notes.map((n) => sticky('you', `<b>${esc(n.t)}</b>${lean(n.x)}`).outerHTML).join('') || '<p class="empty">No slips.</p>'}</div>`,
+      `<h4>${day ? 'Loose slips' : 'Notes'}</h4><div class="slips">${notes.map((n) => sticky('you', `<b>${hand(n.t)}</b>${hand(n.x)}`).outerHTML).join('') || '<p class="empty">No slips.</p>'}</div>`,
     ];
   };
   const DRAW = { you, hands, habits, oaths, people };
@@ -142,9 +143,9 @@ export default function book(ui, arg) {
 
   const flap = () => {
     const [right = 0, wrong = 0] = b.cases ?? [];
-    return `<div class="idcard"><span class="strap"></span><div class="plate"><header>Breach Notices</header>${face('you', b.badge)}<h2>${esc(b.badge)}</h2><p>Fourteenth floor</p><i class="bars"></i>${photoOf('you') ? '' : '<small>Photo to follow</small>'}</div></div>
-      <dl class="slip"><dt>Cases</dt><dd>${right} right${wrong ? `, ${wrong} with help` : ''}</dd><dt>Pay</dt><dd>${b.pay} in the pocket</dd><dt>Goes by</dt><dd>${esc(b.name)}</dd><dt>After hours</dt><dd>${esc(upper(b.disc))}, level ${b.lvl}</dd></dl>
-      ${b.titles?.length ? `<p class="hand said-of">${esc(b.titles.at(-1))}.</p>` : ''}`;
+    return `<div class="idcard"><span class="neckband"></span><div class="plate"><header>Breach Notices</header>${face('you', b.badge)}<h2>${esc(b.badge)}</h2><p>Fourteenth floor</p><i class="bars"></i>${photoOf('you') ? '' : '<small>Photo to follow</small>'}</div></div>
+      <dl class="typed-slip"><dt>Cases</dt><dd>${right} right${wrong ? `, ${wrong} with help` : ''}</dd><dt>Pay</dt><dd>${b.pay} in the pocket</dd><dt>Goes by</dt><dd>${esc(b.name)}</dd><dt>After hours</dt><dd>${esc(upper(b.disc))}, level ${b.lvl}</dd></dl>
+      ${b.titles?.length ? `<p class="said-of">${hand(`${b.titles.at(-1)}.`)}</p>` : ''}`;
   };
 
   // ---------------------------------------------------------- Drawing them
@@ -174,17 +175,10 @@ export default function book(ui, arg) {
     }
     explain('');
   };
-  /** An oath, with the number of the case that has taught one each clause beside it, in one's own hand. */
+  /** An oath. Beside each clause stands the number of the case that has taught it, in one's own hand. */
   const sheet = (o) => {
-    const d = deed({ kind: 'oath', title: o.n, sub: o.by, clauses: o.clauses });
-    for (const c of o.clauses) {
-      if (!c.case) continue;
-      const li = d.querySelector(`li[data-n="${c.n}"]`);
-      li.classList.add('taught');
-      li.insertAdjacentHTML('beforeend', `<span class="hand by-you margin">case ${esc(c.case)}</span>`);
-    }
     const box = make('hung scroll');
-    box.append(d);
+    box.append(deed({ kind: 'oath', title: o.n, sub: o.by, clauses: o.clauses }));
     return box;
   };
 
