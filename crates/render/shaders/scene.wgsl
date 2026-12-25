@@ -65,7 +65,7 @@ fn sway(p: vec3f, root: vec3f, w: f32, phase: f32, leaf: bool, t: f32) -> vec3f 
 // way to them. It hangs the way it grew, and its free edge stands forward, so that every spray
 // lies over the one below. All four corners come in at the place where it sits.
 struct Spray { off: vec3f, n: vec3f, size: f32 };
-fn is_spray(m: vec4u) -> bool { let l = m.x & 31u; return l >= 16u && l < 28u && m.w > 0u; }
+fn is_spray(m: vec4u) -> bool { let l = m.x & 31u; return l >= 16u && l < 27u && m.w > 0u; }
 fn spray(v: VIn, rot: vec4f, scale: f32, eye: vec3f, n: vec3f, roll: f32) -> Spray {
   let size = f32(v.mat.w) * (4.0 / 255.0) * scale;
   let hang = qrot(rot, oct_dec(vec2f(v.mat.yz) / 255.0));
@@ -82,7 +82,7 @@ fn spray(v: VIn, rot: vec4f, scale: f32, eye: vec3f, n: vec3f, roll: f32) -> Spr
 @vertex fn vs_static(v: VIn) -> VOut {
   let i = insts[v.inst];
   let base = i.ps.xyz + qrot(i.rot, v.pos * i.ps.w);
-  let leaf = (v.mat.x & 31u) >= 16u && (v.mat.x & 31u) < 28u;
+  let leaf = (v.mat.x & 31u) >= 16u && (v.mat.x & 31u) < 27u;
   var w = sway(base, i.ps.xyz, v.normal.w * i.ps.w, i.par.z, leaf, frame.cam.w);
   var wp = sway(base, i.ps.xyz, v.normal.w * i.ps.w, i.par.z, leaf, frame.cam.w - frame.jitter.w);
   var o: VOut;
@@ -231,7 +231,7 @@ fn cut(px: vec2f, fade: f32) -> bool {
   if (cut(v.pos.xy, v.par.x)) { discard; }
   // Nothing hangs in front of the lens: leaves thin out early, the rest up close.
   let away = distance(v.wpos, frame.cam.xyz);
-  let leafy = layer >= 16 && layer < 28;
+  let leafy = layer >= 16 && layer < 27;
   if (leafy) { rough = 0.9; metal = 0.0; emis = 0.0; }
   var near = smoothstep(0.20, 0.75, away);
   if (leafy || (mdl == 1u && layer == 31)) {
@@ -321,7 +321,7 @@ fn cut(px: vec2f, fade: f32) -> bool {
     n = nt;
     rough = sat(rough * (0.55 + 0.6 * t.r));
     ao *= t.ao;
-  } else if (layer < 28) {
+  } else if (layer < 27) {
     if (la.a < 0.42) { discard; }
     alb *= la.rgb * la.rgb;
     n = nl;
@@ -329,6 +329,23 @@ fn cut(px: vec2f, fade: f32) -> bool {
     ao *= ln.w;
   }
 
+  if (body && actors[v.who].stuff.x > 0.0 && emis < 0.5 && mdl != 6u) {
+    let s = sheet(alb, v.wpos, v.local, puw);
+    let k = actors[v.who].stuff.x;
+    alb = mix(alb, s.alb, k);
+    n = normalize(mix(n, s.n, k));
+    rough = mix(rough, 0.95, k);
+    metal *= 1.0 - k;
+    // Held against the light one sees a little of what is behind it.
+    trans = 0.55 * k;
+  }
+  if (layer == 27) {
+    let c = rift_face(v.wpos, select(-n, n, front), v.uv.x, v.uv.y) * on_screen();
+    let e = max(max(c.r, max(c.g, c.b)), 1.0);
+    alb = c / e;
+    emis = e;
+    metal = 0.0;
+  }
   if (layer == 30) { emis *= mix(0.10, 1.0, frame.sun_dir.w); }
   if (layer == 29) {
     // A window by day is a piece of sky with two strokes of light across it.
@@ -428,6 +445,18 @@ fn cut(px: vec2f, fade: f32) -> bool {
     metal *= 1.0 - v.par.w;
   }
 
+  if (body && actors[v.who].cracks.w > 0.0) {
+    let b = broken(v.local, actors[v.who].cracks, actors[v.who].stuff.y, puw);
+    // Whatever shone before goes on shining between the cracks.
+    let c = mix(alb * emis, b.col * on_screen(), b.light);
+    let e = max(max(c.r, max(c.g, c.b)), 1.0);
+    if (b.light > 0.02) {
+      alb = mix(alb * (1.0 - 0.35 * b.light), c / e, smoothstep(0.15, 0.55, b.light));
+      emis = mix(emis, e, smoothstep(0.15, 0.55, b.light));
+      metal *= 1.0 - b.light;
+    }
+  }
+
   var o: GBuf;
   o.albedo = vec4f(sat3(alb), ao);
   var m = select(select(select(0.0, 1.0, mdl == 1u), 2.0, mdl == 2u || mdl == 4u), 3.0, mdl == 3u);
@@ -438,7 +467,7 @@ fn cut(px: vec2f, fade: f32) -> bool {
   }
   o.normal = vec4f(oct_enc(n), trans, m / 3.0);
   // Marks on the ground must not climb walls and pillars, so those count as bodies too.
-  let wall = (layer < 16 || layer >= 28) && normalize(v.normal).y < 0.45;
+  let wall = (layer < 16 || layer >= 27) && normalize(v.normal).y < 0.45;
   o.mat = vec4f(max(rough, 0.05), metal, sqrt(sat(emis / 32.0)), max(v.ext.y, select(0.0, 0.016, wall)));
   o.vel = velocity(v.cur, v.prev);
   return o;
@@ -594,7 +623,7 @@ struct SOut {
   let i = insts[v.inst];
   let base = i.ps.xyz + qrot(i.rot, v.pos * i.ps.w);
   let layer = i32(v.mat.x & 31u);
-  var w = sway(base, i.ps.xyz, v.normal.w * i.ps.w, i.par.z, layer >= 16 && layer < 28, frame.cam.w);
+  var w = sway(base, i.ps.xyz, v.normal.w * i.ps.w, i.par.z, layer >= 16 && layer < 27, frame.cam.w);
   if (is_spray(v.mat)) {
     // Set back a little, or every spray would lie in the shade of its own edge.
     let s = spray(v, i.rot, i.ps.w, frame.light_dir.xyz, vec3f(0.0, 1.0, 0.0), 0.0);
@@ -608,5 +637,5 @@ struct SOut {
 }
 @fragment fn fs_leaf_shadow(v: SOut) {
   let a = textureSample(leaf_albedo, samp_clamp, v.uv, clamp(v.layer - 16, 0, 14)).a;
-  if (v.layer < 28 && a < 0.42) { discard; }
+  if (v.layer < 27 && a < 0.42) { discard; }
 }

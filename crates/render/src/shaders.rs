@@ -1,76 +1,107 @@
 //! Which files make up each shader module.
 
-const COMMON_WGSL: &str = include_str!("../shaders/common.wgsl");
-const MATERIALS_WGSL: &str = include_str!("../shaders/materials.wgsl");
-const BRDF_WGSL: &str = include_str!("../shaders/brdf.wgsl");
+/// One file of shader code.
+#[derive(Clone, Copy)]
+pub struct File {
+    pub name: &'static str,
+    pub text: &'static str,
+}
 
-pub const ATMO: &[&str] = &[include_str!("../shaders/atmo.wgsl")];
-pub const NOISE: &[&str] = &[include_str!("../shaders/noise.wgsl")];
-pub const MIPS: &[&str] = &[include_str!("../shaders/mips.wgsl")];
-pub const TEXSYNTH: &[&str] = &[include_str!("../shaders/texsynth.wgsl")];
-pub const RELIEF: &[&str] = &[include_str!("../shaders/relief.wgsl")];
-pub const TERRAIN: &[&str] = &[COMMON_WGSL, MATERIALS_WGSL, include_str!("../shaders/terrain.wgsl")];
-pub const SCENE: &[&str] = &[COMMON_WGSL, MATERIALS_WGSL, include_str!("../shaders/scene.wgsl"), include_str!("../shaders/face.wgsl"), include_str!("../shaders/impostor.wgsl")];
-pub const GRASS_FILL: &[&str] = &[COMMON_WGSL, MATERIALS_WGSL, include_str!("../shaders/grass.wgsl")];
-pub const GRASS_DRAW: &[&str] = &[COMMON_WGSL, MATERIALS_WGSL, include_str!("../shaders/grass_draw.wgsl")];
-pub const SSAO: &[&str] = &[COMMON_WGSL, include_str!("../shaders/ssao.wgsl")];
-pub const CUMULUS: &[&str] = &[include_str!("../shaders/cumulus.wgsl")];
-pub const LIGHTING: &[&str] = &[COMMON_WGSL, BRDF_WGSL, include_str!("../shaders/skybox.wgsl"), include_str!("../shaders/cel.wgsl"), include_str!("../shaders/lighting.wgsl")];
-pub const WATER: &[&str] = &[COMMON_WGSL, BRDF_WGSL, include_str!("../shaders/water.wgsl")];
-pub const VOLUME: &[&str] = &[COMMON_WGSL, include_str!("../shaders/volume.wgsl")];
-pub const FX: &[&str] = &[COMMON_WGSL, include_str!("../shaders/fx.wgsl")];
-pub const POST: &[&str] = &[COMMON_WGSL, include_str!("../shaders/post.wgsl")];
-pub const EXPOSURE: &[&str] = &[include_str!("../shaders/exposure.wgsl")];
+macro_rules! wgsl {
+    ($name:literal) => {
+        File { name: $name, text: include_str!(concat!("../shaders/", $name, ".wgsl")) }
+    };
+}
+
+const COMMON: File = wgsl!("common");
+const MATS: File = wgsl!("materials");
+const BRDF: File = wgsl!("brdf");
+const BREACH: File = wgsl!("breach");
+const DAWN: File = wgsl!("dawn");
+
+pub const ATMO: &[File] = &[wgsl!("atmo")];
+pub const NOISE: &[File] = &[wgsl!("noise")];
+pub const MIPS: &[File] = &[wgsl!("mips")];
+pub const TEXSYNTH: &[File] = &[wgsl!("texsynth")];
+pub const RELIEF: &[File] = &[wgsl!("relief")];
+pub const TERRAIN: &[File] = &[COMMON, MATS, wgsl!("fold"), wgsl!("terrain")];
+pub const SCENE: &[File] = &[COMMON, MATS, BREACH, wgsl!("scene"), wgsl!("skin"), wgsl!("face"), wgsl!("impostor")];
+pub const GRASS_FILL: &[File] = &[COMMON, MATS, wgsl!("grass")];
+pub const GRASS_DRAW: &[File] = &[COMMON, MATS, wgsl!("fold"), wgsl!("grass_draw")];
+pub const SSAO: &[File] = &[COMMON, wgsl!("ssao")];
+pub const CUMULUS: &[File] = &[wgsl!("cumulus")];
+pub const LIGHTING: &[File] = &[COMMON, BRDF, BREACH, DAWN, wgsl!("skybox"), wgsl!("window"), wgsl!("lamp"), wgsl!("cel"), wgsl!("lighting")];
+pub const WATER: &[File] = &[COMMON, BRDF, BREACH, DAWN, wgsl!("fold"), wgsl!("water")];
+pub const VOLUME: &[File] = &[COMMON, wgsl!("volume")];
+pub const FX: &[File] = &[COMMON, wgsl!("stamp"), wgsl!("fx")];
+pub const POST: &[File] = &[COMMON, wgsl!("post"), wgsl!("impact")];
+pub const EXPOSURE: &[File] = &[wgsl!("exposure")];
 
 /// Joins the files of a module.
-pub fn join(parts: &[&str]) -> String {
+pub fn join(parts: &[File]) -> String {
     let mut src = String::from("diagnostic(off, derivative_uniformity);\n");
     for p in parts {
-        src.push_str(p);
+        src.push_str(&read(p));
         src.push('\n');
     }
     src
 }
 
-#[cfg(all(test, not(target_arch = "wasm32")))]
-mod tests {
-    use super::*;
-    use wgpu::naga;
+/// While one paints, `SHADERS=some/folder` takes the files from there and saves the build.
+#[cfg(not(target_arch = "wasm32"))]
+fn read(f: &File) -> std::borrow::Cow<'static, str> {
+    let live = std::env::var("SHADERS").ok().and_then(|dir| std::fs::read_to_string(format!("{dir}/{}.wgsl", f.name)).ok());
+    live.map_or(f.text.into(), Into::into)
+}
+#[cfg(target_arch = "wasm32")]
+fn read(f: &File) -> &'static str {
+    f.text
+}
 
-    #[test]
-    fn every_shader_is_valid() {
-        let all: &[(&str, &[&str])] = &[
-            ("atmo", ATMO),
-            ("noise", NOISE),
-            ("mips", MIPS),
-            ("texsynth", TEXSYNTH),
-            ("relief", RELIEF),
-            ("terrain", TERRAIN),
-            ("scene", SCENE),
-            ("grass fill", GRASS_FILL),
-            ("grass draw", GRASS_DRAW),
-            ("ssao", SSAO),
-            ("cumulus", CUMULUS),
-            ("lighting", LIGHTING),
-            ("water", WATER),
-            ("volume", VOLUME),
-            ("fx", FX),
-            ("post", POST),
-            ("exposure", EXPOSURE),
-        ];
-        let mut bad = String::new();
-        for (name, parts) in all {
-            let src = join(parts);
-            match naga::front::wgsl::parse_str(&src) {
-                Err(e) => bad += &format!("--- {name}\n{}\n", e.emit_to_string(&src)),
-                Ok(m) => {
-                    let mut v = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::default());
-                    if let Err(e) = v.validate(&m) {
-                        bad += &format!("--- {name}\n{}\n", e.emit_to_string(&src));
-                    }
+/// What naga has to say against any of them. Nothing, one hopes.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn faults() -> String {
+    use wgpu::naga;
+    let all: &[(&str, &[File])] = &[
+        ("atmo", ATMO),
+        ("noise", NOISE),
+        ("mips", MIPS),
+        ("texsynth", TEXSYNTH),
+        ("relief", RELIEF),
+        ("terrain", TERRAIN),
+        ("scene", SCENE),
+        ("grass fill", GRASS_FILL),
+        ("grass draw", GRASS_DRAW),
+        ("ssao", SSAO),
+        ("cumulus", CUMULUS),
+        ("lighting", LIGHTING),
+        ("water", WATER),
+        ("volume", VOLUME),
+        ("fx", FX),
+        ("post", POST),
+        ("exposure", EXPOSURE),
+    ];
+    let mut bad = String::new();
+    for (name, parts) in all {
+        let src = join(parts);
+        match naga::front::wgsl::parse_str(&src) {
+            Err(e) => bad += &format!("--- {name}\n{}\n", e.emit_to_string(&src)),
+            Ok(m) => {
+                let mut v = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::default());
+                if let Err(e) = v.validate(&m) {
+                    bad += &format!("--- {name}\n{}\n", e.emit_to_string(&src));
                 }
             }
         }
+    }
+    bad
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    #[test]
+    fn every_shader_is_valid() {
+        let bad = super::faults();
         assert!(bad.is_empty(), "\n{bad}");
     }
 }
