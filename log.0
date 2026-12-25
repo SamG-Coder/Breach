@@ -1,36 +1,18 @@
-Person(Regards) 250.392628ms: 109626 triangles, 75 joints
-Gear(Pen) 1.198704ms: 2234 triangles, 1 joints
-Person(RegardsBare) 252.172691ms: 110674 triangles, 75 joints
-Person(Wick) 205.410018ms: 139140 triangles, 170 joints
-Gear(Candlestaff) 2.536266ms: 4702 triangles, 1 joints
-Person(Vantage) 234.298223ms: 125900 triangles, 115 joints
-Gear(Vantage) 2.714176ms: 5886 triangles, 1 joints
-Gear(CraneBody) 94.502µs: 140 triangles, 1 joints
-Gear(CraneWing) 132.44µs: 176 triangles, 1 joints
-Gear(CraneNeck) 140.542µs: 244 triangles, 1 joints
-Gear(CraneTail) 64.158µs: 112 triangles, 1 joints
-Gear(CraneWingLeft) 124.238µs: 178 triangles, 1 joints
-Gear(CrookedWing) 119.731µs: 170 triangles, 1 joints
-Gear(Quarter0) 327.486µs: 572 triangles, 1 joints
-Gear(Quarter1) 261.776µs: 490 triangles, 1 joints
-Gear(Quarter2) 441.668µs: 694 triangles, 1 joints
-Gear(Quarter3) 309.628µs: 572 triangles, 1 joints
-Gear(Scar0) 20.922µs: 32 triangles, 1 joints
-Gear(Scar1) 37.667µs: 64 triangles, 1 joints
-Gear(Scar2) 27.892µs: 48 triangles, 1 joints
-Gear(Scar3) 103.506µs: 192 triangles, 1 joints
-Gear(StampMark) 163.727µs: 240 triangles, 1 joints
-Gear(Kite) 811.187µs: 1340 triangles, 1 joints
-Gear(PaperShield) 1.510515ms: 2596 triangles, 1 joints
-Gear(PaperLantern) 986.222µs: 1682 triangles, 1 joints
-Gear(SmallCrane) 52.66µs: 52 triangles, 1 joints
+built   405.638835ms: 67 models, 22 placed
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/n00.png
-wrote .work/out/n01.png
-wrote .work/out/n02.png
-wrote .work/out/n03.png
-wrote .work/out/n04.png
-wrote .work/out/n05.png
-wrote .work/out/n06.png
-wrote .work/out/n07.png
-wrote .work/out/n08.png
+1 lights, 11 moving
+wrote .work/out/room0.png
+1 lights, 12 moving
+wrote .work/out/room1.png
+5 lights, 13 moving
+wrote .work/out/room2.png
+6 lights, 14 moving
+wrote .work/out/room3.png
+5 lights, 15 moving
+wrote .work/out/room4.png
+1 lights, 11 moving
+wrote .work/out/room5.png
+5 lights, 12 moving
+wrote .work/out/room6.png
+4 lights, 12 moving
+wrote .work/out/room7.png
