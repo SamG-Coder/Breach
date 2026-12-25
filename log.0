@@ -1,19 +1,10 @@
-error[E0308]: mismatched types
-  --> crates/core/src/sets/archive.rs:29:27
-   |
-29 |   const SIGNS: [&str; 15] = [
-   |  ______________----------___^
-   | |              |
-   | |              expected because of the type of the constant
-30 | |     "OATHS", "PROMISES", "BY TOMORROW", "NEVER AGAIN", "KEPT", "TAKE A NUMBER", "NOW SERVING 3", "BACK SOON", "QUIET PLEASE", "WAY...
-31 | | ];
-   | |_^ expected an array with a size of 15, found one with a size of 14
-   |
-help: consider specifying the actual array length
-   |
-29 - const SIGNS: [&str; 15] = [
-29 + const SIGNS: [&str; 14] = [
-   |
-
-For more information about this error, try `rustc --explain E0308`.
-error: could not compile `breach-core` (lib test) due to 1 previous error
+nell     185.637616ms: 113816 triangles, 119 joints
+dom      163.897754ms: 93858 triangles, 23 joints
+tam      151.823315ms: 86674 triangles, 23 joints
+halvard  236.984432ms: 122884 triangles, 23 joints
+gwen     162.087035ms: 100548 triangles, 125 joints
+osman    185.112951ms: 104052 triangles, 23 joints
+bea      165.633326ms: 85712 triangles, 80 joints
+sol      205.060055ms: 103832 triangles, 43 joints
+gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
+wrote .work/out/whole3.png
