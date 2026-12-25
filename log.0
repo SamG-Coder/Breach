@@ -1,12 +1,26 @@
+warning: method `moving` is never used
+   --> crates/core/src/world.rs:261:12
+    |
+249 | impl Placer<'_> {
+    | --------------- method in this implementation
+...
+261 |     pub fn moving(&mut self, name: &'static str, m: Mesh, far: f32) -> u16 {
+    |            ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+terrain 1.596619518s
+leaves  471.226859ms
+world   156.010311ms: 12804 placed, 104 lamps
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-setup    1.712313285s
-wrote .work/out/d_ring0.png
-wrote .work/out/d_ring1.png
-wrote .work/out/d_ring2.png
-wrote .work/out/d_ring3.png
-ring     23.42767964s
-wrote .work/out/d_crowd0.png
-crowd    3.040455477s
-wrote .work/out/d_room0.png
-wrote .work/out/d_room1.png
-room     1.820066208s
+
+thread 'main' (2546) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-core-31.0.1/src/device/resource.rs:2616:22:
+wgpu error: Validation Error
+
+Caused by:
+  In Device::create_shader_module, label = 'scene'
+    Shader 'scene' parsing error. Concrete error is available via `get_compilation_info`
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+.work/run.sh: line 6:  2546 Aborted                    (core dumped) target/quick/breach-shot "$@"
