@@ -1,8 +1,10 @@
-error[E0451]: field `grid` of struct `world::World` is private
-    --> crates/core/src/sets/ante.rs:1065:35
-     |
-1065 |             let mut w = World { ..World::only(Zone::Ante, &mut Library::default()) };
-     |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ field `grid` is private
-
-For more information about this error, try `rustc --explain E0451`.
-error: could not compile `breach-core` (lib test) due to 1 previous error
+built   34.267762ms: 96 models, 47 placed, 0 lamps
+gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
+wrote .work/out/st_b0.png
+wrote .work/out/st_b1.png
+wrote .work/out/st_b2.png
+wrote .work/out/st_b3.png
+wrote .work/out/st_b4.png
+wrote .work/out/st_b5.png
+wrote .work/out/st_b6.png
+wrote .work/out/st_b7.png
