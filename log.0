@@ -1,24 +1,16 @@
-built   9.376741ms: 124 models, 2 placed
+Mug          1120 triangles
+Tray         7714 triangles
+Torch        1066 triangles
+Note         704 triangles
+Broom        1320 triangles
+Chopsticks   252 triangles
+OfficeStamp  892 triangles
+Lantern      1408 triangles
+Visor        5164 triangles
+Headphones   2994 triangles
+Crutch       1308 triangles
+Keyring      586 triangles
+Coat         8368 triangles
+Ladder       780 triangles
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-2 lights, 456 moving
-wrote .work/out/ante0.png
-2 lights, 114 moving
-wrote .work/out/ante1.png
-2 lights, 114 moving
-wrote .work/out/ante2.png
-2 lights, 114 moving
-wrote .work/out/ante3.png
-2 lights, 114 moving
-wrote .work/out/ante4.png
-2 lights, 114 moving
-wrote .work/out/ante5.png
-2 lights, 114 moving
-wrote .work/out/ante6.png
-2 lights, 104 moving
-wrote .work/out/ante7.png
-2 lights, 124 moving
-wrote .work/out/ante8.png
-4 lights, 124 moving
-wrote .work/out/ante9.png
-4 lights, 124 moving
-wrote .work/out/ante10.png
+wrote .work/out/things3.png
