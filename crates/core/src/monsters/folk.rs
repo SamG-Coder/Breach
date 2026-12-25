@@ -18,7 +18,7 @@ use glam::{Mat3, Mat4, Quat, Vec2, Vec3, Vec4};
 
 pub(crate) use super::ushers::{headusher, usher};
 
-fn wax(c: u32) -> Mat {
+pub(super) fn wax(c: u32) -> Mat {
     Mat { emissive: 0.04, ..skin(c) }
 }
 fn wire() -> Mat {
@@ -38,11 +38,13 @@ pub struct Fire {
     pub own: f32,
     /// One that it has stolen, between its hands.
     pub loot: f32,
+    /// Beaten, it goes down into itself: at 1 there is only the puddle ([`super::pieces::Bits::Wax`]).
+    pub melt: f32,
 }
 
 impl Default for Fire {
     fn default() -> Self {
-        Fire { own: 1.0, loot: 0.0 }
+        Fire { own: 1.0, loot: 0.0, melt: 0.0 }
     }
 }
 
@@ -81,17 +83,26 @@ fn matrix(j: &Joint) -> Mat4 {
     Mat4::from_cols(Vec4::from(j[0]), Vec4::from(j[1]), Vec4::from(j[2]), Vec4::W).transpose()
 }
 
-/// Gives both flames their size. Works on the finished joints of a body, chains and all.
-pub(crate) fn tend(who: Who, rig: &Rig, fire: &Fire, time: f32, joints: &mut [Joint]) {
+/// Gives both flames their size, and takes from the body what has melted. Works on the finished
+/// joints, chains and all; `world` is where it stands.
+pub(crate) fn tend(who: Who, rig: &Rig, fire: &Fire, time: f32, world: &Mat4, joints: &mut [Joint]) {
     if !matches!(who, Who::Wickling | Who::Snuffer) || rig.chains.len() < 2 {
         return;
+    }
+    if fire.melt > 0.0 {
+        // It goes down like the sun, and gets wider towards the end.
+        let m = fire.melt.min(1.0);
+        let tall = (rig.rest[HEAD as usize].y + 0.42) * m;
+        let sway = Vec3::new((time * 9.0).sin(), 0.0, (time * 7.0).cos()) * 0.012 * (m * PI).sin();
+        let sink = *world * Mat4::from_translation(sway - Vec3::Y * tall) * Mat4::from_scale(Vec3::new(1.0 + 0.55 * m * m, 1.0, 1.0 + 0.55 * m * m)) * world.inverse();
+        joints.iter_mut().for_each(|j| *j = joint(&(sink * matrix(j))));
     }
     let hand = |s: usize| matrix(&joints[HAND[s] as usize]).transform_point3(rig.rest[HAND[s] as usize]);
     // What it carries burns above the hollow of its hands.
     let hands = [hand(0), hand(1)];
     let size = matrix(&joints[0]).x_axis.truncate().length();
     let between = (hands[0] + hands[1]) * 0.5 + Vec3::Y * 0.075 * size;
-    for (i, k) in [fire.own, fire.loot].into_iter().enumerate() {
+    for (i, k) in [fire.own, fire.loot].map(|k| k * (1.0 - fire.melt.clamp(0.0, 1.0))).into_iter().enumerate() {
         let c = &rig.chains[i];
         let (base, n) = (rig.chain_base(i) as usize, c.pts.len() - 1);
         let root = matrix(&joints[base]).transform_point3(c.pts[0]);
@@ -266,11 +277,11 @@ fn drips(f: &mut Field, bone: u8, y: f32, r: f32, all: &[(f32, f32, f32)]) {
 
 /// An imp with a candle for a head, which steals light.
 pub(crate) fn wickling() -> Body {
-    let mut b = Body::new(Build { leg: 0.50, torso: 0.56, arm: 0.98, shoulders: 0.66, hips: 0.66, head: 1.0, low: 0.0, bulk: 0.70, scale: 0.46 });
+    let mut b = Body::new(Build { leg: 0.56, torso: 0.56, arm: 1.02, shoulders: 1.08, hips: 1.08, head: 1.0, low: 0.0, bulk: 0.70, scale: 0.46 });
     b.coarse *= 1.15;
     const WAX: u32 = 0xeed8a6;
     let (h, sp, c, n) = (b.j(HIPS).y, b.j(SPINE).y, b.j(CHEST).y, b.j(NECK).y);
-    let top = 1.115;
+    let top = n + 0.300;
     let at = |y: f32| v3(0.0, y, 0.0);
     // A stub: broad below, a little crooked, melted open above.
     let mut stub = Field::default();
@@ -281,7 +292,7 @@ pub(crate) fn wickling() -> Body {
     stub.carve_block(v3(0.0, top + 0.25, 0.0), v3(0.5, 0.25, 0.5), Quat::from_rotation_z(0.06), 0.004);
     drips(&mut stub, HEAD, top - 0.030, 0.172, &[(0.115, 0.075, 0.032), (0.205, 0.260, 0.034), (0.290, 0.130, 0.029), (0.385, 0.330, 0.036), (0.480, 0.170, 0.031), (0.590, 0.250, 0.034), (0.690, 0.110, 0.030), (0.790, 0.300, 0.035), (0.890, 0.090, 0.033), (0.985, 0.045, 0.036)]);
     // A nose is what happens to a drip that stops.
-    stub.limb(HEAD, v3(0.004, 0.955, -0.176), v3(0.0, 0.918, -0.196), 0.020, 0.028, 0.02);
+    stub.limb(HEAD, v3(0.004, n + 0.126, -0.176), v3(0.0, n + 0.092, -0.200), 0.020, 0.030, 0.02);
     stub.carve(v3(0.0, top + 0.010, 0.0), v3(0.118, 0.052, 0.118), Quat::IDENTITY, 0.020);
     b.occlude(&stub);
     b.wear(&stub, 0.0165, 0.06, &|p, n| {
@@ -289,13 +300,13 @@ pub(crate) fn wickling() -> Body {
         let pit = p.y > top - 0.055 && n.y > 0.3 && Vec2::new(p.x, p.z).length() < 0.110;
         if pit { Mat { emissive: 0.55, ..wax(0xffc870) } } else if p.y > top - 0.075 { Mat { emissive: 0.16, ..wax(0xfbe3ac) } } else { wax(WAX) }
     });
-    face(&mut b, &stub, &Head { eye: [1.000, 0.068, 0.038, 0.050, 0.16], mouth: [0.868, 0.082, 0.085], white: Mat { emissive: 0.85, ..cloth(0xfff3cc) }, wax: 0xe2c78f });
+    face(&mut b, &stub, &Head { eye: [n + 0.166, 0.074, 0.050, 0.066, 0.14], mouth: [n + 0.036, 0.094, 0.090], white: Mat { emissive: 0.85, ..cloth(0xfff3cc) }, wax: 0xe2c78f });
     // Brows: two drips that ran the wrong way.
     let mut m = Builder::new();
     m.with(wax(0xd9b878));
     for s in [-1.0f32, 1.0] {
-        let line: Vec<Vec3> = (0..=6).map(|i| { let t = i as f32 / 6.0; let p = front(&stub, s * lerp(0.026, 0.120, t), lerp(1.052, 1.078, t) - 0.012 * (t * PI).sin()); p + Vec3::NEG_Z * 0.004 }).collect();
-        m.tube(&line, &[0.006, 0.013, 0.016, 0.016, 0.014, 0.010, 0.003], 7, 0.8, Vec3::Y, true);
+        let line: Vec<Vec3> = (0..=6).map(|i| { let t = i as f32 / 6.0; let p = front(&stub, s * lerp(0.026, 0.120, t), n + lerp(0.234, 0.268, t) - 0.012 * (t * PI).sin()); p + Vec3::NEG_Z * 0.004 }).collect();
+        m.tube(&line, &[0.006, 0.014, 0.018, 0.018, 0.016, 0.011, 0.003], 7, 0.8, Vec3::Y, true);
     }
     // The wick.
     m.with(cloth(SOOT)).tube(&[v3(0.0, top - 0.050, 0.0), v3(0.004, top + 0.000, 0.0), v3(0.018, top + 0.036, 0.004)], &[0.013, 0.012, 0.009], 7, 1.0, Vec3::X, true);
@@ -318,8 +329,8 @@ pub(crate) fn wickling() -> Body {
     m.tube(&up(tin(0.224, 0.0), h + 0.058), &[0.0085; 97], 6, 1.0, Vec3::Y, false);
     b.attach(HIPS, m);
 
-    limbs(&mut b, 0.0125, [0.20, 0.10]);
-    mitts(&mut b, WAX, 1.45, [0.22, 0.22]);
+    limbs(&mut b, 0.0140, [0.0, 0.10]);
+    mitts(&mut b, WAX, 1.60, [0.22, 0.22]);
     flame(&mut b, HEAD, v3(0.012, top + 0.020, 0.0), 0.300, 0.074);
     flame(&mut b, CHEST, v3(0.0, c + 0.10, -0.36), 0.360, 0.092);
     b

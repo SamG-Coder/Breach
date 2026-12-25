@@ -827,6 +827,8 @@ pub enum Kind {
     Golem,
     /// See [`crate::monsters::giants`].
     Giant(u8),
+    /// What a creature falls apart into, see [`crate::monsters::pieces`].
+    Bits(crate::monsters::pieces::Bits),
     Gear(Gear),
 }
 

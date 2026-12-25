@@ -5,7 +5,9 @@ pub mod creases;
 pub mod dogear;
 pub mod folk;
 pub mod giants;
+pub mod moves;
 pub mod paper;
+pub mod pieces;
 pub mod ushers;
 
 use crate::cast::Gear;

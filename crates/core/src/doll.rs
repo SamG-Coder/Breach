@@ -7,7 +7,7 @@ use crate::body::grip;
 use crate::cast::{self, Gear, GEAR};
 use crate::math::*;
 use crate::mesh::{SkinMesh, SKETCH};
-use crate::monsters::{blots, creases, dogear, folk, giants};
+use crate::monsters::{blots, creases, dogear, folk, giants, pieces};
 use crate::rig::{bone, Pose, Rig, Solved, Strings, L, R};
 use crate::scene::{joint, part, Actor, DrawList, Expression, Joint, Library, Particle};
 use crate::world::World;
@@ -45,6 +45,7 @@ impl Stage {
         v.extend((0..GELS.len()).map(|i| Kind::Slime(i as u8)));
         v.extend((0..creases::COUNT).map(|i| Kind::Wolf(CREASE + i as u8)));
         v.extend((0..giants::COUNT).map(Kind::Giant));
+        v.extend(pieces::BITS.iter().map(|b| Kind::Bits(b.0)));
         v.extend(GEAR.iter().copied().map(Kind::Gear));
         v
     }
@@ -68,6 +69,7 @@ impl Stage {
             Kind::Slime(beast::BOX) => (beast::mimic(), None),
             Kind::Slime(i) if i >= BLOT => (blots::blot((i - BLOT) as usize), None),
             Kind::Slime(i) => (beast::slime(GELS[i as usize].0, GELS[i as usize].1), None),
+            Kind::Bits(b) => (pieces::mesh(b), None),
             Kind::Gear(g) => (cast::gear(g), None),
         };
         mesh.sketch = SKETCH.map(|c| mesh.sketched(c));
@@ -181,7 +183,7 @@ fn pour(list: &mut DrawList, aura: Vec4, key: u32, size: f32, roots: &[(Vec3, f3
 }
 
 impl Look {
-    fn actor(&self, key: u32, mesh: u16, joints: (u32, u32), center: Vec3, radius: f32) -> Actor {
+    pub(crate) fn actor(&self, key: u32, mesh: u16, joints: (u32, u32), center: Vec3, radius: f32) -> Actor {
         Actor {
             key,
             mesh,
@@ -397,7 +399,7 @@ impl Human {
             drawn: true,
             mask: None,
             // One of them has none of his own.
-            fire: if kind == Kind::Person(cast::Who::Snuffer) { folk::Fire { own: 0.0, loot: 0.0 } } else { folk::Fire::default() },
+            fire: if kind == Kind::Person(cast::Who::Snuffer) { folk::Fire { own: 0.0, ..Default::default() } } else { folk::Fire::default() },
             look: None,
             gaze: Vec2::ZERO,
             speak: 0.0,
@@ -581,7 +583,7 @@ impl Human {
         }
         self.swell(rig, &mut list.joints[start as usize..]);
         if let Kind::Person(who) = self.kind {
-            folk::tend(who, rig, &self.fire, list.time + self.seed * 9.0, &mut list.joints[start as usize..]);
+            folk::tend(who, rig, &self.fire, list.time + self.seed * 9.0, &self.world, &mut list.joints[start as usize..]);
         }
         let flat = self.pressed();
         if let Some(m) = &flat {

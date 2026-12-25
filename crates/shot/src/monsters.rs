@@ -18,7 +18,7 @@ use breach_core::anim::Move;
 use breach_core::beast::Kind;
 use breach_core::cast::Gear;
 use breach_core::doll::{Beast, Blob, Human, Look, BLOT, CREASE};
-use breach_core::monsters::{blots, creases, dogear};
+use breach_core::monsters::{blots, creases, dogear, moves};
 use breach_core::scene::Light;
 
 /// Somebody who has been put somewhere.
@@ -89,6 +89,8 @@ fn draw(g: &Guest, key: u32, stage: &Stage, list: &mut DrawList) {
                     "adrift" => p.fold.adrift = *v,
                     "speed" => p.stance = anim::wolf_gait(g.t, *v, 0.0, g.t, 0.0),
                     "low" => p.stance = anim::wolf_gait(g.t, 0.0, 0.0, g.t, *v),
+                    "shape" => p.fold.shape = [creases::Shape::Wolf, creases::Shape::Boat, creases::Shape::Star, creases::Shape::Blade, creases::Shape::Ball][*v as usize],
+                    "into" => p.fold.into = *v,
                     _ => {}
                 }
             }
@@ -111,6 +113,7 @@ fn draw(g: &Guest, key: u32, stage: &Stage, list: &mut DrawList) {
                 "jump" => blots::jump(t),
                 "beaten" => blots::beaten(t),
                 "pressed" => blots::pressed(t, seed, gaze),
+                "chase" => blots::chase(t, seed),
                 _ => blots::sulk(t, seed),
             };
             let mut t = (g.t - 1.5).max(if g.act == "pressed" { -0.2 } else { 0.0 });
@@ -139,15 +142,28 @@ fn draw(g: &Guest, key: u32, stage: &Stage, list: &mut DrawList) {
             let own = hands(&g.who);
             let mut h = Human::new(stage, k, gear("gear", own.0), 0.37);
             h.off = gear("off", own.1);
+            h.fire.own = g.get("flame").unwrap_or(h.fire.own);
+            h.fire.loot = g.get("loot").unwrap_or(h.fire.loot);
             let rig = stage.rig(k);
             let armed = h.gear.is_some() as u32 as f32;
             let speed = g.get("speed").unwrap_or(0.0);
-            let moves = &stage.moves;
+            let clips = &stage.moves;
             let clip: Option<Move> = anim::MOVES.iter().find(|m| m.1 == g.act).map(|m| m.0);
             let who = cast::ALL.iter().find(|w| w.1 == g.who).unwrap().0;
             let pose = |t: f32| match (clip, g.act.as_str()) {
-                (Some(m), _) => (moves[m].at(t), moves[m].turn(t)),
+                (Some(m), _) => (clips[m].at(t), clips[m].turn(t)),
                 (_, "run") => (anim::locomotion(&anim::Loco { phase: t, speed, armed: armed * g.get("armed").unwrap_or(1.0), hunch: g.get("hunch").unwrap_or(0.0), heavy: g.get("heavy").unwrap_or(0.0), time: t, ..Default::default() }), 0.0),
+                (_, "march") => {
+                    let mut p = anim::locomotion(&anim::Loco { phase: t * speed.max(1.0) / anim::stride(speed.max(1.0)), speed: speed.max(1.0), time: t, heavy: 0.2, ..Default::default() });
+                    moves::march(rig, &mut p, own.1.is_some(), 1.0);
+                    (p, 0.0)
+                }
+                (_, "hug" | "reach") => {
+                    let v = if speed > 0.0 { speed } else { 0.0 };
+                    let mut p = anim::locomotion(&anim::Loco { phase: t * v / anim::stride(v.max(0.5)) / rig.scale, speed: v / rig.scale, time: t, hunch: 0.3, ..Default::default() });
+                    if g.act == "hug" { moves::hug(&mut p, t, 1.0) } else { moves::reach(&mut p, t, 1.0) }
+                    (p, 0.0)
+                }
                 (_, "ready") => (anim::idle(t, 1.0, g.get("hunch").unwrap_or(0.0)), 0.0),
                 _ => (anim::bearing(rig, anim::Manner::of(who), 4.0 + t), 0.0),
             };

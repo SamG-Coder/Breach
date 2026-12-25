@@ -31,12 +31,12 @@ fn v(x: f32, y: f32, z: f32) -> Vec3 {
 
 // ---------------------------------------------------------------- Joints
 
-/// Those of a [`Jelly`] come first: base, middle, top, eyes, mouth. Then base, middle and top once
-/// more for the side that is pressed against something.
-const EYES: usize = 3;
+/// Those of a [`Jelly`] come first: base, middle, top, eyes (here the left one), mouth. Then base,
+/// middle and top once more for the side that is pressed against something.
+const EYE: [usize; 2] = [3, PANE + 4];
 const MOUTH: usize = 4;
 const FRONT: usize = 5;
-const PUPILS: usize = 8;
+const PUPIL: [usize; 2] = [8, PANE + 5];
 const LID: usize = 9;
 const CROWN: usize = 11;
 const RING: usize = 12;
@@ -48,7 +48,7 @@ const STARE: usize = PANE + 1;
 const SPLASH: usize = PANE + 2;
 /// The mouth while it is shut.
 const FROWN: usize = PANE + 3;
-pub const JOINTS: usize = PANE + 4;
+pub const JOINTS: usize = PANE + 6;
 
 /// How far before the middle of a Blot of size one the light begins when it is pressed against it.
 pub const EDGE: f32 = 0.30;
@@ -204,7 +204,7 @@ fn oval(c: Vec2, r: Vec2, tilt: f32, top: f32, n: usize) -> Vec<Vec2> {
 /// flew further.
 fn puddle(b: &mut Builder, kind: usize, r: f32, reach: f32, rays: usize, seed: u32, drops: bool) {
     let h = |i: usize, k: i32| hash01(i as i32 % rays as i32, k, seed);
-    let n = 144;
+    let n = 112;
     let edge: Vec<Vec3> = (0..n)
         .map(|i| {
             let a = i as f32 / n as f32 * TAU;
@@ -239,7 +239,7 @@ fn puddle(b: &mut Builder, kind: usize, r: f32, reach: f32, rays: usize, seed: u
                 let s = lerp(0.022, 0.060, h(i, 7) * h(i, 8));
                 b.with(wet(0.12));
                 b.at(v(a.cos(), 0.0, a.sin()) * reach * lerp(1.04, 1.36, h(i, 9)), Quat::from_rotation_y(-a));
-                b.blob(2, |d| v(d.x * s * 1.5, (d.y * s * 0.32).max(0.0) + 0.002, d.z * s));
+                b.blob(1, |d| v(d.x * s * 1.5, (d.y * s * 0.32).max(0.0) + 0.002, d.z * s));
                 b.pop();
             }
         }
@@ -305,22 +305,18 @@ pub fn blot(kind: usize) -> SkinMesh {
     // ---- Eyes: cut out, paper behind them. Lids of ink that can slide over them.
     let (ey, ex, es) = FACE[kind];
     let eye = Vec2::new(0.047, 0.074) * es;
-    let mut whites = Builder::new();
-    let mut pupils = Builder::new();
-    for s in [-1.0f32, 1.0] {
-        let a = s * ex / Decal::new(kind, 0.0, ey).r;
-        let d = Decal::new(kind, a, ey);
-        if kind > 0 {
-            d.fill(&mut whites, Vec2::ZERO, &oval(Vec2::ZERO, eye * 1.16, -s * 0.10, 1.0, 26), 0.0016, cloth(INKS[kind].1));
-        }
-        d.fill(&mut whites, Vec2::ZERO, &oval(Vec2::ZERO, eye, -s * 0.10, 1.0, 26), 0.0030, paper);
-        d.fill(&mut pupils, Vec2::new(-s * 0.010, -0.006) * es, &oval(Vec2::new(-s * 0.010, -0.006) * es, Vec2::new(0.0205, 0.0300) * es, 0.0, 1.0, 18), 0.0046, dark);
-    }
-    paint(whites, Some(EYES));
-    paint(pupils, Some(PUPILS));
     for (i, s) in [-1.0f32, 1.0].into_iter().enumerate() {
         let a = s * ex / Decal::new(kind, 0.0, ey).r;
         let d = Decal::new(kind, a, ey);
+        let mut b = Builder::new();
+        if kind > 0 {
+            d.fill(&mut b, Vec2::ZERO, &oval(Vec2::ZERO, eye * 1.16, -s * 0.10, 1.0, 26), 0.0016, cloth(INKS[kind].1));
+        }
+        d.fill(&mut b, Vec2::ZERO, &oval(Vec2::ZERO, eye, -s * 0.10, 1.0, 26), 0.0030, paper);
+        paint(b, Some(EYE[i]));
+        let mut b = Builder::new();
+        d.fill(&mut b, Vec2::new(-s * 0.010, -0.006) * es, &oval(Vec2::new(-s * 0.010, -0.006) * es, Vec2::new(0.0205, 0.0300) * es, 0.0, 1.0, 18), 0.0046, dark);
+        paint(b, Some(PUPIL[i]));
         let mut b = Builder::new();
         // Half way down over the eye, where it mostly is. Above it nobody can tell it from the rest.
         let (w, y1) = (eye.x * 1.42, eye.y * 1.62);
@@ -354,7 +350,7 @@ pub fn blot(kind: usize) -> SkinMesh {
     let (g, t) = (hex(INKS[kind].0), hex(THIN[kind]));
     let mut b = Builder::new();
     const TIPS: usize = 11;
-    let n = TIPS * 8;
+    let n = TIPS * 6;
     let tall = |a: f32| {
         let x = a / TAU * TIPS as f32;
         let k = x.floor() as i32 % TIPS as i32;
@@ -368,7 +364,7 @@ pub fn blot(kind: usize) -> SkinMesh {
     for (off, out) in [(0.010f32, 1.0f32), (-0.010, -1.0)] {
         for (u0, u1, k) in [(0.0f32, 0.62f32, 0.05f32), (0.62, 1.0, 0.55)] {
             b.with(Mat { emissive: 0.05 + 0.20 * k, ..Mat::new(g.lerp(t, k), layer::NONE, WET) });
-            let rows: Vec<Vec<Vec3>> = (0..=3).map(|j| { let u = lerp(u0, u1, j as f32 / 3.0); (0..=n).map(|i| wall(i as f32 / n as f32 * TAU, u, off * (1.0 - 0.9 * u))).collect() }).collect();
+            let rows: Vec<Vec<Vec3>> = (0..=2).map(|j| { let u = lerp(u0, u1, j as f32 / 2.0); (0..=n).map(|i| wall(i as f32 / n as f32 * TAU, u, off * (1.0 - 0.9 * u))).collect() }).collect();
             grid(&mut b, &rows, &|p| v(p.x, 0.0, p.z) * out);
         }
     }
@@ -377,7 +373,7 @@ pub fn blot(kind: usize) -> SkinMesh {
         let far = hash01(k as i32, 4, 61);
         b.with(Mat { emissive: 0.12, ..Mat::new(g.lerp(t, 0.25), layer::NONE, WET) });
         b.at(wall(a, 1.0, 0.0) + v(a.cos(), 0.8, a.sin()) * far * 0.10, Quat::IDENTITY);
-        b.blob(2, |d| d * lerp(0.026, 0.044, hash01(k as i32, 5, 61)));
+        b.blob(1, |d| d * lerp(0.026, 0.044, hash01(k as i32, 5, 61)));
         b.pop();
     }
     m.append(b.finish().rigid(CROWN as u8));
@@ -392,7 +388,7 @@ pub fn blot(kind: usize) -> SkinMesh {
             b.tube(&[p, p + o * 0.030 + Vec3::Y * 0.070, p + o * 0.052 + Vec3::Y * 0.150, p + o * 0.058 + Vec3::Y * 0.200], &[0.054, 0.036, 0.018, 0.006], 10, 1.0, Vec3::X, true);
             b.with(Mat { emissive: 0.30, ..cloth(THIN[2]) });
             b.at(p + o * 0.060 + Vec3::Y * 0.222, Quat::IDENTITY);
-            b.blob(2, |d| d * 0.026);
+            b.blob(1, |d| d * 0.026);
             b.pop();
         }
         m.append(b.finish().rigid(2));
@@ -421,7 +417,9 @@ pub fn blot(kind: usize) -> SkinMesh {
         let mut b = Builder::new();
         b.with(Mat { emissive: 0.06, ..Mat::new(g.lerp(t, 0.10), layer::NONE, WET) });
         // Round in front and drawn out behind; it stands half out of the skin.
-        b.blob(2, |d| v(d.x * 0.034 * (1.0 + 0.5 * d.y.min(0.0)), if d.y > 0.0 { d.y * 0.036 } else { d.y * 0.085 }, d.z * 0.024 * (1.0 + 0.6 * d.y.min(0.0))) * s);
+        b.push(Mat4::from_scale(v(1.0, 1.0, 0.72) * s));
+        b.spun(&[(0.0, -0.085), (0.010, -0.066), (0.022, -0.030), (0.034, 0.004), (0.026, 0.026), (0.0, 0.036)], 9);
+        b.pop();
         b.with(lamp);
         b.at(v(-0.010, 0.008, 0.0225) * s, Quat::IDENTITY);
         b.blob(1, |d| v(d.x * 0.0070, d.y * 0.0110, d.z * 0.003) * s);
@@ -435,10 +433,10 @@ pub fn blot(kind: usize) -> SkinMesh {
     let glass = -EDGE - 0.006;
     let flat = |b: &mut Builder, line: &[Vec2], c: Vec2, off: f32, mat: Mat| {
         b.with(mat);
-        let rows: Vec<Vec<Vec3>> = [0.02f32, 0.5, 1.0].iter().map(|k| (0..=line.len()).map(|i| (c + (line[i % line.len()] - c) * *k).extend(glass - off)).collect()).collect();
+        let rows: Vec<Vec<Vec3>> = [0.02f32, 1.0].iter().map(|k| (0..=line.len()).map(|i| (c + (line[i % line.len()] - c) * *k).extend(glass - off)).collect()).collect();
         grid(b, &rows, &|_| Vec3::NEG_Z);
     };
-    let blob = |c: Vec2, r: Vec2, wob: f32, seed: f32| -> Vec<Vec2> { (0..44).map(|i| { let a = i as f32 / 44.0 * TAU; let w = 1.0 + wob * ((a * 3.0 + seed).sin() + 0.7 * (a * 5.0 + seed * 2.0).sin()); c + Vec2::new(a.cos() * r.x, a.sin() * r.y) * w }).collect() };
+    let blob = |c: Vec2, r: Vec2, wob: f32, seed: f32| -> Vec<Vec2> { let n = if r.x > 0.2 { 48 } else if r.x > 0.07 { 26 } else { 14 }; (0..n).map(|i| { let a = i as f32 / n as f32 * TAU; let w = 1.0 + wob * ((a * 3.0 + seed).sin() + 0.7 * (a * 5.0 + seed * 2.0).sin()); c + Vec2::new(a.cos() * r.x, a.sin() * r.y) * w }).collect() };
     let mid = Vec2::new(0.0, 0.345);
     let z = [1.0f32, 1.04, 0.80][kind];
     flat(&mut b, &blob(mid, Vec2::new(0.400, 0.300) * z, 0.035, 0.7), mid, 0.0, Mat { emissive: 0.14, ..Mat::new(g.lerp(t, 0.60), layer::NONE, WET) });
@@ -486,7 +484,7 @@ pub fn blot(kind: usize) -> SkinMesh {
 fn unlined(m: &mut SkinMesh) {
     for x in &mut m.verts {
         let j = x.joints[0] as usize;
-        if matches!(j, EYES | MOUTH | PUPILS | LID | 10 | PANE | STARE | FROWN) || x.v.mat[3] > 20 {
+        if EYE.contains(&j) || PUPIL.contains(&j) || matches!(j, MOUTH | LID | 10 | PANE | STARE | FROWN) || x.v.mat[3] > 20 {
             x.hull[3] = 0;
         }
     }
@@ -511,16 +509,27 @@ fn ways() -> &'static [Vec<Vec<(Vec3, Vec3)>>; 3] {
     })
 }
 
-/// The middle of each eye of each kind, and the way out of the skin there.
-fn brows() -> &'static [[(Vec3, Vec3); 2]; 3] {
-    static ALL: OnceLock<[[(Vec3, Vec3); 2]; 3]> = OnceLock::new();
+/// How far up its skin the eyes of each kind can go, and in how many steps that is written down.
+const CLIMB: [f32; 3] = [0.170, 0.150, 0.120];
+const STEPS: usize = 6;
+
+/// The way of the left eye, the right eye and the mouth of each kind, from where they were painted
+/// upwards: points of the skin, and the way out at each.
+fn faces() -> &'static [[[(Vec3, Vec3); STEPS + 1]; 3]; 3] {
+    static ALL: OnceLock<[[[(Vec3, Vec3); STEPS + 1]; 3]; 3]> = OnceLock::new();
     ALL.get_or_init(|| {
         [0, 1, 2].map(|kind| {
-            let (ey, ex, _) = FACE[kind];
+            let (ey, ex, es) = FACE[kind];
             let r = Decal::new(kind, 0.0, ey).r;
-            [-1.0f32, 1.0].map(|s| skin(kind, s * ex / r, ey))
+            [(-ex / r, ey, 1.0), (ex / r, ey, 1.0), (0.0, ey - 0.140 * es, 0.86)].map(|(a, y, k)| std::array::from_fn(|i| skin(kind, a, y + CLIMB[kind] * k * i as f32 / STEPS as f32)))
         })
     })
+}
+
+/// Right, up and out, for something that lies on a skin whose way out is `n`.
+fn frame(n: Vec3) -> Mat3 {
+    let up = (Vec3::Y - n * n.y).normalize_or(Vec3::Z);
+    Mat3::from_cols(up.cross(n), up, n)
 }
 
 /// All joints of a Blot of this kind.
@@ -566,34 +575,45 @@ pub fn joints(kind: usize, j: &Jelly, ink: &Ink, time: f32, world: &Mat4, out: &
     all[..3].copy_from_slice(&back);
     all[FRONT..FRONT + 3].copy_from_slice(&front);
 
-    // ---- The face
-    let (ey, ex, es) = FACE[kind];
-    let r = 0.44 * [1.0, 1.03, 0.76][kind];
-    let seen = 1.0 - smoothstep(0.30, 0.55, edge);
-    let eyes = v(0.0, ey, 0.0);
-    let open = (1.0 - j.blink).max(0.05);
+    // ---- The face. When it lies down flat its eyes go up, or they would look at the grass.
+    let flesh = |p: Vec3| {
+        let (k, t) = on(p);
+        back[k].transform_point3(p).lerp(back[k + 1].transform_point3(p), t)
+    };
+    let es = FACE[kind].2;
+    let flat = smoothstep(0.90, 0.48, j.squash);
+    let seen = (1.0 - smoothstep(0.30, 0.55, edge)).max(GONE);
+    // From where it was painted to where it is now, and what `inner` does to it in its own plane.
+    let sit = |i: usize, inner: Mat4| {
+        let way = &faces()[kind][i];
+        let x = flat * STEPS as f32;
+        let k = (x as usize).min(STEPS - 1);
+        let (p, n) = (way[k].0.lerp(way[k + 1].0, x - k as f32), way[k].1.lerp(way[k + 1].1, x - k as f32).normalize());
+        let f = frame(n);
+        let q = flesh(p);
+        let e = 0.03;
+        let m = (flesh(p + f.x_axis * e) - flesh(p - f.x_axis * e)).cross(flesh(p + f.y_axis * e) - flesh(p - f.y_axis * e)).normalize_or(n);
+        // Hidden behind the pane it is small, and further back.
+        let q = q + m * 0.012 * flat + Vec3::Z * (1.0 - seen) * 0.30;
+        let (from, old) = way[0];
+        Mat4::from_translation(q) * Mat4::from_mat3(frame(n.lerp(m, 0.75).normalize())) * inner * Mat4::from_scale(Vec3::splat(seen)) * Mat4::from_mat3(frame(old).transpose()) * Mat4::from_translation(-from)
+    };
+    let open = (1.0 - j.blink).max(0.14);
     let wake = 1.0 + 0.24 * ink.mood.max(0.0);
-    let face = ride(eyes) * about(v(0.0, ey, -r), Vec3::splat(seen));
-    all[EYES] = face * about(eyes, v(1.0, open * wake, 1.0));
-    // Pupils go round with the skin, and shrink with fright.
-    let look = Mat4::from_translation(Vec3::Y * 0.016 * es * ink.gaze.y) * Mat4::from_rotation_y(-0.050 * ink.gaze.x);
-    all[PUPILS] = face * look * about(eyes, v(1.0, open * lerp(1.0, 0.72, ink.mood.max(0.0)), 1.0));
+    let cross = (-ink.mood).max(0.0);
     for (i, s) in [-1.0f32, 1.0].into_iter().enumerate() {
-        // Half shut and level is a sulk. Low on the inside is something else. Up it goes along the
-        // skin, or it would sink in.
-        let cross = (-ink.mood).max(0.0);
-        let up = lerp(0.012, 0.085, ink.mood.max(0.0)) - 0.006 * cross;
+        all[EYE[i]] = sit(i, Mat4::from_scale(v(1.0 + 0.12 * (1.0 - open), open * wake, 1.0)));
+        // Pupils go round with the skin, and shrink with fright.
+        let small = lerp(1.0, 0.72, ink.mood.max(0.0));
+        all[PUPIL[i]] = sit(i, Mat4::from_translation(v(0.020 * ink.gaze.x, 0.018 * ink.gaze.y, 0.0) * es) * Mat4::from_scale(v(small, small * open * if j.blink > 0.8 { GONE } else { 1.0 }, 1.0)));
+        // Half shut and level is a sulk. Low on the inside is something else.
+        let up = (lerp(0.012, 0.085, ink.mood.max(0.0)) - 0.006 * cross) * open + 0.018 * (1.0 - open);
         let turn = s * 0.46 * cross - s * 0.14 * (1.0 - ink.mood.abs());
-        let (c, n) = brows()[kind][i];
-        let along = (Vec3::Y - n * n.y).normalize_or(Vec3::Y);
-        all[LID + i] = face * Mat4::from_translation(along * lerp(-0.074, up, open) * es) * Mat4::from_translation(c) * Mat4::from_quat(Quat::from_axis_angle(n, turn)) * Mat4::from_translation(-c);
+        all[LID + i] = sit(i, Mat4::from_translation(Vec3::Y * up * es) * Mat4::from_rotation_z(turn * open));
     }
-    let _ = ex;
-    let my = ey - 0.140 * es;
-    let mouth = ride(v(0.0, my, 0.0)) * Mat4::from_translation(v(0.0, my, -r));
-    let gape = smoothstep(0.10, 0.45, j.mouth);
-    all[MOUTH] = mouth * Mat4::from_scale(v(seen, seen * j.mouth.max(0.3), seen).max(Vec3::splat(GONE)) * if gape > 0.5 { 1.0 } else { GONE }) * Mat4::from_translation(v(0.0, -my, r));
-    all[FROWN] = mouth * Mat4::from_scale(Vec3::splat(if gape > 0.5 { GONE } else { seen.max(GONE) })) * Mat4::from_translation(v(0.0, -my, r));
+    let gape = smoothstep(0.10, 0.45, j.mouth) > 0.5;
+    all[MOUTH] = sit(2, Mat4::from_scale(Vec3::splat(if gape { 0.55 + 0.45 * j.mouth.min(1.2) } else { GONE })));
+    all[FROWN] = sit(2, Mat4::from_scale(Vec3::splat(if gape { GONE } else { 1.0 })));
 
     // ---- On the ground
     let c = ink.crown;
@@ -695,6 +715,27 @@ pub fn jump(t: f32) -> Act {
     }
 }
 
+/// Seconds from one hop to the next when it runs after somebody.
+pub fn beat(seed: f32) -> f32 {
+    lerp(0.42, 0.56, hash01((seed * 1000.0) as i32, 7, 13))
+}
+
+/// After somebody, in short hops: down, off, stretched out, down. `lift` is a part of the height of a
+/// hop, and it only gets on while that is above nothing.
+pub fn chase(time: f32, seed: f32) -> Act {
+    let t = (time / beat(seed) + seed * 7.0).fract();
+    let k = saturate((t - 0.24) / 0.68);
+    let ground = if t < 0.24 { (t / 0.24 * PI).sin() } else { 0.0 };
+    Act {
+        rest: if t < 0.24 { 1.0 - 0.46 * ground } else { lerp(1.34, 0.98, k) },
+        mouth: if t < 0.24 { 0.0 } else { 0.9 },
+        lean: v(0.05 * (time * 5.0 + seed * 9.0).sin(), 0.0, -0.16),
+        lift: 4.0 * k * (1.0 - k),
+        ink: Ink { ring: 0.45 * smoothstep(0.0, 0.06, t) * smoothstep(0.24, 0.10, t), crown: if t < 0.36 { saturate(t / 0.36) } else { 0.0 }, mood: -0.8, seed, ..Default::default() },
+        ..Default::default()
+    }
+}
+
 /// Nothing to do, and sorry about it.
 pub fn sulk(time: f32, seed: f32) -> Act {
     let t = time + seed * 40.0;
@@ -781,8 +822,10 @@ mod tests {
         for kind in 0..3 {
             let m = blot(kind);
             println!("{kind}: {} triangles", m.tris());
+            // Forty of them stand at the edge of the light.
+            assert!(m.tris() < 13_000);
             assert!(m.verts.iter().flat_map(|v| v.joints).all(|j| (j as usize) < JOINTS));
-            for act in (0..40).map(|i| jump(i as f32 * 0.05)).chain((0..40).map(|i| pressed(i as f32 * 0.1 - 0.5, 0.3, Vec2::ZERO))).chain((0..30).map(|i| beaten(i as f32 * 0.05))) {
+            for act in (0..40).map(|i| jump(i as f32 * 0.05)).chain((0..40).map(|i| chase(i as f32 * 0.05, 0.4))).chain((0..40).map(|i| pressed(i as f32 * 0.1 - 0.5, 0.3, Vec2::ZERO))).chain((0..30).map(|i| beaten(i as f32 * 0.05))) {
                 let mut out = vec![];
                 joints(kind, &Jelly { squash: act.rest, lean: act.lean, blink: act.blink, mouth: act.mouth }, &act.ink, 1.3, &Mat4::IDENTITY, &mut out);
                 assert_eq!(out.len(), JOINTS);

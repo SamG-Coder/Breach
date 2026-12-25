@@ -63,6 +63,37 @@ fn glove(b: &Body, f: &mut Field, s: usize, big: f32, curl: [f32; 5]) {
     f.limb(bone, t1, t2, 0.0122 * k, 0.0100 * k, 0.006);
 }
 
+/// One that lies about on its own, palm down.
+pub(super) fn loose_glove(b: &mut Builder, right: bool) {
+    let x = if right { 1.0f32 } else { -1.0 };
+    let mut f = Field::default();
+    f.block(0, v3(0.0, 0.022, 0.0), v3(0.052, 0.020, 0.060), Quat::IDENTITY, 0.018, 0.02);
+    for i in 0..4 {
+        let (at, a) = (v3(x * (0.040 - 0.026 * i as f32), 0.024, -0.050), x * (0.16 - 0.11 * i as f32));
+        let long = [0.118, 0.132, 0.120, 0.092][i];
+        let mid = at + v3(a.sin(), 0.10, -a.cos()) * long * 0.55;
+        f.limb(0, at, mid, 0.0158, 0.0150, 0.012);
+        f.limb(0, mid, mid + v3(a.sin(), -0.26, -a.cos()) * long * 0.45, 0.0150, 0.0135, 0.006);
+    }
+    f.limb(0, v3(x * 0.036, 0.022, 0.020), v3(x * 0.088, 0.020, -0.016), 0.0190, 0.0160, 0.014);
+    f.limb(0, v3(x * 0.088, 0.020, -0.016), v3(x * 0.104, 0.018, -0.050), 0.0160, 0.0135, 0.006);
+    soft(b, &f, 0.0090, &|_, _| cloth(GLOVE));
+    b.at(v3(0.0, 0.024, 0.056), Quat::from_rotation_x(PI * 0.5));
+    b.push(Mat4::from_scale(v3(1.0, 1.0, 0.52)));
+    b.with(cloth(0xe4dccb));
+    b.spun(&[(0.042, -0.006), (0.044, 0.018), (0.058, 0.060)], 18);
+    b.with(cloth(NOBODY));
+    b.lathe(&[(0.057, 0.0592), (0.030, 0.050), (0.0, 0.048)], 18, false);
+    b.pop();
+    b.pop();
+    // Three seams on the back.
+    b.with(cloth(0xb9ae9a));
+    for i in -1..=1 {
+        let x = i as f32 * 0.021;
+        b.tube(&[v3(x, 0.0425, 0.030), v3(x, 0.0430, -0.044)], &[0.0024, 0.0016], 5, 0.8, Vec3::Y, true);
+    }
+}
+
 /// A rope of velvet, two strands of it, through `pts`.
 fn rope(m: &mut Builder, pts: &[Vec3], r: f32, turns: f32) {
     let n = pts.len() * 10;
@@ -83,7 +114,7 @@ fn rope(m: &mut Builder, pts: &[Vec3], r: f32, turns: f32) {
 }
 
 /// Where a rope ends it has a brass head, and a hook.
-fn hook(m: &mut Builder, at: Vec3, d: Vec3, r: f32) {
+pub(super) fn hook(m: &mut Builder, at: Vec3, d: Vec3, r: f32) {
     m.at(at, along(d));
     m.with(brass());
     m.spun(&[(r * 0.9, -0.6 * r), (r * 1.35, 0.0), (r * 1.30, 1.3 * r), (r * 0.7, 2.0 * r), (r * 0.4, 2.3 * r)], 14);
@@ -135,8 +166,10 @@ fn livery(head: bool) -> Body {
     let folds = b.creases(0.0045);
     let trousers = cloth(0x241920);
     b.wear_folded(&legs, 0.0140, 0.04, Some(&folds), &|_, _| trousers);
-    b.wear_folded(&coat, 0.0135, 0.045, Some(&folds), &|_, _| velvet);
-    b.wear(&plate, 0.0115, 0.04, &|_, _| steel(0xc48f3a, 0.28));
+    // Where a shirt would be, and in it somebody, there is nothing either.
+    let open = move |p: Vec3| p.z < 0.0 && p.x.abs() < lerp(-0.004, 0.106, (p.y - c.y - 0.050) / (n.y - c.y - 0.050));
+    b.wear_folded(&coat, 0.0135, 0.045, Some(&folds), &|p, _| if open(p) { cloth(NOBODY) } else { velvet });
+    b.wear(&plate, 0.0115, 0.04, &|_, _| steel(0xcd8f34, 0.26));
     b.seams(&coat, velvet, true, &[]);
     for s in 0..2 {
         let x = SIDE[s];
@@ -180,7 +213,7 @@ fn livery(head: bool) -> Body {
     b.band(&plate, &(0..=14).map(|i| v3(0.0, lerp(h.y - 0.020, c.y + 0.030, i as f32 / 14.0), -0.4)).collect::<Vec<_>>(), 0.0055, 0.0012, 0.0004, steel(0x6a4312, 0.4));
 
     // ---- Collar and cuffs, and the nothing in them
-    b.collar(0.118, Vec2::new(0.112, 0.108), 0.14, 0.120, velvet, cloth(DARK), Some((braid, 0.0046)));
+    b.collar(0.118, Vec2::new(0.112, 0.108), 0.14, 0.120, velvet, cloth(NOBODY), Some((braid, 0.0046)));
     let mut m = Builder::new();
     m.with(cloth(NOBODY));
     m.at(n + v3(0.0, -0.028, 0.006), Quat::IDENTITY);
@@ -278,8 +311,8 @@ fn livery(head: bool) -> Body {
         for s in 0..2 {
             let x = SIDE[s];
             let a = b.j(ARM[s]);
-            b.cap(ARM[s], a + v3(x * 0.026, -0.004, 0.0), v3(0.082, 0.076, 0.092) * k.sqrt(), Quat::from_rotation_z(-x * 0.62), 0.10, 0.0052, steel(0xc48f3a, 0.28), braid);
-            b.cap(ARM[s], a + v3(x * 0.052, -0.058, 0.0), v3(0.074, 0.070, 0.082) * k.sqrt(), Quat::from_rotation_z(-x * 0.86), 0.30, 0.0044, steel(0xc48f3a, 0.28), braid);
+            b.cap(ARM[s], a + v3(x * 0.026, -0.004, 0.0), v3(0.082, 0.076, 0.092) * k.sqrt(), Quat::from_rotation_z(-x * 0.62), 0.10, 0.0052, steel(0xcd8f34, 0.26), braid);
+            b.cap(ARM[s], a + v3(x * 0.052, -0.058, 0.0), v3(0.074, 0.070, 0.082) * k.sqrt(), Quat::from_rotation_z(-x * 0.86), 0.30, 0.0044, steel(0xcd8f34, 0.26), braid);
         }
     }
     b
@@ -289,10 +322,10 @@ fn livery(head: bool) -> Body {
 fn lamp(b: &mut Body, head: bool) {
     let n = b.j(NECK);
     let hd = b.j(HEAD);
-    let big = if head { 1.16 } else { 1.0 };
-    let shade = hd + v3(0.0, 0.205, -0.075) * big;
+    let big = if head { 1.32 } else { 1.18 };
+    let at = hd + v3(0.0, 0.205, -0.075) * big;
     // Thin rings, so that it bends like a snake.
-    let way = [n + v3(0.0, -0.030, 0.030), n + v3(0.0, 0.060, 0.062), hd + v3(0.0, 0.140, 0.085), hd + v3(0.0, 0.262, 0.030) * big, shade + v3(0.0, 0.108, 0.010) * big];
+    let way = [n + v3(0.0, -0.030, 0.030), n + v3(0.0, 0.060, 0.062), hd + v3(0.0, 0.140, 0.085), hd + v3(0.0, 0.262, 0.030) * big, at + v3(0.0, 0.108, 0.010) * big];
     let steps = 58;
     let line: Vec<Vec3> = (0..=steps).map(|i| curve(&way, i as f32 / steps as f32)).collect();
     let mut m = Builder::new();
@@ -310,10 +343,33 @@ fn lamp(b: &mut Body, head: bool) {
     }
     b.mesh.append(t);
 
-    // The shade: half a barrel lying across, open below and in front.
     let mut m = Builder::new();
-    m.push(Mat4::from_scale_rotation_translation(Vec3::splat(big), Quat::IDENTITY, shade));
-    let half = 0.165;
+    m.push(Mat4::from_scale_rotation_translation(Vec3::splat(big), Quat::IDENTITY, at));
+    shade(&mut m, head, true);
+    m.pop();
+    b.attach(HEAD, m);
+    // A little chain with a bead on it. It swings when he turns, and that is all one hears.
+    let from = at + v3(HALF - 0.020, -0.010, -0.030) * big;
+    let pts: Vec<Vec3> = (0..=3).map(|i| from - Vec3::Y * 0.052 * i as f32).collect();
+    let tip = pts[3];
+    b.rope(HEAD, pts, Chain { parent: HEAD, pts: vec![], stiff: 1.2, drag: 0.9, gravity: 1.0, wind: 0.2, keep: Keep::Nothing, swing: 1.0, next: None }, 4, &|t| if (t * 12.0) as i32 % 2 == 0 { 0.0052 } else { 0.0034 }, &|_| brass());
+    let base = b.rig.chain_base(b.rig.chains.len() - 1);
+    let mut m = Builder::new();
+    m.with(brass());
+    m.at(tip - Vec3::Y * 0.010, Quat::IDENTITY);
+    m.blob(2, |d| v3(d.x * 0.0125, d.y * 0.0180, d.z * 0.0125));
+    m.pop();
+    b.mesh.append(m.finish().rigid(base + 2));
+}
+
+/// Half as wide as the shade is.
+const HALF: f32 = 0.165;
+
+/// The shade of a reading lamp: half a barrel lying across, open below and in front. `on` is whether
+/// anybody is at home.
+pub(super) fn shade(m: &mut Builder, head: bool, on: bool) {
+    let lit = if on { 1.0 } else { 0.08 };
+    let half = HALF;
     // From the front lip over the top to the back, in radians up from straight ahead.
     let (a0, a1) = (0.34f32, 3.72f32);
     let arc = |x: f32, r: f32| -> Vec<Vec3> {
@@ -329,14 +385,14 @@ fn lamp(b: &mut Body, head: bool) {
     let bow = |t: f32| 0.112 * (1.0 - 0.10 * t.abs().powi(4));
     let xs: Vec<f32> = (0..=8).map(|i| i as f32 / 4.0 - 1.0).collect();
     m.with(steel(if head { 0x2f6a4c } else { 0xc48f3a }, 0.24));
-    grid(&mut m, &xs.iter().map(|t| arc(t * half, bow(*t))).collect::<Vec<_>>(), &|p| v3(0.0, p.y, p.z));
-    m.with(Mat { emissive: 1.5, ..cloth(0xffe9b8) });
-    grid(&mut m, &xs.iter().map(|t| arc(t * half * 0.985, bow(*t) - 0.007)).collect::<Vec<_>>(), &|p| v3(0.0, -p.y, -p.z));
+    grid(m, &xs.iter().map(|t| arc(t * half, bow(*t))).collect::<Vec<_>>(), &|p| v3(0.0, p.y, p.z));
+    m.with(Mat { emissive: 1.5 * lit, ..cloth(0xffe9b8) });
+    grid(m, &xs.iter().map(|t| arc(t * half * 0.985, bow(*t) - 0.007)).collect::<Vec<_>>(), &|p| v3(0.0, -p.y, -p.z));
     let trim = brass().tint(1.15);
     for s in [-1.0f32, 1.0] {
         // Ends, and what holds the bulb.
         let rim = arc(s * half, bow(1.0));
-        for (off, mat, out) in [(0.0f32, brass(), s), (-0.006, Mat { emissive: 1.0, ..cloth(0xffe0a0) }, -s)] {
+        for (off, mat, out) in [(0.0f32, brass(), s), (-0.006, Mat { emissive: lit, ..cloth(0xffe0a0) }, -s)] {
             m.with(mat);
             let mid = m.vert(v3(s * (half + off), 0.012, 0.0), Vec3::X * out, Vec2::ZERO);
             let ids: Vec<u32> = rim.iter().map(|p| m.vert(*p + Vec3::X * s * off, Vec3::X * out, Vec2::ZERO)).collect();
@@ -353,7 +409,7 @@ fn lamp(b: &mut Body, head: bool) {
         let lip: Vec<Vec3> = xs.iter().map(|t| arc(t * half, bow(*t))[i]).collect();
         m.with(trim).tube(&lip, &[0.0080; 9], 7, 1.0, Vec3::Y, true);
     }
-    m.with(Mat::glow(LAMP, 6.5));
+    m.with(if on { Mat::glow(LAMP, 6.5) } else { cloth(0xd8d2c4) });
     m.cylinder(v3(-half * 0.86, 0.016, 0.004), v3(half * 0.86, 0.016, 0.004), 0.030, 0.030, 12, true);
     m.with(trim);
     m.at(v3(0.0, 0.110, 0.010), Quat::IDENTITY);
@@ -368,20 +424,6 @@ fn lamp(b: &mut Body, head: bool) {
         m.with(trim).spun(&[(0.022, 0.050), (0.010, 0.062), (0.014, 0.076), (0.0, 0.092)], 14);
         m.pop();
     }
-    m.pop();
-    b.attach(HEAD, m);
-    // A little chain with a bead on it. It swings when he turns, and that is all one hears.
-    let from = shade + v3(half - 0.020, -0.010, -0.030) * big;
-    let pts: Vec<Vec3> = (0..=3).map(|i| from - Vec3::Y * 0.052 * i as f32).collect();
-    let tip = pts[3];
-    b.rope(HEAD, pts, Chain { parent: HEAD, pts: vec![], stiff: 1.2, drag: 0.9, gravity: 1.0, wind: 0.2, keep: Keep::Nothing, swing: 1.0, next: None }, 4, &|t| if (t * 12.0) as i32 % 2 == 0 { 0.0052 } else { 0.0034 }, &|_| brass());
-    let base = b.rig.chain_base(b.rig.chains.len() - 1);
-    let mut m = Builder::new();
-    m.with(brass());
-    m.at(tip - Vec3::Y * 0.010, Quat::IDENTITY);
-    m.blob(2, |d| v3(d.x * 0.0125, d.y * 0.0180, d.z * 0.0125));
-    m.pop();
-    b.mesh.append(m.finish().rigid(base + 2));
 }
 
 /// A board on the shoulder with a fringe that has been counted.

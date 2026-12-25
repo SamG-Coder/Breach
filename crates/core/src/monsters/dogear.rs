@@ -27,7 +27,7 @@ pub const PAGES: usize = 100;
 /// How big he is beside one of his pack.
 pub const SIZE: f32 = 1.85;
 
-const AMBER: u32 = 0xffb03a;
+pub(super) const AMBER: u32 = 0xffb03a;
 const RED: u32 = 0xc23a26;
 /// How much larger his head is drawn.
 const HEAD: f32 = 1.46;
