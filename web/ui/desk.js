@@ -201,7 +201,7 @@ export default function desk(ui) {
     const four = mine() && at.kind === 'wide';
     ground.replaceChildren(wood(...size, { blotter: four ? [88, at.blotter[1], 0.9] : at.blotter }));
     pot = put(lies, coffee(at.mug[2]), four ? [at.mug[0] - 0.6, -size[1] / 2 + 5.4] : at.mug);
-    rule = make('rule', `<i></i>${tape('Nell')}`);
+    rule = make('ruler', tape('Nell'));
     rule.hidden = true;
     over.append(rule);
     if (!four && at.calendar) {
@@ -225,7 +225,7 @@ export default function desk(ui) {
     const it = a.kind === 'file' ? null : { wed: [marker(), { w: 12, h: 4, y: 2.2 }, 5], thu: [biscuit(), { w: 8, h: 8, y: 4.4 }, 0], fri: [cake(), { w: 14, h: 14, y: 8 }, words ? -4.6 : 0] }[a.day];
     if (it) put(lies, stand(it[0], it[1]), [x, y + it[2]]);
     if (!a.new?.t || !words) return;
-    const note = sticky(a.new.k, `<p>${lean(a.new.t)}</p>`, 'fresh');
+    const note = sticky(a.new.k, `<p>${lean(a.new.t)}</p>`, 'gift');
     note.foot = [6.2, 4.4];
     put(over, note, [x, y + ({ fri: 5.6, wed: -2 }[a.day] ?? 0)], true);
   }
@@ -247,7 +247,7 @@ export default function desk(ui) {
   }
   /** A wristwatch, taken off because it scratches the paper. */
   function wrist() {
-    const e = make('watch', `<svg viewBox="-60 -110 120 220" aria-hidden="true"><path class="strap" d="M-24-52-20-108H20L24-52ZM-24 52-19 104Q0 112 19 104L24 52Z"/><path class="stitch" d="M-17-56-14-104M17-56 14-104M-17 56-13 100M17 56 13 100"/><circle class="case" r="52"/><circle class="dial" r="43"/>${Array.from({ length: 12 }, (_, i) => `<path class="tick" d="M0-${i % 3 ? 36 : 32}V-40" transform="rotate(${i * 30})"/>`).join('')}<path class="hour" d="M0 7V-22"/><path class="minute" d="M0 9V-34"/><circle class="pin" r="3.600"/><path class="crown" d="M52-6h8V6h-8Z"/></svg><span class="sr"></span>`);
+    const e = make('watch', `<svg viewBox="-60 -110 120 220" aria-hidden="true"><path class="band" d="M-24-52-20-108H20L24-52ZM-24 52-19 104Q0 112 19 104L24 52Z"/><path class="stitch" d="M-17-56-14-104M17-56 14-104M-17 56-13 100M17 56 13 100"/><circle class="case" r="52"/><circle class="dial" r="43"/>${Array.from({ length: 12 }, (_, i) => `<path class="tick" d="M0-${i % 3 ? 36 : 32}V-40" transform="rotate(${i * 30})"/>`).join('')}<path class="hour" d="M0 7V-22"/><path class="minute" d="M0 9V-34"/><circle class="pin" r="3.600"/><path class="crown" d="M52-6h8V6h-8Z"/></svg><span class="sr"></span>`);
     e.foot = [3.7, 6.8];
     return e;
   }
@@ -299,7 +299,7 @@ export default function desk(ui) {
     const floor = (size[1] / 2 + at.red[1] - 5.2 * at.small) * px;
     const tops = all.map((c) => {
       const r = c.getBoundingClientRect();
-      return c.classList.contains('letter') ? Math.max(0.5 * px, Math.min(r.top, floor - r.height)) : Math.max(0.4 * px, r.top);
+      return c.classList.contains('missive') ? Math.max(0.5 * px, Math.min(r.top, floor - r.height)) : Math.max(0.4 * px, r.top);
     });
     table.style.alignItems = table.style.alignContent = 'start';
     all.forEach((c, i) => {
@@ -310,12 +310,12 @@ export default function desk(ui) {
   }
   /** Where there is no room beside the papers, the day and Nell stick out of the contract. */
   function flags() {
-    el.querySelectorAll('.flags, .offer, .peek').forEach((x) => x.remove());
+    el.querySelectorAll('.stickers, .nells, .peek').forEach((x) => x.remove());
     sure = false;
     const at = spots();
     const asks = a.can?.cover && !over_() && a.kind === 'case';
     const ask = (cls) => {
-      const n = make(`offer ${cls}`, '<span class="hand by-nell">Shall I? N.</span>', 'button');
+      const n = make(`nells ${cls}`, '<span class="hand by-nell">Shall I? N.</span>', 'button');
       n.dataset.cover = '';
       n.setAttribute('aria-label', 'Nell would do this one for you, without seals and without penalty');
       return n;
@@ -326,10 +326,10 @@ export default function desk(ui) {
       n.foot = [5.4, 3];
       return void put(over, n, at.note, true);
     }
-    const box = make('flags');
-    if (asks) box.append(ask('flag'));
+    const box = make('stickers');
+    if (asks) box.append(ask('sticker'));
     if (a.motto) {
-      const d = make('flag today', `${(DAYS[a.day] ?? '').slice(0, 3)}`, 'button');
+      const d = make('sticker today', `${(DAYS[a.day] ?? '').slice(0, 3)}`, 'button');
       d.dataset.today = '';
       d.setAttribute('aria-label', `${DAYS[a.day]}: ${a.motto}`);
       box.append(d);
@@ -464,12 +464,12 @@ export default function desk(ui) {
       const l = lines()[i];
       if (!l) continue;
       l.innerHTML = words(a.letter[i], handOf(a.id, a.kind).hand, i * 13 + 5, [from, to], n);
-      n = Math.max(n, ...[...l.querySelectorAll('.lit')].map((b) => +b.style.getPropertyValue('--i') + 1));
+      n = Math.max(n, ...[...l.querySelectorAll('.proof')].map((b) => +b.style.getPropertyValue('--i') + 1));
     }
     post.style.setProperty('--lit', `${LIT}s`);
     return n;
   }
-  const prove = () => measure([...post.querySelectorAll('.lit')].map((b) => b.getBoundingClientRect()));
+  const prove = () => measure([...post.querySelectorAll('.proof')].map((b) => b.getBoundingClientRect()));
   /** Which of the three could be won at all: without a marker or a hot mug there is nothing to miss. */
   const given = () => SEALS.map((s, i) => [...s, a.seals[i]]).filter((s, i) => (i === 1 ? a.coffee !== 'none' || a.seals[1] : i === 2 ? a.can?.mark || a.seals[2] : true));
 
@@ -478,14 +478,14 @@ export default function desk(ui) {
     if (slip) return;
     const who = { shown: 'by Dom', covered: 'by Nell' }[a.state];
     slip = make(
-      'slip',
+      'finding',
       `${clip()}<header><h3>${a.answer ? `Breach of clause ${a.answer}` : 'Kept'}${who ? `<small>, ${who}</small>` : ''}</h3>${a.paid ? `<span class="paid">${icon('pay')}<b>${a.paid}</b> paid</span>` : ''}</header><p>${lean(a.why ?? '')}</p>
       <footer>${a.seals ? `<ul class="given">${given().map(([pic, yes, no, on]) => `<li class="${on ? 'on' : 'off'}">${wax(pic, on)}<span>${on ? yes : no}</span></li>`).join('')}</ul>` : '<span></span>'}<button class="btn" data-next>${a.last ? (a.kind === 'file' ? 'Take it with you' : 'That was all') : el.dataset.room === 'low' ? 'Next' : 'Next case'}</button></footer>`,
       'section'
     );
     top.append(slip);
     el.classList.add('is-over');
-    el.querySelectorAll('.offer').forEach((x) => x.remove());
+    el.querySelectorAll('.nells').forEach((x) => x.remove());
     legends();
     if (el.dataset.room !== 'low') {
       const px = rem();
@@ -542,7 +542,7 @@ export default function desk(ui) {
     cues = [];
     el.classList.add('hurry');
     torch?.classList.add('aside');
-    if (!post.querySelector('.lit')) lightUp();
+    if (!post.querySelector('.proof')) lightUp();
     if (before && !mine()) hand.printed(a.answer);
     prove();
     finding();
@@ -585,7 +585,7 @@ export default function desk(ui) {
     const was = letter({ id: '4', letter: f.letter, from: f.from ?? 'A passenger' });
     was.classList.add('was');
     post = letter(a);
-    const pages = make('pages');
+    const pages = make('both');
     pages.append(one, two);
     table.classList.add('four');
     table.append(pages, was, post);
@@ -683,7 +683,7 @@ export default function desk(ui) {
   }
   /** She has asked. One yes is polite, two are a yes. */
   function cover() {
-    const n = el.querySelector('.offer');
+    const n = el.querySelector('.nells');
     if (!n || over_() || hand.busy) return;
     if (!sure) {
       sure = true;
@@ -735,7 +735,7 @@ export default function desk(ui) {
 
   /** Columns of things the cursor can stand on: the clauses and KEPT, the sentences, and Nell. */
   const columns = () =>
-    [[...(mine() ? [pen?.box] : rows().map((r) => r.querySelector('.clause'))), hand.for(0)?.grip], a.can?.mark ? lines() : [], [...el.querySelectorAll('.flag, .offer')]].map((c) => c.filter((x) => x && !x.disabled && x.offsetParent)).filter((c) => c.length);
+    [[...(mine() ? [pen?.box] : rows().map((r) => r.querySelector('.clause'))), hand.for(0)?.grip], a.can?.mark ? lines() : [], [...el.querySelectorAll('.sticker, .nells')]].map((c) => c.filter((x) => x && !x.disabled && x.offsetParent)).filter((c) => c.length);
   /** Where the cursor last stood in each of them. */
   const stood = [];
   function walk(dx, dy) {
@@ -763,7 +763,7 @@ export default function desk(ui) {
     if (over_()) {
       if (!yes && act !== 'call' && act !== 'use') return false;
       // While somebody else still has the stamp, one can only watch.
-      if (!e.repeat && (slip || post.querySelector('.lit'))) next();
+      if (!e.repeat && (slip || post.querySelector('.proof'))) next();
       return used();
     }
     if (mine() && !pen.done && (yes || act === 'call')) {

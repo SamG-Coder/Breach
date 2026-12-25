@@ -1,1 +1,140 @@
-/* Nothing yet. */
+/* The meeting: see meet.js. The room stays visible, so nothing here has a background except what is made of paper. */
+.meeting { --bob: 0; --sleep: 0; color: rgb(var(--ink)); cursor: default; touch-action: none; }
+.meeting .sight { position: absolute; left: 0; top: 0; width: 34rem; height: 34rem; pointer-events: none; }
+.meeting .table-top { position: absolute; left: 0; bottom: 0; width: 100%; height: 11rem; pointer-events: none; }
+
+/* ------------------------------------------------------------ What she says */
+
+.meeting .says { position: absolute; left: 50%; top: calc(2.2rem + var(--st)); translate: -50% 0; width: calc(100% - 2 * (var(--side) + 16rem)); display: grid; justify-items: center; transform: translateY(calc(var(--bob) * 0.5rem)); pointer-events: none; }
+.meeting .line { grid-area: 1 / 1; max-width: 46rem; animation: comes 0.16s ease-out both; }
+.meeting .line.leave { animation: goes 0.16s ease-in both; }
+.meeting .line > p { padding: 1.15rem 2.6rem 1.2rem; font: 500 2.1rem/1.3 var(--f-book); color: rgb(var(--ink) / 0.66); text-wrap: balance; }
+/* The word on which it falls. One can see it from the first moment, long before anybody has to decide. */
+.meeting .line b { font-weight: 700; padding: 0 0.16em 0.02em; margin: 0 -0.05em; color: rgb(var(--ink) / 0.86); box-shadow: inset 0 -0.09em 0 rgb(var(--ink) / 0.8), inset 0 0 0 0.05em rgb(var(--ink) / 0.24); }
+.meeting .syl { transition: color 0.07s; }
+.meeting .syl.spoken { color: rgb(var(--ink)); }
+.meeting .hit b:has(.spoken) { background: rgb(var(--amber)); animation: hits 0.28s ease-out; }
+.meeting .hit { animation: struck 0.22s ease-out; }
+@keyframes hits { from { background: #fff3cc; scale: 1.14; } }
+@keyframes struck { 0% { transform: none; } 25% { transform: translateY(0.32rem); } 100% { transform: none; } }
+/* Nell's. It goes where the voice goes. */
+.meeting .pencil { position: absolute; z-index: 1; left: -0.6rem; top: -1.95rem; width: 1.1rem; height: 2.42rem; overflow: visible; opacity: 0; transition: opacity 0.12s; transform-origin: 50% 100%; }
+.meeting .pencil .wood { fill: rgb(var(--amber)); }
+.meeting .pencil .lead { fill: rgb(var(--ink)); }
+.meeting .pencil .line_ { fill: none; stroke: rgb(var(--ink)); stroke-width: 1.8; stroke-linejoin: round; }
+
+/* ------------------------------------------------------------ How it was */
+
+.meeting .hows { position: absolute; inset: 0; pointer-events: none; }
+.meeting .how { position: absolute; display: flex; align-items: center; gap: 0.7rem; translate: 0 -50%; animation: comes 0.1s ease-out both; }
+.meeting .how.leave { animation: goes 0.18s ease-in both; }
+.meeting .how .ring { width: 6.4rem; height: 6.4rem; flex: none; animation: none; }
+.meeting .how span { padding: 0.35rem 0.9rem 0.38rem; background: color-mix(in srgb, rgb(var(--paper)) 45%, #fff); box-shadow: inset 0 0 0 1px rgb(var(--ink) / 0.4), var(--lies); font: 700 1.42rem/1.25 var(--f-type); letter-spacing: -0.02em; white-space: nowrap; }
+.meeting .how.bare span { font-weight: 500; }
+.meeting .ring .disc { fill: color-mix(in srgb, rgb(var(--paper)) 45%, #fff); fill-opacity: 0.94; }
+.meeting .ring .line { stroke: rgb(var(--ink)); }
+.meeting .ring .mark { fill: rgb(var(--dry)); }
+.meeting .ring .mark rect { stroke: none; }
+.meeting .ring.g-letter .line { stroke: rgb(var(--ink)); }
+.meeting .ring .exact { stroke: none; }
+
+/* What one has signed so far lies on the table. */
+.meeting .signed-for { position: absolute; right: calc(1.6rem + var(--sr)); bottom: calc(1.2rem + var(--sb)); display: flex; flex-direction: row-reverse; gap: 0.5rem; pointer-events: none; }
+.meeting .signed-note { width: 11rem; min-height: 7.4rem; padding: 1rem 0.8rem 2.6rem; font-size: 1.14rem; }
+.meeting .signed-note .print { right: 0.1rem; bottom: 0.1rem; }
+
+/* ------------------------------------------------------------ The agenda: first the rule, then only the marks */
+
+.meeting .agenda { position: absolute; left: 50%; bottom: calc(1.4rem + var(--sb)); translate: -50% 0; display: grid; justify-items: center; pointer-events: none; }
+.meeting .agenda .what { width: 30rem; margin-bottom: 0.7rem; padding: 0.9rem 1.6rem 1.05rem; text-align: center; background: var(--grain), color-mix(in srgb, rgb(var(--paper)) 55%, #fff); box-shadow: var(--lies); transition: opacity 0.25s, transform 0.3s; }
+.meeting .agenda small { font: 700 0.98rem/1.2 var(--f-type); color: rgb(var(--ink) / 0.72); }
+.meeting .agenda h2 { font: 700 1.8rem/1.15 var(--f-book); }
+.meeting .agenda .law { height: auto; margin-top: 0.35rem; background: none; box-shadow: none; font: italic max(1.2rem, 17px)/1.34 var(--f-book); text-wrap: balance; }
+.meeting .agenda.small .what { opacity: 0; transform: translateY(2rem); }
+.meeting .agenda ol { display: flex; gap: 0.32rem; padding: 0.42rem 0.7rem; background: color-mix(in srgb, rgb(var(--paper)) 50%, #fff); box-shadow: var(--lies); }
+.meeting .agenda li { --t: 0; position: relative; width: 1.7rem; height: 1.7rem; border-radius: 50%; box-shadow: inset 0 0 0 0.12rem rgb(var(--ink) / 0.34); }
+.meeting .agenda li.next { box-shadow: inset 0 0 0 0.2rem rgb(var(--ink)); }
+/* The same mark as in the ring: left of the middle was early, right of it was late. */
+.meeting .agenda li i { position: absolute; left: 50%; top: 50%; width: 0.36rem; height: 0.95rem; margin: -0.475rem -0.18rem; opacity: 0; background: rgb(var(--dry)); transform: translateX(calc(var(--t) * 0.52rem)); }
+.meeting .agenda li:is(.h-dot, .h-polite, .h-late) { box-shadow: inset 0 0 0 0.12rem rgb(var(--ink) / 0.8); }
+.meeting .agenda li:is(.h-dot, .h-polite, .h-late) i { opacity: 1; }
+.meeting .agenda li.exact { background: rgb(var(--dry)); box-shadow: none; }
+.meeting .agenda li.exact i { left: 50%; width: 0.42rem; height: 0.8rem; margin: -0.55rem -0.2rem; background: none; border: solid #fff; border-width: 0 0.2rem 0.2rem 0; transform: rotate(42deg); }
+.meeting .agenda li.h-sat { box-shadow: inset 0 0 0 0.12rem rgb(var(--ink) / 0.8); }
+.meeting .agenda li.h-sat i { opacity: 1; width: 0.9rem; height: 0.18rem; margin: -0.09rem -0.45rem; background: rgb(var(--ink)); transform: none; }
+.meeting .agenda li.h-missed { box-shadow: none; border: 0.12rem dashed rgb(var(--ink) / 0.5); }
+.meeting .agenda li.h-signed { border-radius: 0; background: rgb(var(--stamp)); box-shadow: none; }
+.meeting .agenda li.h-signed i { opacity: 1; width: 1.2rem; height: 0.2rem; margin: -0.1rem -0.6rem; background: #fff; transform: rotate(-24deg); }
+
+.meeting .skip { position: absolute; left: calc(var(--side) + var(--sl)); bottom: calc(1.3rem + var(--sb)); padding: 0.45rem 0.9rem; font: italic 1.08rem/1.2 var(--f-book); background: rgb(var(--paper) / 0.86); box-shadow: inset 0 0 0 1px rgb(var(--ink) / 0.35); }
+.meeting .skip:hover { background: rgb(var(--paper)); }
+.meeting .nodder { display: none; }
+
+/* Four times with the plant, and one is asleep. */
+.meeting .lids { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.meeting .lids i { position: absolute; left: -12%; right: -12%; height: 56%; background: #14131c; transition: transform 0.5s cubic-bezier(0.4, 0, 0.6, 1); }
+.meeting .lids i:first-child { top: 0; border-radius: 0 0 50% 50% / 0 0 24% 24%; transform: translateY(calc(-104% + var(--sleep) * 60%)); }
+.meeting .lids i:last-child { bottom: 0; border-radius: 50% 50% 0 0 / 24% 24% 0 0; transform: translateY(calc(104% - var(--sleep) * 30%)); }
+.meeting .asleep .lids i { transform: none; transition-duration: 0.24s; }
+.meeting .asleep:not(.is-over) .agenda { opacity: 0; }
+.meeting.is-over .lids i:first-child { transform: translateY(-104%); }
+.meeting.is-over .lids i:last-child { transform: translateY(104%); }
+.meeting.is-over :is(.agenda, .skip, .nodder, .signed-for, .says, .hows, .sight, .table-top) { opacity: 0; transition: opacity 0.2s; }
+
+/* ------------------------------------------------------------ The minutes */
+
+.meeting .minutes { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 38rem; padding: 2.4rem 2.8rem 1.8rem 3.4rem; box-shadow: var(--lifted); font: max(1.2rem, 17px)/1.4 var(--f-type); animation: slips 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.meeting .minutes .clip { position: absolute; left: 1.2rem; top: -1.1rem; height: 4rem; width: 1.6rem; }
+.meeting .minutes header { padding-bottom: 0.8rem; border-bottom: 0.16rem solid rgb(var(--ink)); }
+.meeting .minutes small { font: 700 1rem/1.2 var(--f-type); color: rgb(var(--ink) / 0.72); }
+.meeting .minutes h2 { font: 700 2rem/1.15 var(--f-book); }
+.meeting .minutes header p { font-size: 1.08rem; }
+.meeting .minutes .reached { margin: 1rem 0 0.4rem; font: 700 max(1.42rem, 19px)/1.32 var(--f-type); letter-spacing: -0.02em; text-wrap: balance; }
+.meeting .bound { position: relative; margin-top: 0.8rem; padding: 0.6rem 0 0.2rem; }
+.meeting .bound h3 { font: 700 1.05rem/1.3 var(--f-type); color: rgb(var(--ink) / 0.72); }
+.meeting .bound li { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; border-bottom: 0.12rem dotted rgb(var(--ink) / 0.5); }
+.meeting .bound .signed { flex: none; height: 2.3rem; width: 8.5rem; margin-bottom: -0.3rem; }
+.meeting .bound .print { right: 7.5rem; top: 0.8rem; rotate: -4deg; opacity: 0; }
+.meeting .bound .print.on { opacity: 1; animation: lands 0.2s cubic-bezier(0.55, 0, 0.9, 0.45) both; }
+.meeting .minutes .after { display: flex; align-items: center; gap: 1.6rem; margin-top: 1.2rem; }
+.meeting .minutes figure { flex: none; width: 7.4rem; margin: 0; }
+.meeting .minutes figure .ring { width: 100%; height: 7.4rem; animation: none; }
+.meeting .minutes .ring.all .mark { fill-opacity: 0.42; mix-blend-mode: multiply; }
+.meeting .minutes figcaption { display: flex; justify-content: space-between; margin-top: 0.2rem; font: italic 1rem/1.2 var(--f-book); }
+.meeting .hands div { display: flex; gap: 0.3rem; margin-bottom: 0.3rem; }
+.meeting .hands svg.i { width: 2.1rem; height: 2.1rem; color: rgb(var(--dry)); }
+.meeting .hands p { font: max(1.12rem, 16px)/1.36 var(--f-book); }
+.meeting .minutes footer { display: flex; justify-content: flex-end; margin-top: 1.1rem; }
+
+/* ------------------------------------------------------------ Fingers */
+
+.touch .meeting .nodder { display: grid; place-items: center; position: absolute; right: calc(var(--tr) + (2.25 - 0.8) * var(--tu)); bottom: calc(var(--sb) + (2.18 - 0.8) * var(--tu)); width: calc(1.6 * var(--tu)); height: calc(1.6 * var(--tu)); border-radius: 50%; background: rgb(var(--paper) / 0.94); box-shadow: 0 0 0 2px rgb(var(--ink) / 0.6), var(--lies); }
+.touch .meeting .nodder svg.i { width: 45%; height: 45%; margin-top: -0.7rem; }
+.touch .meeting .nodder span { position: absolute; bottom: 17%; font: 700 1rem/1 var(--f-cond); font-stretch: 76%; text-transform: uppercase; }
+.touch .meeting .nodder:active { background: rgb(var(--amber)); transform: scale(0.94); }
+.lefty.touch .meeting .nodder { right: auto; left: calc(var(--tl) + (2.25 - 0.8) * var(--tu)); }
+.touch .meeting .says { top: calc(0.6rem + var(--st)); width: calc(100% - 2 * max(13rem + var(--sl), 14rem)); }
+.low .meeting .line > p { padding: 0.75rem 1.8rem 0.8rem; font-size: max(1.56rem, 19px); line-height: 1.24; }
+.touch .meeting .skip { min-height: 36px; bottom: calc(0.5rem + var(--sb)); }
+.low .meeting .agenda { bottom: calc(0.5rem + var(--sb)); }
+.low .meeting .agenda .what { width: 24rem; padding: 0.5rem 1rem 0.6rem; margin-bottom: 0.4rem; }
+.low .meeting .agenda h2 { font-size: 1.4rem; }
+.low .meeting .agenda li { width: 1.45rem; height: 1.45rem; }
+.low .meeting .signed-note { width: 9rem; min-height: 5.8rem; padding: 0.7rem 0.6rem 2.2rem; font-size: 1.02rem; }
+.touch .meeting .signed-for { right: auto; left: calc(var(--sl) + 0.4rem); bottom: calc(3.4rem + var(--sb)); flex-direction: row; }
+.low .meeting .how .ring { width: 5rem; height: 5rem; }
+.low .meeting .minutes { width: 46rem; max-height: calc(100dvh - 1rem); padding: 1.1rem 1.8rem 0.9rem 3rem; line-height: 1.3; }
+.low .meeting .minutes .reached { margin: 0.5rem 0 0.1rem; }
+.low .meeting .minutes .after { margin-top: 0.5rem; }
+.low .meeting .minutes figure { width: 5rem; }
+.low .meeting .minutes figure .ring { height: 5rem; }
+.low .meeting .minutes header { padding-bottom: 0.35rem; }
+.low .meeting .minutes h2 { font-size: 1.5rem; }
+.low .meeting .minutes footer { position: absolute; right: 1.4rem; top: 1rem; margin: 0; }
+.low .meeting .bound { margin-top: 0.3rem; padding: 0.2rem 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .meeting .hit, .meeting .hit b:has(.spoken) { animation: none; }
+  .meeting .line, .meeting .how, .meeting .minutes { animation: appear 0.12s both; }
+  .meeting .lids i { transition-duration: 0.01s; }
+}

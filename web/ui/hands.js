@@ -77,8 +77,8 @@ export function words(text, hand, seed, lit = null, first = 0) {
       const from = at;
       at += w.length;
       const on = lit && from < lit[1] && at > lit[0];
-      const letters = on ? [...w].map((c, i) => (from + i >= lit[0] && from + i < lit[1] ? `<b class="lit" style="--i:${n++}">${/\s/.test(c) ? '\u00a0' : esc(c)}</b>` : esc(c))).join('') : esc(w);
-      if (/^\s*$/.test(w)) return on ? `<b class="lit gap" style="--i:${n - 1}"> </b>` : ' ';
+      const letters = on ? [...w].map((c, i) => (from + i >= lit[0] && from + i < lit[1] ? `<b class="proof" style="--i:${n++}">${/\s/.test(c) ? '\u00a0' : esc(c)}</b>` : esc(c))).join('') : esc(w);
+      if (/^\s*$/.test(w)) return on ? `<b class="proof gap" style="--i:${n - 1}"> </b>` : ' ';
       return even ? `<i class="w">${letters}</i>` : `<i class="w" style="--y:${((die() - 0.5) * 0.07).toFixed(3)}em;--r:${((die() - 0.5) * 1.5).toFixed(2)}deg">${letters}</i>`;
     })
     .join('');
@@ -87,7 +87,7 @@ export function words(text, hand, seed, lit = null, first = 0) {
 export function letter({ id = '', kind = 'case', letter: lines = [], from = '' }, { pick = false } = {}) {
   const h = handOf(id, kind);
   const el = document.createElement('article');
-  el.className = `letter p-${h.paper} h-${h.hand}${h.photo ? ' has-photo' : ''}`;
+  el.className = `missive p-${h.paper} h-${h.hand}${h.photo ? ' has-photo' : ''}`;
   el.style.setProperty('--pen-in', h.ink);
   el.dataset.hand = h.hand;
   el.innerHTML = `<div class="paper">${h.head ?? ''}<p class="text">${h.photo ?? ''}${lines.map((t, i) => `<span class="line" data-mark="${i}"${pick ? ' role="button" tabindex="0" aria-pressed="false"' : ''}>${words(t, h.hand, i * 13 + 5)}</span>`).join(' ')}</p><footer><span class="sign">${esc(from)}</span>${h.drawn ? `<svg class="drawn" viewBox="0 0 100 74" aria-hidden="true">${DRAWN[h.drawn]}</svg>` : ''}</footer></div>`;
