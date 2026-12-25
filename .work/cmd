@@ -1,1 +1,1 @@
-shot fx .work/out/c_%.png what=stamp+impact+fold+crowd+edge fast=1 stamp.k=-1.5,0.02,0.4 impact.k=1,2,5.4,5.82 fold.k=35,100 warm=4
+shot looks .work/out/d%.png slot=you row=outfit turn=0.4,3.6 shot=whole cols=6 -- slot=you row=outfit set=bottoms:1,frame:5 turn=0.4 shot=whole cols=6 -- row=frame turn=0.3 shot=whole cols=6 -- row=face:0-11 turn=0.6 shot=face cols=6 -- slot=you row=hair.cut turn=0.5 shot=bust cols=8 fast=1 warm=4
