@@ -2,34 +2,42 @@
 
 What a comics editor and a UI designer take from the 68 free pages, and what Breach should do about it.
 
-**Read:** all 68 pages of the publisher's own preview (link at the end), each one enlarged to about 920 x 1300
-pixels, some parts to four times their size. Two pages (22 and 55) loaded only at the second attempt.
-**Page numbers** are the reader's, 1 to 68; the number printed in the book is always two lower. Pages 1 to 4 are
-cover, blank, title and contents, page 68 is a bonus text page. The story is pages **5 to 67, 63 pages**, and every
-share below is a share of those 63.
-**Counted by hand:** frames and words (words within about 5 percent; sound letters left out).
-**Measured on the captures:** black, grey and white, the tilt of frames, sizes. **(view)** marks my reading.
-**Limits:** the English edition, so balloon lettering and small sound words are the translator's. The page reads from
-right to left: for our pages mirror every left and right. Too small to read even enlarged: the job list on 24 (in
-part) and the monitor on 66. No dialogue is quoted; names and skills are left out on purpose.
+- **Read:** all 68 pages of the publisher's own preview (link at the end), each one enlarged to about 920 x 1300
+  pixels, some parts to four times their size. Two pages (22 and 55) loaded only at the second attempt.
+- **Page numbers** are the reader's, 1 to 68; the number printed in the book is always two lower. Pages 1 to 4 are
+  cover, blank, title and contents, page 68 is a bonus text page. The story is pages **5 to 67, 63 pages**, and
+  every share below is a share of those 63.
+- **Counted by hand:** frames and words (words within about 5 percent; sound letters left out).
+- **Measured on the captures:** black, grey and white, the tilt of frames (in steps of a quarter degree), sizes.
+  **(view)** marks my reading.
+- **Limits:** the English edition, so balloon lettering and small sound words are the translator's. The page reads
+  from right to left: for our pages mirror every left and right. Too small to read even enlarged: the job list on
+  24 (in part) and the monitor on 66. No dialogue is quoted; names and skills are left out on purpose.
 
 ## The chapter in ten lines
 
-1. **Tilt means danger.** In calm scenes rows are straight to within 0.2 degrees. With blows they lean 2 to 8.5.
-2. **Words and blows are kept apart in time.** 15 words on a page with blows, 78 on a page of talk between fights.
+1. **Tilt means danger.** In calm scenes rows are straight to within a quarter of a degree. With blows they
+   lean, mostly by 3 degrees, at most by 8.5.
+2. **Words and blows are kept apart in time.** 15 words on a page with blows, 78 on a page of talk between
+   fights.
 3. **No damage number and no enemy health bar on 63 pages.** One single hit caption, for the first critical hit.
-4. **Skill names stand in the pose** (winding up, landing), never in the fast movement, and never on face or hands.
-5. **A window is a thing in the room.** One sees it from the front, from behind with mirrored writing, half hidden.
-6. **Big pictures come right after a turn** (9 of 13); the frame just before the turn is small and open.
+4. **Skill names stand in the pose** (winding up, landing), never in the fast movement, and never on face or
+   hands.
+5. **A window is a thing in the room.** One sees it from the front, from behind with mirrored writing, half
+   hidden.
+6. **Big pictures come right after a turn** (9 of 13); the frame just before the turn is mostly small and
+   unfinished.
 7. **The blow itself is skipped.** Threat, slip, look, result; the result gets the most room.
-8. **Size is mood.** The boss is small while the hero is sure of himself, and nearly three times larger when he is not.
+8. **Size is mood.** The boss is small while the hero is sure of himself, and nearly three times larger when he
+   is not.
 9. **Black belongs to the machine.** Only two pages are really black: the login tunnel and the world counter.
 10. **Real life is never without the game.** On 16 of 16 pages a game is in the picture or in the talk.
 
 ## 1. Page log
 
-*World:* O old game, R real life, L login space, G game, +M with memory in it. *Pull:* what sends the eye on. A dot
-(●) marks a left-hand page that ends open (question, broken word, somebody arriving, blow in mid-air): 23 of 32.
+*World:* O old game, R real life, L login space, G game, +M with memory in it. *Pull:* what sends the eye on. A
+dot (●) marks a left-hand page that ends open (question, broken word, somebody arriving, blow in mid-air): 23 of
+32.
 
 | Page | Frames | How it is cut | What happens | Words | World | Tone | Pull |
 |---|---|---|---|---|---|---|---|
@@ -52,15 +60,15 @@ part) and the monitor on 66. No dialogue is quoted; names and skills are left ou
 | 21 | 7 | three, two, flat strip, wide | Hesitation in tiny frames, his house, then only things: open case, visor. The purchase is left out | 18 | R | quiet | ● the visor waits |
 | 22 | 6 | strip, two, three | He reads up on the game over a snack; the world's background runs along in boxes | 63 | R+M | ritual | - |
 | 23 | 3 | strip, band, large | Visor on, from the front and at once from the side | 36 | R | collected | ● he counts back to his last good game |
-| 24 | 2 | small, 56%; a heading window lies across the gap | Login; barefoot in a white void before a big leaning pane; first the job | 31 | L | curious | - |
+| 24 | 2 | 30% and 56%; a heading window lies across the gap | Login; barefoot in a white void before a big leaning pane; first the job | 31 | L | curious | - |
 | 25 | 5 | strip, one without frame, two, strip | Job, origin with price and gain, then looks: a handsome standard figure | 93 | L | delight | ● a vow with a clenched fist |
 | 26 | 2 | 63% and a strip; a figure of 96% page height over both | The result: half naked and masked; beside it a list with four empty lines | 29 | L | the big gag | eyes closed, he asks to explain |
 | 27 | 5 | two, two, one with the figure poking out | The reasons as a small lecture: sell the armour, triple the money, buy the only full mask | 92 | L | mock logic | - |
-| 28 | 6 | two, two, strip, one without frame | Name in two frames; lie down; prologue skipped; welcome line | 101 | L, R | hurried | - |
+| 28 | 6 | two, two, strip, one without frame | Name in two frames; lie down; prologue skipped; welcome line | 101, of these 43 prologue | L, R | hurried | - |
 | 29 | 4 | large, hairline, slit, lens | Black tunnel of light squares; then an eyelid opens in three steps onto a small bird | 5 | L, G | awe | ● the eye is half open |
 | 30-31 | 2 | double page cut like 6-7 (strip leans 6°) | The forest; he from behind in the light, 19% of the height; the logo in the corner | 3 | G | wide, silent | ● he has no idea where he is |
 | 32 | 4 | two, strip, large with the crest through the frame | No town: his origin dropped him somewhere. Map with three dots, then the status screen | 49, plus 30 figures | G | sober | - |
-| 33 | 4 | the first horizontal tilts: large, two, large | We look over the enemy's shoulder while he ponders his numbers; the axe comes down | 22 | G | suspense, grinning | ● he hangs in mid-leap |
+| 33 | 4 | the first horizontal tilts: large, two, large | We look past the enemy's legs and axe down at him while he ponders his numbers; the axe comes down | 22 | G | suspense, grinning | ● he hangs in mid-leap |
 | 34 | 4 | large, two, large | Eye to eye; blades appear out of small squares | 16 | G | eager | - |
 | 35 | 4 | large, two, large; gaps lean 7°, uprights 10° | Charge, dive, narrowed eye, goblin in pieces | 0 | G | fast | the result |
 | 36 | 5 | large, two, two | It turns into squares; level; dropped axe; the rule about wear | 57 | G | cool | - |
@@ -134,17 +142,21 @@ wide, two small, one wide** (33, 34, 35, 38, 39, 54), mostly with the largest la
 | Boss | 52-65 | 22% | 18 | 3.1 |
 | Coda | 66-67 | 3% | 61 | 3.5 |
 
-- After the kick nobody strikes a blow for **25 pages**, 40 percent of the chapter. What carries them: a promise in the
-  first picture, a small joke on almost every page, and a question that stays open (what will he play?).
-- **The face is earned in three steps:** mask (5-7), visor (8), bare (11). **The title in four:** nameless poster (12),
-  whole poster (20), login (24), the logo over the world itself (30).
-- 6-7 and 30-31 have the *same* composition: three quarters picture, one leaning strip with his head, lettering in the
-  lower corner. The first world he kicked; this one leaves him small. One feels the rhyme without noticing it.
-- There are two last hooks of different size: the poison (a matter of minutes) and the counter (the whole series).
+- After the kick nobody strikes a blow for **25 pages**, 40 percent of the chapter. What carries them: a promise
+  in the first picture, a small joke on almost every page (view), and a question that stays open: what will he
+  play?
+- **The face is earned in three steps:** mask (5-7), visor (8), bare (11). **The title in four:** nameless
+  poster (12), whole poster (20), login (24), the logo over the world itself (30).
+- 6-7 and 30-31 have the *same* composition: three quarters picture, one leaning strip with his head, lettering
+  in the lower corner. The first world he kicked; this one leaves him small. One feels the rhyme without
+  noticing it.
+- There are two last hooks of different size: the poison (a matter of minutes) and the counter (the whole
+  series).
 
 ## 3. Character creation
 
-**Length:** login to name is 4 1/3 pages (7 percent), 16 frames, about 260 words. Only two questions are discussed.
+**Length:** login to name is 4 1/3 pages (7 percent), 16 frames, about 260 words. Only two questions are
+discussed.
 
 | Order | Page | How it is told |
 |---|---|---|
@@ -157,24 +169,26 @@ wide, two small, one wide** (33, 34, 35, 38, 39, 54), mostly with the largest la
 | 6. Confirmation | 26 | A plain question, two buttons of the same size |
 | 7. Name | 28 | Keyboard; a second frame derives it from his real name |
 
-- **Staging.** A white void without floor or walls. He is there in his *real* body, barefoot, in the T-shirt from his
-  room; the avatar appears only as a wire figure, a doll and then as the result. The pane leans away and is hardly
-  legible: only its heading and the finger count. In the next frame we stand *behind* it, the writing is mirrored and
-  his thinking face looks through the list. Reading a menu is drawn as acting.
-- **Consequences in five stages.** (1) He says the trade in one sentence. (2) A sum. (3) A list in which the empty
-  places are printed, four times nothing. (4) The world at once: no town (32), three points of toughness (32-33). (5) The
-  fights: no armour (56), one hit would end it (58), one point gone (64). Origin also moves the *plot*: the girl waits in
-  a town he never entered (47, 51).
-- **Comedy.** Planted twenty pages earlier (he always fights like this: 5-7, 15). Then a false promise: a handsome doll
-  and a vow to be serious, last frame before the turn. Turn: result, full length, deadpan, no comment. Only then the
-  explanation, in the form of a sober lecture, and it is *convincing*. The joke is that the sum adds up. He finds
-  it embarrassing himself, which keeps us on his side. Beside the figure a polite machine asks an ordinary question.
+- **Staging.** A white void without floor or walls. He is there in his *real* body, barefoot, in the T-shirt
+  from his room; the avatar appears only as a wire figure, a doll and then as the result. The pane leans away
+  and is hardly legible: only its heading and the finger count. In the next frame we stand *behind* it, the
+  writing is mirrored and his thinking face looks through the list. Reading a menu is drawn as acting.
+- **Consequences in five stages.** (1) He says the trade in one sentence. (2) A sum. (3) A list in which the
+  empty places are printed, four times nothing. (4) The world at once: no town (32), three points of toughness
+  (32-33). (5) The fights: no armour (56), one hit would end it (58), one point gone (64). Origin also moves the
+  *plot*: the girl waits in a town he never entered (47, 51).
+- **Comedy.** Planted twenty pages earlier (he always fights like this: 5-7, 15). Then a false promise: a
+  handsome doll and a vow to be serious, last frame before the turn. Turn: result, full length, deadpan, no
+  comment. Only then the explanation, in the form of a sober lecture, and it is *convincing*. The joke is that
+  the sum adds up. He finds it embarrassing himself, which keeps us on his side. Beside the figure a polite
+  machine asks an ordinary question.
 
 ## 4. The interface on the page
 
-**The common look.** Pale glass, a white double line with a soft grey glow outside, condensed upright sans in capitals:
-label thin, name heavy, hairline, one sentence. Plates measure about a third of the page's width and a tenth of its
-height. Leaning in perspective = the thing in the room, for him. Flat = for us. Twice both stand side by side (32, 63).
+**The common look.** Pale glass, a white double line with a soft grey glow outside, condensed upright sans in
+capitals: label thin, name heavy, hairline, one sentence. Plates measure about a third of the page's width and a
+tenth of its height. Leaning in perspective = the thing in the room, for him. Flat = for us. Twice both stand
+side by side (32, 63).
 
 | Element | Pages | Form and line | Place | When, and when not |
 |---|---|---|---|---|
@@ -195,51 +209,54 @@ height. Leaning in perspective = the thing in the room, for him. Flat = for us. 
 | Play time | 49 | leaning pane, big grey digits | lower corner | tells of 2.5 hours in one frame |
 | Place name | 45 | old serif, two lines, no box | in the sky | on arrival |
 | Player names | 47 | small grey sans, no box | over the heads of passers-by | only in town; not on the knight, not on him in a fight |
-| Bad state | 63 | beep; pane half covered by his head; then a frame of its own with an inner box | behind him, then full width | the only time a window stops everything |
+| Bad state | 63 | beep; pane half covered by his head; then a frame of its own with an inner box | behind him, then full width | the only time a window stops a fight |
 | HP | 64, 65 | the line from 32, reduced to what changed | above his head; from behind mirrored; beside his face | only when a point is lost, and then his balloon covers part of it |
 | World counter | 67 | white on black, the largest type apart from sounds | whole frame | last picture |
 
 **Never seen:** damage numbers, enemy bars, cooldowns, a minimap, quest markers, control prompts.
 
-**Voices, told apart by frame and type alone.** Speech: round balloon, thin line. Shout: four to seven corners, thick
-line. Thought: slanted letters without any frame, two to nine
-words a piece in a fight, laid in the white along the eye's path. His own
-explaining: box with one line. Narrator and rules: box with a double line, stepped. System: glowing double line, sans.
-Places and bosses: old serif. Soon one knows who is talking before reading a word (view).
+**Voices, told apart by frame and type alone.** Speech: round balloon, thin line. Shout: four to seven corners,
+thick line. Thought: slanted letters without any frame, two to nine words a piece in a fight, laid in the white
+along the eye's path. His own explaining: box with one line. Narrator and rules: box with a double line,
+stepped. System: glowing double line, sans. Places and bosses: old serif. Soon one knows who is talking before
+reading a word (view).
 
-**Sounds** have four shapes. Solid brush strokes: something fast. Hollow letters with a torn outline, as tall as the
-figures and *behind* them: something heavy (7, 38, 41, 48). Small letters in a spiky bubble: keys, voices, rustling.
-Letters that run across a gap: they tie cause to effect (12, 29, 48, 59).
+**Sounds** have four shapes. Solid brush strokes: something fast. Hollow letters with a torn outline, as tall as
+the figures and *behind* them: something heavy (7, 38, 41, 48). Small letters in a spiky bubble: keys, voices,
+rustling. Letters that run across a gap: they tie cause to effect (12, 29, 48, 59).
 
 **How information arrives without stopping the action**
 
-1. *Apart in time.* Numbers before the fight (32) and after it (36, 42, 49). In between at most one system message a page.
+1. *Apart in time.* Numbers before the fight (32) and after it (36, 42, 49). In between at most one system
+   message a page.
 2. *In still phases.* Wind-up, landing, crossed blades, drawing a weapon.
 3. *One word* where a sentence would do elsewhere.
-4. *The body is the display.* A felled tree is the damage figure, a stump is durability, a black serpent is danger.
+4. *The body is the display.* A felled tree is the damage figure, a stump is durability, a black serpent is
+   danger.
 5. *Thoughts* in the air: he lists, predicts, decides (56). Analysis is part of the run-up.
 6. *Outside the picture:* figures in the gap (49).
-7. *Rule at the moment of need:* wear when he holds a worn axe (36), points when he has some (49), poison when it drips
-   (63). Wear pays off 23 pages later (59).
+7. *Rule at the moment of need:* wear when he holds a worn axe (36), points when he has some (49), poison when
+   it drips (63). Wear pays off 23 pages later (59).
 8. *Proof afterwards:* why he won is said while the blades are still crossed (42).
 
 ## 5. Speed, weight, impact, space
 
-- **White is the energy.** Pages with blows are 64 percent white and only 5 percent black. In most blow frames the
-  background is gone: floor line, two bodies, strokes. What is left counts double.
-- **Three kinds of strokes.** Parallel (charge), radial (hit), floor strokes under the planted foot (weight). They start
-  at a distance and leave a halo of air around the figure, so it stays readable.
-- **A hit is an empty place.** On 38 the strongest point is a blank white core, about a fifth of the frame high. No blade, no
-  wound: strokes, letters and splinters all point at nothing.
-- **Sharp and smeared.** Sharp: eyes, faces, planted feet, the part that has been cut off. Smeared: the tip of the weapon,
-  the axe head on its swing, whatever is carried away. Never the whole figure.
-- **Black sits in few places:** the rabbit's blade (39) and later his own (50, 60), sound letters, a wedge of ground. That is
-  how one finds the weapon in a white picture.
-- **No blood.** Bodies come apart into small outlined squares, five to twenty in a cluster. Weapons arrive the same way.
-- **Foreshortening is rare and huge:** a sole as large as a head (6-7), a sword hilt in our face (56), the enemy's legs and
-  axe as a frame (33), his own legs as a gate (55).
-- **Point of view.** Threat is seen from *behind the enemy* with the hero small (33, 37, 54). Both great views of the boss look
-  over the hero's shoulder (52, 64). Waking up is seen through his own eyelids (29).
+- **White is the energy.** Pages with blows are 64 percent white and only 5 percent black. In most blow frames
+  the background is gone: floor line, two bodies, strokes. What is left counts double.
+- **Three kinds of strokes.** Parallel (charge), radial (hit), floor strokes under the planted foot (weight).
+  They start at a distance and leave a halo of air around the figure, so it stays readable.
+- **A hit is an empty place.** On 38 the strongest point is a blank white core, about a fifth of the frame high.
+  No blade, no wound: strokes, letters and splinters all point at nothing.
+- **Sharp and smeared.** Sharp: eyes, faces, planted feet, the part that has been cut off. Smeared: the tip of
+  the weapon, the axe head on its swing, whatever is carried away. Never his eyes or the foot he stands on.
+- **Black sits in few places:** the rabbit's blade (39) and later his own (50, 60), sound letters, a wedge of
+  ground. That is how one finds the weapon in a white picture.
+- **No blood.** Bodies come apart into small outlined squares, five to twenty in a cluster. Weapons arrive the
+  same way.
+- **Foreshortening is rare and huge:** a sole as large as a head (6-7), a sword hilt in our face (56), the
+  enemy's legs and axe as a frame (33), his own legs as a gate (55).
+- **Point of view.** Threat is seen from *behind the enemy* with the hero small (33, 37, 54). Both great views
+  of the boss look over the hero's shoulder (52, 64). Waking up is seen through his own eyelids (29).
 
 **How a blow is split**
 
@@ -251,21 +268,23 @@ Letters that run across a gap: they tie cause to effect (12, 29, 48, 59).
 | Skill (48) | wind-up with name, hit | hit 40% | what lies between; one sound spans the gap |
 | Venom (61-62) | leap, over the head, boast, hiss, *turn*, splash, face | splash 53% | where it came from, until it is too late |
 
-**The page before.** Of the 13 pictures that fill 47 percent of a page or more, 9 stand right after a turn. The frame
-before the turn takes 15 percent in the median and shows a part: an eye (51), a fist (25), a hiss (61), a blur (5). Small and
-unfinished, then large and complete.
+**The page before.** Of the 13 pictures that fill 47 percent of a page or more, 9 stand right after a turn. The
+frame before the turn takes 15 percent in the median and shows a part: an eye (51), a fist (25), a hiss (61), a
+blur (5). Small and unfinished, then large and complete.
 
-**Tilt, measured.** Rows in calm scenes: 0 to 0.2 degrees. 23 gaps between rows lean, 22 of them beside blows or threats:
-median 2.8, the hardest 6 to 8.5; uprights on those pages up to 10. Five of the six steepest fall *in the reading direction*:
-the eye slides into the blow. The exceptions in harmless scenes: the city on 66, cut in two just before we meet the person
-who made that world, the upright of the poster on 12 and the lower edge of the portrait on 11.
+**Tilt, measured.** Rows in calm scenes: none that I could measure (steps of a quarter degree). 23 gaps between
+rows lean, 22 of them beside blows or threats: median 2.8, the hardest 6 to 8.5; uprights on those pages up to
+10. Five of the six steepest fall *in the reading direction*: the eye slides into the blow. The exceptions in
+harmless scenes: the city on 66, cut in two just before we meet the person who made that world, the upright of
+the poster on 12 and the lower edge of the portrait on 11.
 
-**Size against the hero.** Both big views of the serpent look over his shoulder. At the first (52-53) its head is about 0.4 of
-his shoulder width and he fills the height of the page. At the low point (64) its head is 1.2 of his shoulders, its body
-fills the frame and turns black. It has not grown. He has lost his nerve for a moment, and the drawing says so.
+**Size against the hero.** Both big views of the serpent look over his shoulder. At the first (52-53) its head
+is about 0.4 of his shoulder width and he fills the height of the page. At the low point (64) its head is 1.2 of
+his shoulders, its body fills the frame and turns black. It has not grown. He has lost his nerve for a moment,
+and the drawing says so.
 
-**Width of the gap is time.** Rows lie 3 to 4 percent of the page height apart, neighbours in a row 1.1 to 1.5 percent. When
-two frames are the same instant (visor on, 23) the rows close up to 1.4 percent.
+**Width of the gap is time.** Rows lie 3 to 4 percent of the page height apart, neighbours in a row 1.1 to 1.5
+percent. When two frames are the same instant (visor on, 23) the rows close up to 1.4 percent.
 
 ## 6. Two worlds, one pen
 
@@ -280,8 +299,8 @@ The surprise: brightness hardly tells them apart.
 | Blows and threat (33-42, 48, 54-65) | 5% | 30% | 64% |
 | Login tunnel (29) / counter (67) | 37 / 35% | 29 / 24% | 34 / 40% |
 
-(5 to 9 are soft and grey throughout, probably because these pages were in colour in the magazine (view). So the grey
-is no code for the old game.)
+(5 to 9 are soft and grey throughout, probably because these pages were in colour in the magazine (view). So the
+grey is no code for the old game.)
 
 | | Real life | Game |
 |---|---|---|
@@ -295,127 +314,159 @@ is no code for the old game.)
 
 He himself hardly changes: same build, same bare feet, same voice. That is the point. One person, two places.
 
-**Double lives are told by place on the page.** The girl (13) and the knight (46) are introduced in the same way: standing cut-out
-at the left edge over the lower rows, 75 and 72 percent high. Only the hero's own unveiling (26) is staged that way too. The
-text confirms it a page later.
+**Double lives are told by place on the page.** The girl (13) and the knight (46) are introduced in the same
+way: standing cut-out at the left edge over the lower rows, 75 and 72 percent high. Only the hero's own
+unveiling (26) is staged that way too. The text confirms it a page later.
 
 ## 7. Why one likes him and can read him
 
-- **He loves what others throw away,** and explains why with shining eyes (18-19). Competence without vanity.
-- **What he notices first is always the rule.** Arriving: a bird, a forest, no town, the map, his weakest number. The dropped axe: its
-  wear. The rabbit: it only ever goes for the neck. The skill: its wind-up leaves him open. Fifty rabbits: the drop rate. The boss: what can
-  snakes do, and that a first boss must be readable *because somebody designed it*. Feeling comes second, and then in full.
-- **Order in his head:** look, name it, doubt, plan, act, comment. Six beats, two to eight words each. We never ask what he is up to.
-- **He is wrong out loud.** Sure of a perfect fight (58), broken blade (59), boast (61), slap (62). One laughs and fears for him.
-- **The mask does not hide him.** Eyes do it all: ring pupils for surprise, half-covered discs for resolve, a drop of sweat, a
-  crest that rises. Hands do the rest: shading the eyes, on the hip, at the chin, folded in bliss.
-- **Three drawings of him.** Doll (embarrassment, delight), normal, full detail (resolve). The switch itself is the joke or the drama.
-- **He enjoys quality.** Moved to tears because nothing is broken (44). A hero who says that something is good makes us look.
+- **He loves what others throw away,** and explains why with shining eyes (18-19). Love comes first, skill
+  second.
+- **What he notices first is always the rule.** Arriving: a bird, a forest, no town, the map, his weakest
+  number. The dropped axe: its wear. The rabbit: it only ever goes for the neck. The skill: its wind-up leaves
+  him open. Fifty rabbits: the drop rate. The boss: what can snakes do, and that a first boss must be readable
+  *because somebody designed it*. Feeling comes second, and then in full.
+- **Order in his head:** look, name it, doubt, plan, act, comment. Six beats, each a short piece. We never ask
+  what he is up to.
+- **He is wrong out loud.** Sure of a perfect fight (58), broken blade (59), boast (61), slap (62). One laughs
+  and fears for him.
+- **The mask does not hide him.** Eyes do it all: ring pupils for surprise, half-covered discs for resolve, a
+  drop of sweat, a crest that rises. Hands do the rest: shading the eyes, on the hip, at the chin, folded in
+  bliss.
+- **Three drawings of him.** Doll (embarrassment, delight), normal, full detail (resolve). The switch itself is
+  the joke or the drama.
+- **He enjoys quality.** Close to tears because nothing is broken (44). A hero who says that something is good
+  makes us look.
 - **Losing makes him larger.** After the first lost point comes his widest stance (65).
 
 ## 8. What Breach should do because of this
 
-Twenty instructions. Numbers are starting points for playtests; page numbers in brackets are the evidence. "Screen" is 16:9;
-for 844 x 390 multiply plate sizes by 1.5. With reduced motion: no roll, no core, cuts become fades of 120 ms.
+Twenty instructions. Numbers are starting points for playtests; page numbers in brackets are the evidence.
+"Screen" is 16:9; for 844 x 390 multiply plate sizes by 1.5. With reduced motion: no roll, no core, cuts become
+fades of 120 ms.
 
 ### (a) The turn of the page (`Sheet` in `web/past.js`)
 
-1. **Tilt is the alarm.** Day and calm frames 0°. A row with a fight 3°. The night's biggest blow 7°, its upright 7 to 9°, falling
-   to the right, as we read. Two leaning gaps a page at most, and the last frame, already morning, is square again. Today every
-   frame leans 2 to 10°, so the lean says nothing. (33-42 against 8-23)
-2. **Air is time.** Rows 3.4% of the short side apart, neighbours 1.2%, two frames of one instant 1.4% even across rows. Order:
-   the blow at 45 to 50% of the page, two small ones, a last one of 12 to 15%. At most 20 words and one sound a page. (23, 35)
-3. **End small, answer big.** The last frame shows a part: a hand above an alarm, a lift number, steam. Three words at most, or a
-   sound that breaks off. The turn takes 0.35 s. Behind it the live picture fills the screen: camera still for 0.8 s, no interface for
-   1.5 s. TUESDAY is not printed on the page but stamped on that live picture at 0.6 s, red, -4°, 9% of the screen high, gone
-   at 2.2 s. (5 to 6, 25 to 26, 51 to 52)
-4. **Same place, same person.** Nell and Big Quiet, Dom and Kind Regards, Tam and wickwatcher each get one standing cut-out by day and
-   one by night: 74% of the page high, left edge, over the two lower rows, head turned by the same angle, hand in the same spot
-   (headphone strap and shield strap; cuff and glove; folder and rucksack). Nobody else gets this staging. It is the fairest
-   clue in the game: visible from Monday, never mentioned. (13, 46)
-5. **Three inks.** Now: full tone. Memory: the same picture as lines only, 60% grey, 1.2 s (`page()` with dots and fill at zero), for the
-   nightly record's "habits noticed". Black: the machine, kept for the antechamber, "0 of 6" and the word BREACH. Every other fade
-   goes through paper, death included. (18, 29, 67)
+1. **Tilt is the alarm.** Day and calm frames 0°. A row with a fight 3°. The night's biggest blow 7°, its
+   upright 7 to 9°, falling to the right, as we read. Two leaning gaps a page at most, and the last frame,
+   already morning, is square again. Today every frame leans 2 to 10°, so the lean says nothing. (33-42 against
+   8-23)
+2. **Air is time.** Rows 3.4% of the short side apart, neighbours 1.2%, two frames of one instant 1.4% even
+   across rows. Order: the blow at 45 to 50% of the page, two small ones, a last one of 12 to 15%. At most 20
+   words and one sound a page. (23, 35)
+3. **End small, answer big.** The last frame shows a part: a hand above an alarm, a lift number, steam. Three
+   words at most, or a sound that breaks off. The turn takes 0.35 s. Behind it the live picture fills the
+   screen: camera still for 0.8 s, no interface for 1.5 s. TUESDAY is not printed on the page but stamped on
+   that live picture at 0.6 s, red, -4°, 9% of the screen high, gone at 2.2 s. (5 to 6, 25 to 26, 51 to 52)
+4. **Same place, same person.** Nell and Big Quiet, Dom and Kind Regards, Tam and wickwatcher each get one
+   standing cut-out by day and one by night: 74% of the page high, right edge, where our eye arrives last, over
+   the two lower rows, head turned by the same angle, hand in the same spot (headphone strap and shield strap;
+   cuff and glove; folder and rucksack). Nobody else gets this staging. It is the fairest clue in the game:
+   visible from Monday, never mentioned. (13, 46)
+5. **Three inks.** Now: full tone. Memory: the same picture as lines only, 60% grey, 1.2 s (`page()` with dots
+   and fill at zero), for the nightly record's "habits noticed". Black: the machine, kept for the antechamber,
+   "0 of 6" and the word BREACH. Every other fade goes through paper, death included. (18, 29, 67)
 
 ### (b) Night HUD and hit captions (`web/hud.js`)
 
-6. **A budget of words.** While anything lives: 15 words in any 10 s, one message at a time. What teaches waits for the last enemy,
-   then comes as three cards in a row, lower right, while you walk on: level (3 words, 1.2 s), thing (6 words, 1.6 s), rule (14 words, 3.5 s).
-   A rule may only appear when the thing it speaks of is in your hand, and must matter again within 4 minutes. (36, 59)
-7. **One word, in the gap, and no numbers.** Damage numbers off by default (keep the option). An ordinary hit is spark, sound and stop.
-   Words only for clean hit, parry, weak side and breach: one per 1.2 s, four per half minute. Place: the empty space between
-   the two chests, 8% higher; capitals 5% of the screen high, at most 20% wide, paper white at 65%, leaning 4 to 8° with the blow, 0.55 s, drawn
-   *behind* both bodies so that the trail cuts it. Not within 10% of a face, a hand or a weapon tip. Small foes have no bar; the
-   composure bar belongs to the locked enemy alone. (35, 41)
-8. **Names in the pose.** An art's plate comes in the wind-up, at least 0.2 s before the fast part, or on landing. Hip height, lower right, at most 24%
-   by 9% of the screen. Uses 1 to 3: name and up to seven words, 1.8 s; 4 to 10: name, 0.9 s; after that nothing. One sound begins in the
-   wind-up and ends on the hit. (48, 57)
-9. **Health is news.** Your bars fade 2.5 s after the last change, return within 0.12 s, stay below 35%, and only there show a number. A new
-   bad state comes in three steps, once: tick and lit edge behind your shoulder (0 s); half-hidden leaning pane (0.3 s); flat sentence of
-   up to eight words (0.8 to 3.0 s, world at 10% speed). From the second time on, step one only. (63-65)
-10. **Six voices, six frames,** in our own materials. People: round paper. Addie: a strip with one folded corner. Your thoughts: slanted
-    serif without a frame, up to three pieces of up to eight words. Rules: an office label, only in calm. The game: dark glass
-    with the fracture. Places and Signatories: old serif, no box. Test: replace all letters by x; five of six speakers must still
-    be named. (sections 4 and 6)
+6. **A budget of words.** While anything lives: 15 words in any 10 s, one message at a time. What teaches waits
+   for the last enemy, then comes as three cards in a row, lower right, while you walk on: level (3 words, 1.2
+   s), thing (6 words, 1.6 s), rule (14 words, 3.5 s). A rule may only appear when the thing it speaks of is in
+   your hand, and must matter again within 4 minutes. (36, 59)
+7. **One word, in the gap, and no numbers.** Damage numbers off by default (keep the option). An ordinary hit is
+   spark, sound and stop. Words only for clean hit, parry, weak side and breach: one per 1.2 s, four per half
+   minute. Place: the empty space between the two chests, 8% higher; capitals 5% of the screen high, at most 20%
+   wide, paper white at 65%, leaning 4 to 8° with the blow, 0.55 s, drawn *behind* both bodies so that the trail
+   cuts it. Not within 10% of a face, a hand or a weapon tip. Small foes have no bar; the composure bar belongs
+   to the locked enemy alone. (35, 41)
+8. **Names in the pose.** An art's plate comes in the wind-up, at least 0.2 s before the fast part, or on
+   landing. Hip height, lower right, at most 24% by 9% of the screen. Uses 1 to 3: name and up to seven words,
+   1.8 s; 4 to 10: name, 0.9 s; after that nothing. One sound begins in the wind-up and ends on the hit. (48,
+   57)
+9. **Health is news.** Your bars fade 2.5 s after the last change, return within 0.12 s, stay below 35%, and
+   only there show a number. A new bad state comes in three steps, once: tick and lit edge behind your shoulder
+   (0 s); half-hidden leaning pane (0.3 s); flat sentence of up to eight words (0.8 to 3.0 s, world at 10%
+   speed). From the second time on, step one only. (63-65)
+10. **Six voices, six frames,** in our own materials. People: round paper. Addie: a strip with one folded
+    corner. Your thoughts: slanted serif without a frame, up to three pieces of up to eight words. Rules: an
+    office label, only in calm. The game: dark glass with the fracture. Places and Signatories: old serif, no
+    box. Test: replace all letters by x; five of six speakers must still be named. (sections 4 and 6)
 
 ### (c) Camera and impact frames (`impact()`, `freeze()`, `cam.rs`)
 
-11. **Four shots, half of the time for the result.** For the entry into a breach, the last blow on a strong enemy and a broken clause:
-    threat 0.40 s, slip 0.25 s, look 0.20 s (one eye or one hand, lens 0.25 rad), result 0.90 s. Leave out the contact: cut from 60 ms before to
-    60 ms after. Once per 20 s at most, never for ordinary hits, any key ends it. (35, 41)
-12. **What an impact frame holds.** Keep the two drawings but erase the world: anything more than 1.5 m behind the target becomes paper. Floor line, two
-    bodies, strokes. A blank core at the contact, 12% of the screen high (heavy), 16% (entry) or 20% (breach); strokes begin at 1.4 times its
-    radius and leave 4% air around the bodies. Smear weapon tips only. Black under 10%. Heavy 42 + 42 ms (as now), entry 42 + 130, breach 70 + 400. Then hold the pose *after*
-    the cut for 0.35 s: you low and still, the other coming apart. (35, 38)
-13. **Size says who is winning.** First sight: camera 1.6 m behind you, he 12 m away; you fill the height, he less than half. Losing (a third of
-    your health gone, or a new phase): camera back to 5.5 m, down to 0.9 m, lens 0.85 rad; he 75 to 90% of the screen high, you a third, his dark side to us.
-    Broken: camera 3.2 m, up to 2.2 m; he under 60%, you half. Blend 0.8 s, only in his pauses, never during a tell. Roll follows rule 1:
+11. **Four shots, half of the time for the result.** For the entry into a breach, the last blow on a strong
+    enemy and a broken clause: threat 0.40 s, slip 0.25 s, look 0.20 s (one eye or one hand, lens 0.25 rad),
+    result 0.90 s. Leave out the contact: cut from 60 ms before to 60 ms after. Once per 20 s at most, never for
+    ordinary hits, any key ends it. (35, 41)
+12. **What an impact frame holds.** Keep the two drawings but erase the world: anything more than 1.5 m behind
+    the target becomes paper. Floor line, two bodies, strokes. A blank core at the contact, 12% of the screen
+    high (heavy), 16% (entry) or 20% (breach); strokes begin at 1.4 times its radius and leave 4% air around the
+    bodies. Smear weapon tips only. Black under 10%. Heavy 42 + 42 ms (as now), entry 42 + 130, breach 70 + 400.
+    Then hold the pose *after* the cut for 0.35 s: you low and still, the other coming apart. (35, 38)
+13. **Size says who is winning.** First sight: camera 1.6 m behind you, he 12 m away; you fill the height, he
+    less than half. Losing (a third of your health gone, or a new phase): camera back to 5.5 m, down to 0.9 m,
+    lens 0.85 rad; he 75 to 90% of the screen high, you a third, his dark side to us. Broken: camera 3.2 m, up
+    to 2.2 m; he under 60%, you half. Blend 0.8 s, only in his pauses, never during a tell. Roll follows rule 1:
     day 0°, heavy 3°, entry 7°, level again after 0.45 s. (52, 64, 65)
-14. **Silence, signature, odds.** Every Signatory starts with 2.5 s without HUD, music, words or movement, camera at your hip. Then he *signs*: his
-    name writes itself by hand along the lower third in 0.9 s, and beside it falls one red stamp with a single fact of up to eight words that
-    states the odds; for the Lamplighter, how many have ever relieved him. From second 2.5 you may strike. And the name comes only after his first
-    effect on the world: the lamps, one by one. (39, 52-55)
+14. **Silence, signature, odds.** Every Signatory starts with 2.5 s without HUD, music, words or movement,
+    camera at your hip. Then he *signs*: his name writes itself by hand along the lower third in 0.9 s, and
+    beside it falls one red stamp with a single fact of up to eight words that states the odds; for the
+    Lamplighter, how many have ever relieved him. From second 2.5 you may strike. And the name comes only after
+    his first effect on the world: the lamps, one by one. The Toll Keeper, Dogear and the Registrar get the same
+    in half the time. (39, 52-55)
 
 ### (d) Character creation
 
-15. **The trade before the face.** New order: discipline, origin, looks, handle, receipt. Whoever knows what he is draws a better face, and the
-    outfit follows from the trade. A card: gain in six words, price in six, and *your* figure does the move for 1.5 s. Both decisions
-    together at most 45 words on screen. In a hurry: four presses, 40 s. (24-25: three frames, 67 words)
-16. **A sheet has two sides.** Between categories the camera passes behind the hanging sheet: for 0.4 s you see your figure through the paper, the
-    writing reversed; then it swings round in 0.25 s. The sheet in the room leans 15 to 20° and need not be legible, the one you
-    read lies flat beside the figure. The middle 45% of the width belongs to the figure; nothing covers face or hands. (24-26)
-17. **The receipt: result first, reasons after.** After the last choice 0.6 s of nothing. Then your figure alone, 88% of the screen high. Then, beside it, eight
-    lines at 0.12 s each: what you own, what you owe, where you will land. What you lack is printed as a dash, not left out. One question, two
-    buttons of equal size. Only then does Addie remark on the emptiest line, ten words at most, one remark per pair of discipline and origin (24).
-    The paperwork is the joke, never the body. Every choice is felt three times: within 60 s, within 5 minutes, and before the Lamplighter. (26, 32, 47, 56)
+15. **The trade before the face.** New order: discipline, origin, looks, handle, receipt. Whoever knows what he
+    is draws a better face, and the outfit follows from the trade. A card: gain in six words, price in six, and
+    *your* figure does the move for 1.5 s. Both decisions together at most 45 words on screen. In a hurry: four
+    presses, 40 s. (24-25: three frames, 67 words)
+16. **A sheet has two sides.** Between categories the camera passes behind the hanging sheet: for 0.4 s you see
+    your figure through the paper, the writing reversed; then it swings round in 0.25 s. The sheet in the room
+    leans 15 to 20° and need not be legible, the one you read lies flat beside the figure. The middle 45% of the
+    width belongs to the figure; nothing covers face or hands. (24-26)
+17. **The receipt: result first, reasons after.** After the last choice 0.6 s of nothing. Then your figure
+    alone, 88% of the screen high. Then, beside it, eight lines at 0.12 s each: what you own, what you owe,
+    where you will land. What you lack is printed as a dash, not left out. One question, two buttons of equal
+    size. Only then does Addie remark on the emptiest line, ten words at most, one remark per pair of discipline
+    and origin (24). The paperwork is the joke, never the body. Every choice is felt three times: within 60 s,
+    within 5 minutes, and before the Lamplighter. (26, 32, 47, 56)
 
 ### (e) The first ten minutes
 
-18. **The night is in every picture of the day.** On Monday BREACH turns up every 20 s, fifteen times in five minutes, two thirds of it in things: a
-    poster at the stop, Tam's pins, an hour on one of Nell's notes, the clip on a stranger's phone, the folder under the desk. Three readable
-    things in every room that give their owner away. (8-23, all sixteen)
-19. **The face in three steps, the wish in one line.** 0:00 a hood in the clip. 1:35 an outline in the wet tram window. 3:00 the shutter: your face at 60% of the
-    screen height for 1.5 s, the rest paper white. No camera shows it before. And within 15 s of waking the phone says, without comment, how often
-    you have watched that clip: 41 times. That is why you play. (5-11, 18)
-20. **The clock after the visor.** Visor to wide view: 70 s for the hurried (23 to 30). Wide view to first Blot: 30 s (30 to 33). First kill to
-    the first enemy that can truly kill you: 60 s, not the two minutes the plan implies (35 to 38). That win to two strangers who fail at precisely this enemy:
-    90 s (42 to 45). What has been shown twice becomes one page with figures in the gap (49). And the wide view at Landfall rhymes with
-    the clip's last picture, by our own means: you in the same spot and just as small (19% of the height, lower left), the road on the diagonal
-    where the lamps stood, the crack where the pole hung. What threatened now invites. 2.5 s, any key ends it. (6-7, 30-31)
+18. **The night is in every picture of the day.** On Monday BREACH turns up every 20 s, fifteen times in five
+    minutes, two thirds of it in things: a poster at the stop, Tam's pins, an hour on one of Nell's notes, the
+    clip on a stranger's phone, the folder under the desk. Three readable things in every room that give their
+    owner away. (8-23, all sixteen)
+19. **The face in three steps, the wish in one line.** 0:00 a hood in the clip. 1:35 an outline in the wet tram
+    window. 3:00 the shutter: your face at 60% of the screen height for 1.5 s, the rest paper white. No camera
+    shows it before. And within 15 s of waking the phone says, without comment, how often you have watched that
+    clip: 41 times. That is why you play. (5-11, 18)
+20. **The clock after the visor.** Visor to wide view: 70 s for the hurried (23 to 30). Wide view to first Blot:
+    30 s (30 to 33). First kill to the first enemy that can truly kill you: 60 s, not the two minutes the plan
+    implies (35 to 38). That win to two strangers who fail at precisely this enemy: 90 s (42 to 45). What has
+    been shown twice becomes one page with figures in the gap (49). And the wide view at Landfall rhymes with
+    the clip's last picture, by our own means: you in the same spot and just as small (19% of the height, lower
+    left), the road on the diagonal where the lamps stood, the crack where the pole hung. What threatened now
+    invites. 2.5 s, any key ends it. (6-7, 30-31)
 
 ### What this changes in `DESIGN.md`
 
-- *Section 4, between the days:* the weekday moves from the page to the first live picture; the three paired cut-outs are planned in.
+- *Section 4, between the days:* the weekday moves from the page to the first live picture; the three paired
+  cut-outs are planned in.
 - *Section 4, `create`:* discipline and origin come before the looks; the receipt becomes the last screen.
-- *Section 7:* add 15 words per 10 s in a fight, first Blot 30 s after the wide view, 60 s to the first real opponent.
-- *Section 8:* damage numbers off by default, own bars only as news, black reserved for the machine, no leaning frames by day.
-- *Already right, now with evidence:* a blow within 30 s that ends as a joke; people with a second life; the public counter; no tutorial; day and
-  night never sharing a layout.
+- *Section 7:* add 15 words per 10 s in a fight, first Blot 30 s after the wide view, 60 s to the first real
+  opponent.
+- *Section 8:* damage numbers off by default, own bars only as news, black reserved for the machine, no leaning
+  frames by day.
+- *Already right, now with evidence:* a blow within 30 s that ends as a joke; people with a second life; the
+  public counter; no tutorial; day and night never sharing a layout.
 
-**Not to be taken over:** the mask, the half-naked hero, the kicked princess, the rabbit with a blade, the crested serpent and its trick, the
-glowing white double frame, and every name.
+**Not to be taken over:** the mask, the half-naked hero, the kicked princess, the rabbit with a blade, the
+crested serpent and its trick, the glowing white double frame, and every name.
 
 ## Source
 
-Kodansha, *Shangri-La Frontier* volume 1, chapter 1, free preview on the series page: https://kodansha.us/series/shangri-la-frontier/ (read on
-25 December 2026). Nothing else was opened. No page was saved into this project.
+Kodansha, *Shangri-La Frontier* volume 1, chapter 1, free preview on the series page:
+https://kodansha.us/series/shangri-la-frontier/ (read on 25 December 2026). Nothing else was opened on the web.
+No page was saved into this project.

@@ -157,17 +157,18 @@ one stat point, once per vow and enemy.
 
 ## 9. When each arrives
 
-One new rule in five minutes at most, and only when the thing it speaks of is happening.
+*Slanted* ones get a card, once, after the last enemy has fallen (`DESIGN.md`, "The forty-five"). All others are never
+announced: they happen, and at most a margin note wonders about them.
 
 | | |
 |---|---|
-| **clip** | nothing is explained |
-| **Monday** | light and dodge; parry and its grades; composure and breach; the call; the held breath |
-| **Tuesday** | the weapon's own answer; weak side and coin; arts; he reads you (never explained) |
-| **Wednesday** | Wickfire |
-| **Thursday** | sentences (at Oona's); vows (Kind Regards); notches |
-| **Friday** | the eye; borrowing (Addie, in the pause between one and two) |
-| never explained | enemies hurting each other, known by heart, the coin on its edge |
+| **clip** | light and dodge, on two plates |
+| **Monday** | *the parry and its grades*; *composure and breach*; *the oath and the call*; the held breath; enemies hitting each other |
+| **Tuesday** | *the weapon's own answer*; *arts*; weak side and coin; feints |
+| **Wednesday** | *Wickfire* |
+| **Thursday** | *vows* (Kind Regards teaches them); *binding*; sentences; notches |
+| **Friday** | the eye; borrowing (Addie offers it in the pause between one and two); *staying* |
+| from the start | blows known by heart, luck |
 
 ## 10. Tests that must stand
 
