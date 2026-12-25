@@ -1,1 +1,1 @@
-shot row .work/out/q%.png jobs=.work/io/tmp_pl_r3_q.txt size=960,540 fast=1 warm=4
+shot beasts .work/out/c.png cols=4 size=480,320 fast=1 'do=cam=0.35,2.9,1.5,0.35 film=blot0:jump:0.0,1.5,8 clear cam=0.2,3.0,1.4,0.4 put=blot0:-1.1,0,0.1:sulk@1 put=blot1:0,0,0:sulk@2 put=blot2:1.0,0,-0.1:sulk@3 snap clear cam=0.6,3.4,1.4,0.5 film=blot1:chase:1.0,1.5,4 clear cam=0.4,2.4,2.4,0.1 film=blot0:beaten:0.08,1.6,3' warm=4

@@ -1,4 +1,0 @@
-who=quiet:own:Knocker:Door  at=0.0,4.6,1.8,1.30;0.6,4.4,1.8,1.30
-who=quiet:own:Knocker:Door  at=0.25,1.9,2.05,1.93;2.9,3.4,2.1,1.40
-who=quiet:guard:Knocker:Door;quiet:charge:Knocker:Door;quiet:slash1@0.4:Knocker:Door  gap=2.6  at=0.35,7.4,1.9,1.05;1.5,7.4,1.9,1.05
-who=quiet:pair  at=0.0,2.6,1.75,1.55

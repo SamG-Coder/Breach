@@ -1,7 +1,7 @@
 //! How bodies move: walking and running worked out from speed, attacks from key poses.
 
 use crate::beast::Stance;
-use crate::cast::{Gear, Who};
+use crate::cast::Who;
 use crate::math::*;
 use crate::rig::{bone, Pose, Rig, L, R, SIDE};
 use glam::{Vec2, Vec3};
@@ -105,45 +105,13 @@ pub enum Manner {
     Musing,
     /// Hands behind the back, bending forward a little, head to one side.
     Curious,
-    /// A front door stands beside one, and the arm lies on it.
-    Doorstep,
-    /// A long blade held low and away from oneself: there is nothing left to prove.
-    Lowered,
-    /// A lantern before the chest.
-    Lantern,
-    /// The stub of a candle, and a hand round the flame.
-    Candle,
-    /// A lantern in one hand, the bar of a cart in the other.
-    Carter,
-    /// A hand at the collar, where headphones or the strap of a shield hang.
-    Strap,
-    /// One hand sets the cuff of the other right.
-    Cuff,
-    /// A hand high on the chest, on a folder or a rucksack, and the other one raised: one more thing.
-    Folder,
+    /// Creatures, see [`crate::monsters::moves`]: on its toes, hands ready to take something; a pole in
+    /// one fist and the other on a hip; livery with one halberd, and between two of them.
+    Thief,
+    Shouter,
+    Livery,
+    Doorway,
 }
-
-/// The manners by the names the tools know.
-pub const MANNERS: [(Manner, &str); 18] = [
-    (Manner::Easy, "easy"),
-    (Manner::Folded, "folded"),
-    (Manner::Crossed, "crossed"),
-    (Manner::Akimbo, "akimbo"),
-    (Manner::OneHip, "onehip"),
-    (Manner::Behind, "behind"),
-    (Manner::Shouldered, "shouldered"),
-    (Manner::Post, "post"),
-    (Manner::Musing, "musing"),
-    (Manner::Curious, "curious"),
-    (Manner::Doorstep, "doorstep"),
-    (Manner::Lowered, "lowered"),
-    (Manner::Lantern, "lantern"),
-    (Manner::Candle, "candle"),
-    (Manner::Carter, "carter"),
-    (Manner::Strap, "strap"),
-    (Manner::Cuff, "cuff"),
-    (Manner::Folder, "folder"),
-];
 
 impl Manner {
     pub fn of(who: Who) -> Manner {
@@ -159,125 +127,12 @@ impl Manner {
             Who::Tobb => Manner::Post,
             Who::Idris => Manner::Folded,
             Who::Collector => Manner::Behind,
-            Who::Quiet => Manner::Doorstep,
-            Who::Regards | Who::RegardsBare => Manner::Behind,
-            Who::Wick => Manner::Post,
-            Who::Vantage => Manner::Lowered,
-            Who::Passer0 => Manner::Crossed,
-            Who::Passer1 => Manner::Folded,
-            Who::Passer2 => Manner::Akimbo,
-            Who::Passer4 => Manner::OneHip,
-            Who::Oona => Manner::Musing,
-            Who::Joss => Manner::OneHip,
-            Who::Quince => Manner::Akimbo,
-            Who::Pym => Manner::Easy,
-            Who::Carter => Manner::Carter,
+            Who::Wickling => Manner::Thief,
+            Who::Snuffer => Manner::Shouter,
+            Who::Usher => Manner::Livery,
+            Who::HeadUsher => Manner::Doorway,
             _ => Manner::Easy,
         }
-    }
-    pub fn named(name: &str) -> Option<Manner> {
-        MANNERS.iter().find(|m| m.1 == name).map(|m| m.0)
-    }
-    /// How somebody stands in the cut-out on the turn of a page. Whoever is somebody else at night
-    /// stands there exactly as by day: it is the same line for both of them.
-    pub fn pair(who: Who) -> Option<Manner> {
-        Some(match who {
-            Who::Nell | Who::Quiet => Manner::Strap,
-            Who::Dom | Who::Regards | Who::RegardsBare => Manner::Cuff,
-            Who::Tam | Who::Wick => Manner::Folder,
-            _ => return None,
-        })
-    }
-}
-
-/// What a hand can be busy with while the rest of the body does something else.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Load {
-    /// Somebody's front door on the left arm: 0 it stands on the ground beside her, 1 she is behind it.
-    Door(f32),
-    /// The same door on the way somewhere, beside one like a suitcase. That is also where it goes
-    /// while the other arm strikes.
-    Luggage,
-    /// And the same door in a charge.
-    Ram,
-    /// A lantern in the right hand, as high as the chest.
-    Lantern,
-    /// A stub of a candle in the right hand and the left one round its flame.
-    Candle,
-    /// The bar of a hand cart, behind one, in the left hand.
-    Cart,
-}
-
-/// Puts a hand in its place as seen from the feet, whatever the trunk is doing: what has to stand
-/// upright does. `k` is how much of that happens.
-fn place(rig: &Rig, p: &mut Pose, s: usize, wrist: Vec3, aim: Vec3, elbow: Vec3, k: f32) {
-    let g = rig.solve(p);
-    let (c, a) = (bone::CHEST as usize, bone::ARM[s] as usize);
-    let back = g.rot[c].inverse();
-    let base = g.pos[c] + g.rot[c] * (rig.rest[a] - rig.rest[c]);
-    p.hand[s] = p.hand[s].lerp(back * (wrist - base) / rig.arm_len(), k);
-    p.aim[s] = p.aim[s].normalize_or(Vec3::NEG_Z).lerp(back * aim.normalize(), k).normalize_or(Vec3::NEG_Z);
-    p.elbow[s] = p.elbow[s].lerp(back * elbow, k);
-}
-
-/// Lays an arm with a load over any pose, standing, running or striking.
-pub fn carry(rig: &Rig, p: &mut Pose, what: Load, k: f32) {
-    let at = |b: u8| rig.rest[b as usize];
-    let (sh, hip) = (at(bone::ARM[R]), at(bone::HIPS));
-    // The hips are somewhere else than at rest, and what is held before the chest goes with them.
-    let go = p.hips * rig.leg_len();
-    let whole = k;
-    match what {
-        Load::Door(up) => {
-            // Its foot is 1.06 m under the grip, and the grip a hand's breadth below the wrist. Behind it
-            // she stands up straight with both feet under her: a door is no use to somebody who crouches.
-            let k = k * up;
-            p.hips.y *= 1.0 - 0.75 * k;
-            p.lean.x *= 1.0 - 0.7 * k;
-            p.torso.x *= 1.0 - 0.7 * k;
-            for f in &mut p.foot {
-                f.z = lerp(f.z, f.z.clamp(-0.10, 0.34), k);
-            }
-            let go = p.hips * rig.leg_len();
-            let stands = v(-sh.x - 0.170, 1.125, -0.100);
-            let before = v(-0.060, (1.140 + go.y).max(1.115), -0.185 + go.z);
-            place(rig, p, L, stands.lerp(before, up), v(0.02, 1.0, 0.03), v(-1.0, lerp(0.32, -0.20, up), lerp(0.48, -0.10, up)), whole);
-        }
-        Load::Luggage => place(rig, p, L, v(-sh.x - 0.100, 1.250, -0.100) + go * 0.5, v(0.04, 1.0, 0.14), v(-0.30, -0.20, 1.0), k),
-        Load::Ram => {
-            // All of her behind it, at a slant, as far ahead as an arm goes: the legs need room.
-            p.lean.x += 0.10 * k;
-            p.torso.x += 0.22 * k;
-            p.torso.y *= 1.0 - 0.6 * k;
-            p.head.x -= 0.26 * k;
-            let g = rig.solve(p);
-            let far = g.pos[bone::ARM[L] as usize];
-            place(rig, p, L, v(-0.090, (far.y - 0.300).max(1.150), far.z - 0.395), v(0.0, 1.0, 0.16), v(-1.0, -0.55, -0.10), k);
-        }
-        Load::Lantern => place(rig, p, R, v(0.090, sh.y + 0.005, -0.345) + go, Vec3::Y, v(0.75, -1.0, 0.25), k),
-        Load::Candle => {
-            place(rig, p, R, v(0.075, sh.y - 0.150, -0.315) + go, v(-0.05, 1.0, -0.05), v(0.80, -1.0, 0.25), k);
-            place(rig, p, L, v(-0.085, sh.y - 0.075, -0.330) + go, v(0.30, 0.95, -0.10), v(-0.85, -1.0, 0.25), k);
-        }
-        Load::Cart => {
-            place(rig, p, L, v(-sh.x - 0.045, hip.y - 0.075, 0.170) + go * v(1.0, 1.0, 0.0), v(1.0, 0.05, 0.0), v(-0.6, 0.2, 1.0), k);
-            p.torso.x += 0.10 * k;
-            p.head.x -= 0.08 * k;
-        }
-    }
-}
-
-/// Whatever somebody has in their hands, laid over a pose in one call, before it is solved: a door, a
-/// lantern, a candle. `speed` is how fast they go, `guard` how much they hide behind it.
-pub fn laden(rig: &Rig, p: &mut Pose, right: Option<Gear>, left: Option<Gear>, speed: f32, guard: f32) {
-    if let Some(Gear::Door | Gear::HalfDoor) = left {
-        carry(rig, p, Load::Door(guard), 1.0);
-        carry(rig, p, Load::Luggage, smoothstep(0.4, 1.4, speed) * (1.0 - guard));
-    }
-    match right {
-        Some(Gear::Lantern) if guard < 0.5 => carry(rig, p, Load::Lantern, smoothstep(0.0, 1.0, speed)),
-        Some(Gear::Stub) => carry(rig, p, Load::Candle, 1.0),
-        _ => {}
     }
 }
 
@@ -297,6 +152,9 @@ pub fn drag(rig: &Rig, p: &mut Pose, len: f32, walk: f32) {
 
 /// Standing about in one's own way.
 pub fn bearing(rig: &Rig, m: Manner, time: f32) -> Pose {
+    if matches!(m, Manner::Thief | Manner::Shouter | Manner::Livery | Manner::Doorway) {
+        return crate::monsters::moves::bearing(rig, m, time);
+    }
     let mut p = idle(time, 0.0, 0.0);
     let r = &rig.rest;
     let at = |b: u8| r[b as usize];
@@ -305,8 +163,7 @@ pub fn bearing(rig: &Rig, m: Manner, time: f32) -> Pose {
     // Half width and depth of the waist with something on.
     let (wx, wz) = (0.150 * k + 0.015, 0.112 * k + 0.015);
     let (hip, chest) = (at(bone::HIPS).y, at(bone::CHEST).y);
-    let (neck, sh) = (at(bone::NECK).y, at(bone::ARM[R]).x);
-    let b = if matches!(m, Manner::Strap | Manner::Cuff | Manner::Folder) { 0.0 } else { 0.004 * (time * 1.7).sin() };
+    let b = 0.004 * (time * 1.7).sin();
     // A wrist at a place on the body at rest, x outwards; the rest mirrored for the left.
     let put = |p: &mut Pose, s: usize, w: Vec3, aim: Vec3, elbow: Vec3| {
         let m = |q: Vec3| v(q.x * SIDE[s], q.y, q.z);
@@ -323,10 +180,8 @@ pub fn bearing(rig: &Rig, m: Manner, time: f32) -> Pose {
         p.foot = [v(-0.165, 0.105, -0.050), v(0.165, 0.105, 0.010)];
         p.sole = [v(0.0, 0.34, 0.0), v(0.0, 0.34, 0.0)];
     };
-    // For a cut-out nobody shifts their weight: the two pictures have to lie on each other.
-    let still = |p: &mut Pose| *p = idle(0.0, 0.0, 0.0);
     match m {
-        Manner::Easy => {}
+        Manner::Easy | Manner::Thief | Manner::Shouter | Manner::Livery | Manner::Doorway => {}
         Manner::Folded => {
             put(&mut p, L, v(0.058, hip + 0.028, -wz - 0.055), v(-0.30, 0.75, -0.55), v(0.85, 0.0, 0.7));
             put(&mut p, R, v(0.052, hip + 0.046, -wz - 0.078), v(-0.30, 0.75, -0.55), v(0.85, 0.0, 0.7));
@@ -378,39 +233,6 @@ pub fn bearing(rig: &Rig, m: Manner, time: f32) -> Pose {
             p.lean.z = 0.0;
             // As high as it takes for the butt to stand on the ground.
             put(&mut p, R, v(at(bone::ARM[R]).x + 0.115, 0.985, -0.215), v(0.0, 1.0, -0.03), v(0.65, -0.70, 0.45));
-        }
-        Manner::Doorstep => {
-            carry(rig, &mut p, Load::Door(0.0), 1.0);
-            p.head.y += 0.05;
-        }
-        Manner::Lowered => {
-            wide(&mut p);
-            put(&mut p, R, v(sh + 0.150, hip - 0.055, 0.060), v(0.46, -0.66, 0.60), v(0.65, 0.0, 1.0));
-            put(&mut p, L, v(sh + 0.075, hip - 0.030, -0.020), v(-0.25, -0.25, -0.95), v(0.55, 0.0, 1.0));
-            p.torso.x -= 0.03;
-        }
-        Manner::Lantern => carry(rig, &mut p, Load::Lantern, 1.0),
-        Manner::Candle => carry(rig, &mut p, Load::Candle, 1.0),
-        Manner::Carter => {
-            carry(rig, &mut p, Load::Cart, 1.0);
-            carry(rig, &mut p, Load::Lantern, 1.0);
-        }
-        Manner::Strap => {
-            still(&mut p);
-            put(&mut p, R, v(0.132, neck - 0.118, -0.150), v(0.72, 0.66, 0.0), v(0.55, -1.0, 0.10));
-            p.head = v(0.02, 0.24, -0.13);
-        }
-        Manner::Cuff => {
-            still(&mut p);
-            put(&mut p, L, v(0.050, chest - 0.085, -0.235), v(0.10, 0.95, -0.25), v(0.85, -0.55, 0.20));
-            put(&mut p, R, v(0.040, chest - 0.040, -0.318), v(-0.05, 0.98, 0.15), v(0.85, -0.45, -0.05));
-            p.head = v(0.09, -0.24, 0.05);
-        }
-        Manner::Folder => {
-            still(&mut p);
-            put(&mut p, L, v(0.120, chest + 0.045, -0.165), v(0.55, 0.80, -0.10), v(0.45, -1.0, 0.25));
-            put(&mut p, R, v(sh + 0.105, 0.985f32.max(chest - 0.10), -0.215), v(0.0, 1.0, -0.03), v(0.65, -0.75, 0.40));
-            p.head = v(-0.05, -0.20, 0.17);
         }
     }
     p
@@ -720,9 +542,19 @@ pub enum Move {
     /// Dodges with the eyes on somebody: straight back, and to the right.
     Back,
     Aside,
+    /// Creatures, see [`crate::monsters::moves`]: takes a flame with both hands; brings a bell down on
+    /// one; shouts at the others.
+    Snatch,
+    Smother,
+    Scold,
+    /// Livery: shows the way out, takes somebody there, bars the way with two halberds, is put away.
+    Exit,
+    Escort,
+    Bar,
+    Neat,
 }
 
-pub const MOVES: [(Move, &str); 37] = [
+pub const MOVES: [(Move, &str); 44] = [
     (Move::Slash1, "slash1"),
     (Move::Slash2, "slash2"),
     (Move::Slash3, "slash3"),
@@ -760,6 +592,13 @@ pub const MOVES: [(Move, &str); 37] = [
     (Move::Touch, "touch"),
     (Move::Back, "backstep"),
     (Move::Aside, "aside"),
+    (Move::Snatch, "snatch"),
+    (Move::Smother, "smother"),
+    (Move::Scold, "scold"),
+    (Move::Exit, "exit"),
+    (Move::Escort, "escort"),
+    (Move::Bar, "bar"),
+    (Move::Neat, "neat"),
 ];
 
 /// Every move, worked out once.
@@ -783,6 +622,7 @@ fn clip(m: Move) -> Clip {
     let s = Pose::stand();
     let el = |x: f32| (v(-0.7, -0.4, 0.6), v(0.9, x, 0.4));
     match m {
+        Move::Snatch | Move::Smother | Move::Scold | Move::Exit | Move::Escort | Move::Bar | Move::Neat => crate::monsters::moves::clip(m),
         // Down from the right shoulder to the left hip.
         Move::Slash1 => {
             let wind = g.body(v(0.03, -0.10, 0.06), v(0.02, -0.50, 0.04), v(-0.04, -0.52, 0.06)).right(v(0.52, 0.42, 0.14), v(0.30, 0.62, 0.72)).left(v(-0.30, -0.10, -0.62), v(0.3, 0.3, -0.9)).feet((-0.15, -0.16), (0.17, 0.30));
