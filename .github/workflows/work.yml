@@ -32,8 +32,8 @@ jobs:
         run: |
           if ls ~/debs/*.deb >/dev/null 2>&1; then sudo dpkg -i ~/debs/*.deb >/dev/null 2>&1 || true
           else
-            sudo apt-get update -q >/dev/null
-            sudo apt-get install -yq --no-install-recommends -o APT::Keep-Downloaded-Packages=true mesa-vulkan-drivers libvulkan1 >/dev/null
+            timeout 60 sudo apt-get update -q >/dev/null || true
+            sudo apt-get install -yq --no-install-recommends mesa-vulkan-drivers libvulkan1 >/dev/null
           fi
       - name: Do it, and send it back
         env:
