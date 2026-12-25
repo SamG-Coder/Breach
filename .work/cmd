@@ -1,1 +1,1 @@
-cg test -- terrain:: world::tests shaders pack::tests foliage --nocapture
+cg test giants
