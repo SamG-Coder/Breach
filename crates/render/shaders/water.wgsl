@@ -7,21 +7,19 @@
 @group(1) @binding(4) var g_normal: texture_2d<f32>;
 @group(1) @binding(5) var g_mat: texture_2d<f32>;
 
-struct VOut { @builtin(position) pos: vec4f };
+struct VOut { @builtin(position) pos: vec4f, @location(0) w: vec3f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> VOut {
-  // Water lies at height nought, everywhere and without an end: whatever the land does not cover is
-  // sea. It is laid out in rings round the eye, each three and a half times as wide as the last,
-  // because on two triangles as big as the sea nobody could say how far away a place on them is.
-  let quad = i / 6u;
-  let c = array<vec2u, 6>(vec2u(0u, 0u), vec2u(1u, 0u), vec2u(1u, 1u), vec2u(0u, 0u), vec2u(1u, 1u), vec2u(0u, 1u))[i % 6u];
-  let ring = f32(quad / 32u + c.x);
-  let turn = f32(quad % 32u + c.y) / 32.0 * TAU;
-  let r = select(4.0 * pow(3.5, ring - 1.0), 0.0, ring < 0.5);
-  return VOut(frame.view_proj * vec4f(frame.cam.x + cos(turn) * r, 0.0, frame.cam.z + sin(turn) * r, 1.0));
+  // One quad over the lake and the river valley; land hides the rest.
+  let lo = vec2f(-190.0, -720.0);
+  let hi = vec2f(660.0, 320.0);
+  var c = array<vec2f, 6>(vec2f(0.0, 0.0), vec2f(0.0, 1.0), vec2f(1.0, 1.0), vec2f(0.0, 0.0), vec2f(1.0, 1.0), vec2f(1.0, 0.0));
+  let p = mix(lo, hi, c[i]);
+  let w = vec3f(p.x, 0.0, p.y);
+  return VOut(frame.view_proj * vec4f(w, 1.0), w);
 }
 
-fn ripple(p: vec2f, t: f32, foot: f32) -> vec2f {
-  // Slopes from drifting noise layers at several scales. `foot` is how much water a pixel covers.
+fn ripple(p: vec2f, t: f32) -> vec2f {
+  // Slopes from drifting noise layers at several scales.
   var s = vec2f(0.0);
   let e = 1.0 / 512.0;
   let layers = array<vec4f, 4>(
@@ -29,10 +27,9 @@ fn ripple(p: vec2f, t: f32, foot: f32) -> vec2f {
   for (var i = 0; i < 4; i++) {
     let l = layers[i];
     let q = p / (l.x * 4.0) + vec2f(l.z, l.w) * t * 0.011 / sqrt(l.x * 0.3);
-    let m = clamp(log2(foot * 256.0 / l.x), 0.0, 9.0);
-    let c = textureSampleLevel(noise_tex, samp, q, m).g;
-    let dx = textureSampleLevel(noise_tex, samp, q + vec2f(e, 0.0), m).g - c;
-    let dy = textureSampleLevel(noise_tex, samp, q + vec2f(0.0, e), m).g - c;
+    let c = textureSampleLevel(noise_tex, samp, q, 0.0).g;
+    let dx = textureSampleLevel(noise_tex, samp, q + vec2f(e, 0.0), 0.0).g - c;
+    let dy = textureSampleLevel(noise_tex, samp, q + vec2f(0.0, e), 0.0).g - c;
     s += vec2f(dx, dy) * l.y;
   }
   return s;
@@ -73,23 +70,17 @@ fn reflect_ssr(pos: vec3f, dir: vec3f, px: vec2f) -> vec4f {
 
 @fragment fn fs(v: VOut) -> @location(0) vec4f {
   let uv = v.pos.xy * frame.size.zw;
-  // Where the ray meets the water. The quad itself is far too big to know that exactly.
-  let ray = ray_dir(uv);
-  let w = vec3f(frame.cam.xz + ray.xz * (-frame.cam.y / ray.y), 0.0).xzy;
-  // Where the land is struck, its water is the first to go.
-  if (frame.folded.x > 0.5 && turned(w, w.xz).piece > 0.5) { discard; }
-  let vv = frame.cam.xyz - w;
+  let vv = frame.cam.xyz - v.w;
   let dist = length(vv);
   let view = vv / dist;
   let t = frame.cam.w;
-  let gust_k = gust(w.xz, t);
+  let gust_k = gust(v.w.xz, t);
   let amp = (0.55 + gust_k * 1.1) * mix(1.0, 0.30, smoothstep(30.0, 420.0, dist));
-  let foot = dist * frame.cam_up.w * 2.0 * frame.size.w * sqrt(dist / max(abs(frame.cam.y), 0.5));
-  let sl = ripple(w.xz, t, foot) * 5.2 * amp;
+  let sl = ripple(v.w.xz, t) * 5.2 * amp;
   var n = normalize(vec3f(-sl.x, 1.0, -sl.y));
 
   // Refraction: bend the lookup by the ripples, but never sample above water.
-  let zs = dot(w - frame.cam.xyz, frame.cam_fwd.xyz);
+  let zs = view_z(v.pos.z);
   let d0 = view_z(max(textureLoad(g_depth, vec2i(v.pos.xy), 0), 1e-6));
   let thick0 = max(d0 - zs, 0.0);
   var ruv = uv + n.xz * vec2f(0.35, 0.5) * sat(thick0 * 0.6) / max(dist * 0.35, 1.0) * 0.55;
@@ -104,7 +95,7 @@ fn reflect_ssr(pos: vec3f, dir: vec3f, px: vec2f) -> vec4f {
   // Light is absorbed on the way down and back; what is left is blue-green.
   let path = min(thick, 60.0) + deep;
   let tr = exp(-path * vec3f(0.52, 0.17, 0.125));
-  let sh = sun_shadow(w, vec3f(0.0, 1.0, 0.0), v.pos.xy, 8.0) * cloud_shadow(w);
+  let sh = sun_shadow(v.w, vec3f(0.0, 1.0, 0.0), v.pos.xy, 8.0) * cloud_shadow(v.w);
   let e = frame.light_col.rgb * 0.52 * (0.35 + 0.65 * sh) + irradiance(vec3f(0.0, 1.0, 0.0));
   // Caustics on the shallow bed.
   let cp = floor_pos.xz + frame.light_dir.xz * deep;
@@ -113,12 +104,12 @@ fn reflect_ssr(pos: vec3f, dir: vec3f, px: vec2f) -> vec4f {
   let caust = pow(1.0 - abs(c1 - c2) * 3.2, 5.0);
   under *= 1.0 + sat(caust) * 1.3 * sh * smoothstep(0.05, 0.6, deep) * smoothstep(5.0, 1.0, deep);
   // Three washes of blue by depth, with a clean edge between them.
-  let wob = (textureSampleLevel(noise_tex, samp, w.xz / 41.0 + t * 0.002, 0.0).g - 0.5) * 1.6;
+  let wob = (textureSampleLevel(noise_tex, samp, v.w.xz / 41.0 + t * 0.002, 0.0).g - 0.5) * 1.6;
   let dd = deep + wob * smoothstep(0.2, 1.4, deep);
   var paint = mix(vec3f(0.250, 0.660, 0.640), vec3f(0.070, 0.385, 0.560), smoothstep(0.85, 1.05, dd));
   paint = mix(paint, vec3f(0.022, 0.205, 0.430), smoothstep(2.6, 3.1, dd));
   // Strokes of light and dark lie on it.
-  let su = vec2f(w.x * 0.8 + w.z * 0.6, w.z * 0.8 - w.x * 0.6) / vec2f(30.0, 15.0);
+  let su = vec2f(v.w.x * 0.8 + v.w.z * 0.6, v.w.z * 0.8 - v.w.x * 0.6) / vec2f(30.0, 15.0);
   let st = textureSampleLevel(noise_tex, samp, su + vec2f(t * 0.004, t * 0.010), 0.0).g * 0.6
     + textureSampleLevel(noise_tex, samp, su * 2.3 - vec2f(t * 0.006, -t * 0.013), 0.0).b * 0.4;
   let far = smoothstep(260.0, 40.0, dist);
@@ -127,37 +118,22 @@ fn reflect_ssr(pos: vec3f, dir: vec3f, px: vec2f) -> vec4f {
   var col = mix(under * mix(vec3f(1.0), tr, 0.5), paint * e / PI, smoothstep(0.02, 1.1, deep + thick * 0.10) * 0.90);
 
   let nv = sat(dot(n, view));
-  // Out there the sea is a mirror, close by it is water.
-  let fr = min(0.02 + 0.98 * pow(1.0 - nv, 5.0), mix(0.36, 0.52 + 0.28 * frame.dawn.x, smoothstep(40.0, 320.0, dist)));
+  let fr = min(0.02 + 0.98 * pow(1.0 - nv, 5.0), 0.36);
   var r = reflect(-view, n);
   r.y = abs(r.y) + 0.004;
   r = normalize(r);
-  var refl = clouds(banks(sky(r) + breach_glow(r), r), r);
-  // Far out there is nothing left to be mirrored but the sky.
-  if (dist < 240.0) {
-    let ssr = reflect_ssr(w + vec3f(0.0, 0.02, 0.0), r, v.pos.xy);
-    refl = mix(refl, ssr.rgb, ssr.a);
-  }
+  let ssr = reflect_ssr(v.w + vec3f(0.0, 0.02, 0.0), r, v.pos.xy);
+  var refl = clouds(sky(r), r);
+  refl = mix(refl, ssr.rgb, ssr.a);
   col = mix(col, refl, fr);
   // The sun on it: hard sparks, not a sheen.
   let spark = dot(n, normalize(frame.light_dir.xyz + view));
   col += frame.light_col.rgb * 0.75 * smoothstep(0.99955, 0.99975, spark) * sh;
-  if (frame.dawn.x > 0.0) {
-    // The low sun lays a road across the sea: flat strokes, close together out there and further
-    // and further apart on the way to us.
-    let s = normalize(frame.sun_dir.xz);
-    let g = normalize(ray.xz);
-    let aside = abs(g.x * s.y - g.y * s.x) * step(0.0, dot(g, s));
-    let lines = textureSampleLevel(noise_tex, samp, vec2f(dot(w.xz, vec2f(-s.y, s.x)) / 34.0, dot(w.xz, s) / 7.5 + t * 0.02) , clamp(log2(foot * 60.0), 0.0, 7.0)).b;
-    let wide = mix(0.020, 0.115, smoothstep(300.0, 12.0, dist));
-    let road = smoothstep(0.02, -0.02, aside / wide - 1.0 + (0.56 - lines) * 5.5) * smoothstep(1.9, 2.9, frame.dawn.y);
-    col += vec3f(1.25, 0.78, 0.36) * frame.dawn.z * road * 0.75 * frame.dawn.x;
-  }
 
   // Foam where the water thins out against the shore.
-  let wave = 0.5 + 0.5 * sin(t * 0.9 + textureSampleLevel(noise_tex, samp, w.xz / 23.0, 0.0).r * 14.0);
-  let fn1 = textureSampleLevel(noise_tex, samp, w.xz / 3.1 + t * 0.008, 0.0).b;
-  let fn2 = textureSampleLevel(noise_tex, samp, w.xz / 1.3 - t * 0.006, 0.0).b;
+  let wave = 0.5 + 0.5 * sin(t * 0.9 + textureSampleLevel(noise_tex, samp, v.w.xz / 23.0, 0.0).r * 14.0);
+  let fn1 = textureSampleLevel(noise_tex, samp, v.w.xz / 3.1 + t * 0.008, 0.0).b;
+  let fn2 = textureSampleLevel(noise_tex, samp, v.w.xz / 1.3 - t * 0.006, 0.0).b;
   let lap = 0.10 + 0.13 * wave;
   // A solid lip, and a second line running in behind it.
   let q = deep + (fn1 - 0.5) * 0.14 + (fn2 - 0.5) * 0.05;
@@ -166,7 +142,7 @@ fn reflect_ssr(pos: vec3f, dir: vec3f, px: vec2f) -> vec4f {
   let lip = smoothstep(lap + 0.015, lap - 0.015, q) * lace;
   let line = smoothstep(0.035, 0.015, abs(q - lap - 0.17 - 0.05 * wave)) * smoothstep(0.42, 0.50, fn2);
   col = mix(col, e / PI * vec3f(0.92, 0.98, 1.0), max(lip, line * 0.8) * smoothstep(0.0, 0.03, deep) * 0.90);
-  col = apply_fog(col, w);
+  col = apply_fog(col, v.w);
   // Fade the last centimetres so the shoreline has no hard cut.
   return vec4f(mix(textureSampleLevel(scene, samp_clamp, uv, 0.0).rgb, col, smoothstep(0.0, 0.06, thick0)), 1.0);
 }

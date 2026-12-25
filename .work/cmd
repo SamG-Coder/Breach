@@ -1,1 +1,1 @@
-shot fx .work/out/f_%.png what=body+paper+reshape+shard+ring fast=1 size=1100,620 'body.eye=180,4.6,-146.4;178.9,4.5,-148.1;181.3,4.5,-148.2' 'body.look=180,3.9,-150;178.7,4.2,-150;181.35,4.2,-150' paper.hour=10 paper.eye=180.3,4.4,-148.2 paper.look=180.0,4.1,-150 shard.eye=208.5,5.4,-226 shard.look=213.6,7.4,-236 ring.eye=177.5,4.6,-143.2 ring.look=178.4,4.2,-140.6 ring.dark=1 warm=4
+shot looks .work/out/e%.png row=outfit:0-2 turn=0.4,1.9,3.4,5.0 shot=whole cols=6 zoom=1.05 -- row=outfit:3-5 turn=0.4,1.9,3.4,5.0 shot=whole cols=6 zoom=1.05 fast=1 warm=4
