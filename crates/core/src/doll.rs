@@ -119,7 +119,6 @@ pub const TWIN: [Vec3; 2] = [Vec3::new(0.92, 0.17, 0.050), Vec3::new(0.035, 0.27
 #[derive(Clone, Copy, Debug)]
 pub struct Look {
     pub tint: Vec3,
-    /// See [`Actor`]. Below 0 whatever burns on the body burns blue instead, -1 being all of it.
     pub spectral: f32,
     /// 1 is gone; below 0 see-through instead, -1 being invisible.
     pub dissolve: f32,
@@ -297,7 +296,6 @@ impl Mood {
             Pym => (0.35, 0.10, 0.0),
             // He does not look at anybody. He looks for somebody.
             Hal => return Mood { lids: 0.55, ..Mood::new(0.35, 0.05) },
-            HalHome => return Mood { lids: 0.30, ..Mood::new(0.25, 0.40) },
             Wickling | Snuffer => (-0.20, 0.30, 0.0),
             Usher | HeadUsher => (0.0, 0.0, 0.0),
         };
@@ -494,10 +492,6 @@ impl Human {
 
     pub fn joint(&self, b: u8) -> Vec3 {
         self.world.transform_point3(self.solved.pos[b as usize])
-    }
-    /// One of the strings his clothes hang on, as it hangs now.
-    pub fn string(&self, i: usize) -> &[Vec3] {
-        self.strings.string(i)
     }
     /// Wears a mood at once, without growing into it.
     pub fn feel(&mut self, m: Mood) {
