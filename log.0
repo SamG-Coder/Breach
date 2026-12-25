@@ -1,7 +1,19 @@
-built   29.714867ms: 86 models, 27 placed, 0 lamps
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/tr_d0.png
-wrote .work/out/tr_d1.png
-wrote .work/out/tr_d2.png
-wrote .work/out/tr_d3.png
-wrote .work/out/tr_d4.png
+
+running 1 test
+game::pace::the_week_can_be_played --- FAILED
+
+failures:
+
+---- game::pace::the_week_can_be_played stdout ----
+
+thread 'game::pace::the_week_can_be_played' (2357) panicked at crates/core/src/game/pace.rs:231:9:
+stuck in wed_night at thieves: Keep them off the flame (at None, we are at [326.6, 1.6, 79.4] in Free, 1 foes, up None, talk None)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    game::pace::the_week_can_be_played
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 51 filtered out; finished in 1.55s
+
+error: test failed, to rerun pass `-p breach-core --lib`
