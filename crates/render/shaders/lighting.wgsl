@@ -134,7 +134,8 @@ fn scan_glow(pos: vec3f) -> vec3f {
     }
     if (lit > 0.0) {
       sh = sun_shadow(pos + l * select(0.0, 0.35, leaf), n, v.pos.xy, 14.0);
-      if (sh > 0.02 && !leaf) { sh *= contact(pos + n * 0.006, z, v.pos.xy); }
+      // Paper that is lit from the other side: whatever lies behind it on the screen is not in its light.
+      if (sh > 0.02 && !leaf && dot(n, vdir) > -0.15) { sh *= contact(pos + n * 0.006, z, v.pos.xy); }
       sh = smoothstep(0.28, 0.72, sh);
       lit *= sh;
     }

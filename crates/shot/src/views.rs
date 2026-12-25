@@ -2,7 +2,9 @@
 //! `views out%.png at=flat v="eye=3.2,1.7,2.3 look=-1,0.8,-1.5 hour=9.8 | hour=22 knob=up_lamp:1" fast=1`.
 //! What a view does not say it takes from the one before. `spot=flat_eye` looks from a named spot.
 //! `cat=loaf:x,y,z,yaw` puts the cat there; after that come seconds, darkness, how much his eyes shine, and
-//! 1 if he is to look into the lens. `cat=loaf@cat_sill` puts him on a spot.
+//! 1 if he is to look into the lens. `cat=loaf@cat_sill` puts him on a spot. In the antechamber `step=2.5`
+//! is the camera of that step, and `under=nell` hangs somebody below whoever stands there. A yaw of 99
+//! looks at the camera. `close=1` for portraits: otherwise whoever is nearer than an arm's length fades.
 
 use super::*;
 use breach_core::monsters::cat::{self, Act, Memo};
@@ -29,8 +31,8 @@ pub fn views(args: &[String]) {
     }
     let mut people: Vec<(cast::Who, &str, rig::Rig)> = vec![];
     for v in &all {
-        for w in arg(v, "who").unwrap_or("").split(';').filter(|w| w.contains(':')) {
-            let key = w.split_once(':').expect("who=nell:x,y,z,yaw").0;
+        for w in arg(v, "who").unwrap_or("").split(';').filter(|w| w.contains(':')).chain(arg(v, "under").filter(|u| *u != "-")) {
+            let key = w.split(':').next().expect("who=nell:x,y,z,yaw");
             if !people.iter().any(|p| p.1 == key) {
                 let (who, key) = *cast::ALL.iter().find(|c| c.1 == key).expect("no such character");
                 let b = cast::make(who);
@@ -57,24 +59,40 @@ pub fn views(args: &[String]) {
             world.knobs.insert(k.replace('_', " ").leak(), v.parse().expect("number"));
         }
         let air = sets::Air { hour: num("hour", 10.0), storm: num("storm", 0.0), power: num("power", 1.0), time: num("time", 20.0) };
-        let (eye, look) = match arg(v, "spot").filter(|s| *s != "-") {
+        let round = arg(v, "step").filter(|s| *s != "-").map(|s| sets::ante::view(s.parse().unwrap()));
+        let (eye, look) = match arg(v, "spot").filter(|_| round.is_none()).filter(|s| *s != "-") {
             Some(s) => { let s = world.spot(&s.replace('_', " ")); (s.pos, s.pos + yaw_dir(s.yaw) * 3.0 - Vec3::Y * num("down", 0.6)) }
             None => (vec(arg(v, "eye").unwrap_or("0,1.7,5")), vec(arg(v, "look").unwrap_or("0,1.2,0"))),
         };
+        let seen = round.unwrap_or(View { pos: eye, rot: look_rot(look - eye, Vec3::Y), fov: num("fov", 0.9) });
+        let eye = seen.pos;
         let mut list = DrawList {
-            view: View { pos: eye, rot: look_rot(look - eye, Vec3::Y), fov: num("fov", 0.9) },
+            view: seen,
             env: sets::env(eye, &air).unwrap(),
             time: air.time,
             dt: 1.0 / 60.0,
             cut: true,
             ..Default::default()
         };
+        if arg(v, "close") == Some("1") {
+            // A picture that is framed on purpose: nothing before the lens thins out.
+            list.env.lens.w = 1.0;
+        }
         list.lights = world.lamps.iter().filter(|l| air.power > 0.0 || l.kind != LampKind::Always).take(60).map(|l| l.light(1.0)).collect();
         sets::draw(&world, eye, &air, &mut list);
         for (i, w) in arg(v, "who").unwrap_or("").split(';').filter(|w| w.contains(':')).enumerate() {
             let (key, p) = w.split_once(':').unwrap();
+            let mut p = nums(p);
+            if p.get(3) == Some(&99.0) {
+                p[3] = dir_yaw(eye - at - Vec3::new(p[0], p[1], p[2]));
+            }
             let k = people.iter().position(|p| p.1 == key).unwrap();
-            stand(&mut list, i as u32 + 1, k as u16, people[k].0, &people[k].2, at, &nums(p));
+            stand(&mut list, i as u32 + 1, k as u16, people[k].0, &people[k].2, at, &p, None);
+            if let Some(k) = arg(v, "under").and_then(|key| people.iter().position(|p| p.1 == key)) {
+                let (j, a) = (list.joints.len(), list.actors.len());
+                stand(&mut list, i as u32 + 50, k as u16, people[k].0, &people[k].2, at, &p, Some(people[k].0));
+                sets::ante::below(&mut list, j, a, at + Vec3::new(p[0], 0.0, p[2]), p.get(3).copied().unwrap_or(0.0));
+            }
         }
         for (i, w) in arg(v, "cat").unwrap_or("").split(';').filter(|w| w.contains([':', '@'])).enumerate() {
             let (act, p) = w.split_once([':', '@']).unwrap();
@@ -109,11 +127,14 @@ pub fn views(args: &[String]) {
 }
 
 /// Somebody standing or, with a fifth number of 1, sitting at x, y, z, yaw.
-fn stand(list: &mut DrawList, key: u32, mesh: u16, who: cast::Who, rig: &rig::Rig, at: Vec3, p: &[f32]) {
+/// Whoever copies somebody else (`of`) does it the wrong way round.
+#[allow(clippy::too_many_arguments)]
+fn stand(list: &mut DrawList, key: u32, mesh: u16, who: cast::Who, rig: &rig::Rig, at: Vec3, p: &[f32], of: Option<cast::Who>) {
     let start = list.joints.len() as u32;
     let pos = at + Vec3::new(p[0], p[1], p[2]);
     let m = Mat4::from_scale_rotation_translation(Vec3::splat(rig.scale), Quat::from_rotation_y(p.get(3).copied().unwrap_or(0.0)), pos);
-    let pose = if p.get(4) == Some(&1.0) { anim::sit(4.0) } else { anim::bearing(rig, anim::Manner::of(who), 4.0 + key as f32) };
+    let pose = if p.get(4) == Some(&1.0) { anim::sit(4.0) } else { anim::bearing(rig, anim::Manner::of(who), 4.0 + (key % 49) as f32) };
+    let pose = if of.is_some() { pose.mirrored() } else { pose };
     let s = rig.solve(&pose);
     rig.joints(&s, &m, &mut list.joints);
     let mut strings = Strings::default();

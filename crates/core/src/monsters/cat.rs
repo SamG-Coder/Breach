@@ -29,13 +29,13 @@ fn v(x: f32, y: f32, z: f32) -> Vec3 {
     Vec3::new(x, y, z)
 }
 
-const FUR: u32 = 0x33364a;
+const FUR: u32 = 0x37353d;
 /// Where the fur is thin, and along the edge of a lid.
-const THIN: u32 = 0x585c78;
+const THIN: u32 = 0x62606c;
 const WHITE: u32 = 0xf4eee4;
 const PINK: u32 = 0xd58c8c;
 const COLLAR: u32 = 0xff4b2e;
-const NOTE: u32 = 0xffd75a;
+const YELLOW: u32 = 0xffd75a;
 
 pub mod bone {
     pub const PELVIS: usize = 0;
@@ -53,11 +53,13 @@ pub mod bone {
     pub const LEG: [usize; 4] = [15, 18, 21, 24];
     /// First of six.
     pub const TAIL: usize = 27;
-    pub const COUNT: usize = 33;
+    /// The note on his collar.
+    pub const NOTE: usize = 33;
+    pub const COUNT: usize = 34;
 }
 use bone::*;
 
-pub const LINKS: usize = COUNT - TAIL;
+pub const LINKS: usize = NOTE - TAIL;
 const SIDE: [f32; 2] = [-1.0, 1.0];
 /// Radius of an eyeball, of which the skull lets the front show.
 const EYE: f32 = 0.0265;
@@ -132,7 +134,7 @@ impl Posture {
             drop: 0.0,
             ears: [[0.0, 0.10]; 2],
             lids: [0.40; 2],
-            frown: 0.10,
+            frown: 0.02,
             pupil: 0.34,
             gaze: Vec2::ZERO,
             jaw: 0.0,
@@ -142,16 +144,16 @@ impl Posture {
 
     pub fn sit() -> Posture {
         Posture {
-            hips: v(0.0, -0.137, -0.035),
-            lean: v(-0.78, 0.0, 0.0),
-            spine: [v(-0.06, 0.0, 0.0), v(0.10, 0.0, 0.0), v(0.16, 0.0, 0.0)],
-            neck: v(-0.02, 0.0, 0.0),
+            hips: v(0.0, -0.137, -0.012),
+            lean: v(-0.74, 0.0, 0.0),
+            spine: [v(-0.08, 0.0, 0.0), v(0.06, 0.0, 0.0), v(0.16, 0.0, 0.0)],
+            neck: v(0.0, 0.0, 0.0),
             head: v(0.60, 0.0, 0.0),
-            paws: [v(0.012, 0.0, 0.032), v(-0.012, 0.0, 0.032), v(-0.014, 0.0, -0.066), v(0.014, 0.0, -0.066)],
+            paws: [v(0.014, 0.0, 0.034), v(-0.014, 0.0, 0.034), v(-0.022, 0.0, -0.092), v(0.022, 0.0, -0.092)],
             heel: [0.0, 0.0, -0.84, -0.84],
-            swing: [0.0, 0.0, 0.25, -0.25],
-            out: [0.0, 0.0, 0.42, 0.42],
-            tail: [[0.0, 0.95], [0.0, 0.42], [0.0, 0.45], [0.0, 0.45], [0.05, 0.42], [0.12, 0.35]],
+            swing: [0.0, 0.0, 0.30, -0.30],
+            out: [0.0, 0.0, 0.55, 0.55],
+            tail: [[0.0, 1.30], [0.0, 0.62], [0.0, 0.44], [0.0, 0.40], [0.05, 0.40], [0.12, 0.42]],
             lids: [0.52; 2],
             girth: [1.16, 1.02],
             ..Posture::stand()
@@ -171,7 +173,7 @@ impl Posture {
             swing: [0.0, 0.0, 0.15, -0.15],
             out: [0.0, 0.0, 0.42, 0.42],
             tuck: [1.0, 1.0, 0.0, 0.0],
-            tail: [[0.0, 1.00], [0.0, 0.60], [0.0, 0.55], [0.0, 0.35], [0.0, 0.25], [0.06, 0.20]],
+            tail: [[0.0, 1.25], [0.0, 0.62], [0.0, 0.50], [0.0, 0.36], [0.0, 0.28], [0.06, 0.24]],
             lids: [0.58; 2],
             girth: [1.22, 1.20],
             ..Posture::stand()
@@ -181,13 +183,13 @@ impl Posture {
     /// Asleep, nose to tail.
     pub fn curl() -> Posture {
         Posture {
-            hips: v(-0.030, -0.142, -0.075),
-            lean: v(0.0, -1.35, 0.10),
-            spine: [v(0.0, 0.80, 0.0), v(0.0, 0.82, 0.0), v(0.0, 0.80, 0.0)],
-            neck: v(0.30, 0.62, 0.0),
-            head: v(0.34, 0.62, -0.30),
+            hips: v(-0.050, -0.142, -0.060),
+            lean: v(0.0, -1.45, 0.0),
+            spine: [v(0.0, 0.86, 0.0), v(0.0, 0.88, 0.0), v(0.0, 0.86, 0.0)],
+            neck: v(0.55, 0.62, 0.0),
+            head: v(-0.18, 0.62, -0.24),
             tuck: [1.0; 4],
-            tail: [[0.0, -0.85], [0.0, -0.62], [0.0, -0.60], [0.0, -0.58], [0.0, -0.55], [0.0, -0.50]],
+            tail: [[0.0, -1.05], [0.0, -0.52], [0.0, -0.50], [0.0, -0.52], [0.04, -0.55], [0.08, -0.55]],
             ears: [[0.20, 0.25], [0.20, 0.25]],
             lids: [1.0; 2],
             frown: 0.0,
@@ -199,12 +201,12 @@ impl Posture {
     /// Bottom up, chest down, both arms as far as they go.
     pub fn stretch() -> Posture {
         Posture {
-            hips: v(0.0, 0.015, 0.020),
-            lean: v(0.72, 0.0, 0.0),
-            spine: [v(-0.02, 0.0, 0.0), v(-0.10, 0.0, 0.0), v(-0.22, 0.0, 0.0)],
-            neck: v(-0.75, 0.0, 0.0),
+            hips: v(0.0, 0.020, 0.0),
+            lean: v(0.84, 0.0, 0.0),
+            spine: [v(0.02, 0.0, 0.0), v(-0.12, 0.0, 0.0), v(-0.36, 0.0, 0.0)],
+            neck: v(-0.70, 0.0, 0.0),
             head: v(0.16, 0.0, 0.0),
-            paws: [v(0.004, 0.0, -0.128), v(-0.004, 0.0, -0.128), v(0.0, 0.0, 0.030), v(0.0, 0.0, 0.030)],
+            paws: [v(0.004, 0.0, -0.105), v(-0.004, 0.0, -0.105), v(0.0, 0.0, 0.012), v(0.0, 0.0, 0.012)],
             heel: [-0.25, -0.25, 0.25, 0.25],
             tail: [[0.80, 0.0], [0.45, 0.04], [0.35, 0.06], [0.05, 0.08], [-0.35, 0.10], [-0.60, 0.12]],
             ears: [[0.45, 0.30]; 2],
@@ -216,7 +218,7 @@ impl Posture {
 
     /// Sitting, with the right one up: he has a point to make.
     pub fn paw() -> Posture {
-        let mut p = Posture { head: v(0.52, 0.0, 0.10), hips: v(-0.006, -0.137, -0.035), ..Posture::sit() };
+        let mut p = Posture { head: v(0.54, 0.0, 0.10), hips: v(-0.006, -0.137, -0.012), ..Posture::sit() };
         p.paws[1] = v(-0.006, 0.148, -0.048);
         p.heel[1] = 0.85;
         p.spine[2].z = 0.05;
@@ -307,6 +309,7 @@ impl Default for Bones {
         for i in 0..LINKS {
             r[TAIL + i] = v(0.0, 0.225, 0.178) + along * i as f32;
         }
+        r[NOTE] = v(0.0, 0.2105, -0.1930);
         Bones { rest: r, toes, tip: r[TAIL + LINKS - 1] + along }
     }
 }
@@ -392,6 +395,10 @@ impl Bones {
                 size[j] = Vec3::splat(k);
             }
         }
+        // The note hangs from the collar, whichever way that points.
+        pos[NOTE] = pos[NECK] + rot[NECK] * (r[NOTE] - r[NECK]);
+        let front = rot[NECK] * Vec3::NEG_Z;
+        rot[NOTE] = Quat::from_rotation_y(dir_yaw(front)) * Quat::from_rotation_x(0.16);
         // The tail thinks in directions, not in turns: so it can lie down on whatever he sits on.
         let along = r[TAIL + 1] - r[TAIL];
         let long = along.length();
@@ -777,7 +784,9 @@ pub fn memo() -> SkinMesh {
         let front = smoothstep(-0.040, -0.130, p.z);
         lerp(0.034, 0.041, front) + 0.007 * ((p.z - p.y) * 95.0).sin().abs() * (1.0 - 0.4 * front)
     };
-    let white = move |p: Vec3, n: Vec3| p.x.abs() < bib(p) && -n.z * 0.75 - n.y * 0.85 > 0.42 && p.z < 0.105;
+    // The collar sits here; what lies above it belongs to the face and is black.
+    let (mid, axis) = (v(0.0, 0.254, -0.146), v(0.0, 0.064, -0.056).normalize());
+    let white = move |p: Vec3, n: Vec3| p.x.abs() < bib(p) && -n.z * 0.75 - n.y * 0.85 > 0.42 && p.z < 0.105 && (p - mid).dot(axis) < 0.0;
     let mut body = garment(&f, &f, 0.0050, 0.05, &uv, None, &|p, n| cloth(if white(p, n) { WHITE } else { FUR }));
     for x in &mut body.verts {
         (x.joints, x.weights) = along(along_spine(&r, x.v.pos.into()), PELVIS, 6);
@@ -787,7 +796,7 @@ pub fn memo() -> SkinMesh {
     let mut g = Rng::new(5);
     let mut fur = Builder::new();
     let mut owner = vec![];
-    for (y, z, n, w) in [(0.150f32, -0.150f32, 3usize, 0.020f32), (0.172, -0.165, 4, 0.026), (0.195, -0.180, 5, 0.030), (0.216, -0.195, 4, 0.028), (0.236, -0.205, 3, 0.020)] {
+    for (y, z, n, w) in [(0.146f32, -0.150f32, 3usize, 0.020f32), (0.166, -0.165, 4, 0.026), (0.187, -0.180, 5, 0.030), (0.206, -0.188, 4, 0.028)] {
         for i in 0..n {
             let x = ((i as f32 + 0.5) / n as f32 * 2.0 - 1.0) * w;
             let (p, o) = project(&f, v(x, y, z));
@@ -809,7 +818,6 @@ pub fn memo() -> SkinMesh {
 
     // ---- A collar, and on it a yellow note with his name.
     let mut c = Builder::new();
-    let (mid, axis) = (v(0.0, 0.254, -0.146), v(0.0, 0.064, -0.056).normalize());
     let ring: Vec<Vec3> = (0..=40)
         .map(|i| {
             let a = i as f32 / 40.0 * TAU;
@@ -835,14 +843,14 @@ pub fn memo() -> SkinMesh {
     m.append(t);
     m.pen(from, 0.6);
     let mut c = Builder::new();
-    let front = project(&f, mid + v(0.0, -0.045, -0.045)).0;
+    let front = r[NOTE];
     c.with(Mat { metal: 1.0, ..Mat::hex(0xd9dde4, layer::NONE, 0.3) });
     let hoop: Vec<Vec3> = (0..=12).map(|i| { let a = i as f32 / 12.0 * TAU; front + v(0.0, -0.0065, -0.0058) + v(0.0, a.cos() * 0.0058, a.sin() * 0.0058) }).collect();
     c.tube(&hoop, &[0.0011; 13], 6, 1.0, Vec3::X, false);
     // It curls at the bottom, as they do.
     let hang = |k: f32, x: f32| front + v(x * 0.0125, -0.0110 - 0.0245 * k, -0.0072 - 0.0055 * k * k);
     for (s, n) in [(1.0f32, Vec3::NEG_Z), (-1.0, Vec3::Z)] {
-        c.with(cloth(NOTE).tint(if s > 0.0 { 1.0 } else { 0.8 }));
+        c.with(cloth(YELLOW).tint(if s > 0.0 { 1.0 } else { 0.8 }));
         let rows: Vec<Vec<Vec3>> = (0..=6).map(|i| (0..=2).map(|j| hang(i as f32 / 6.0, j as f32 - 1.0) + v(0.0, 0.0, -0.0004 * s)).collect()).collect();
         grid(&mut c, &rows, &|_| n);
     }
@@ -851,7 +859,7 @@ pub fn memo() -> SkinMesh {
     pen::write(&mut c, "MEMO", 0.0062, 0.17);
     c.pop();
     let from = m.verts.len();
-    m.append(c.finish().rigid(NECK as u8));
+    m.append(c.finish().rigid(NOTE as u8));
     m.pen(from, 0.35);
 
     // ---- Legs, each a thing of its own that ends inside of him.
@@ -950,21 +958,26 @@ fn head(m: &mut SkinMesh, r: &[Vec3; COUNT]) {
     f.limb(hd, c + v(0.0, 0.020, -0.048), c + v(0.0, -0.006, -0.064), 0.012, 0.0095, 0.014);
     // The second chin.
     f.ball(hd, c + v(0.0, -0.043, 0.000), v(0.040, 0.020, 0.036), 0.020);
-    let mouth = |p: Vec3, n: Vec3| n.y < -0.35 && p.x.abs() < 0.017 && p.z < c.z - 0.030;
-    m.append(garment(&f, &f, 0.0033, 0.02, &uv, None, &|p, n| cloth(if mouth(p, n) { 0x8f3b46 } else { FUR })));
+    // ---- Jaw: a black chin under all that white. What it covers when it is shut is the mouth.
+    let j = r[JAW];
+    let mut jaw = Field::default();
+    jaw.limb(JAW as u8, j + v(0.0, -0.0065, -0.010), j + v(0.0, -0.0088, -0.0430), 0.0150, 0.0122, 0.01);
+    m.append(garment(&f, &f, 0.0033, 0.02, &uv, None, &|p, _| cloth(if jaw.eval(p) < -0.0012 { 0x8f3b46 } else { FUR })));
+    m.append(garment(&jaw, &jaw, 0.0026, 0.02, &uv, None, &|p, n| if f.eval(p) < -0.0008 || n.y > 0.60 && p.z < j.z - 0.014 { cloth(0xe58f93) } else { cloth(FUR) }));
 
     // ---- Moustache: two pads, and what grows out of them.
     let mut pads = Field::default();
     for x in SIDE {
-        pads.ball(hd, c + v(x * 0.0120, -0.0190, -0.0625), v(0.0152, 0.0118, 0.0125), 0.004);
-        pads.ball(hd, c + v(x * 0.0150, -0.0225, -0.0590), v(0.0130, 0.0090, 0.0110), 0.006);
+        pads.ball(hd, c + v(x * 0.0118, -0.0190, -0.0635), v(0.0150, 0.0112, 0.0125), 0.004);
+        pads.ball(hd, c + v(x * 0.0185, -0.0222, -0.0585), v(0.0135, 0.0105, 0.0115), 0.007);
     }
     m.append(garment(&pads, &pads, 0.0022, 0.02, &uv, None, &|_, _| cloth(WHITE)));
     let mut b = Builder::new();
     b.with(cloth(WHITE));
     for x in SIDE {
-        let path = [v(x * 0.012, -0.0190, -0.070), v(x * 0.026, -0.0235, -0.062), v(x * 0.041, -0.0225, -0.050), v(x * 0.054, -0.0110, -0.036), v(x * 0.0600, 0.0050, -0.024)].map(|p| c + p);
-        patch(&mut b, &f, &path, &|t| 0.0088 * (1.0 - smoothstep(0.28, 1.0, t)).powf(0.9) + 0.0003, 0.0030, c + v(0.0, 0.0, 0.02));
+        // It hangs: a walrus, not a villain.
+        let path = [v(x * 0.012, -0.0170, -0.070), v(x * 0.027, -0.0185, -0.062), v(x * 0.041, -0.0250, -0.049), v(x * 0.050, -0.0360, -0.037), v(x * 0.0530, -0.0500, -0.027)].map(|p| c + p);
+        patch(&mut b, &f, &path, &|t| 0.0098 * (1.0 - smoothstep(0.34, 1.0, t)).powf(0.8) + 0.0003, 0.0034, c + v(0.0, 0.0, 0.02));
     }
     let from = m.verts.len();
     m.append(b.finish().rigid(hd));
@@ -1007,12 +1020,6 @@ fn head(m: &mut SkinMesh, r: &[Vec3; COUNT]) {
     let from = m.verts.len();
     m.append(b.finish().rigid(hd));
     m.pen(from, 0.0);
-
-    // ---- Jaw: a black chin under all that white.
-    let j = r[JAW];
-    let mut jaw = Field::default();
-    jaw.limb(JAW as u8, j + v(0.0, -0.007, -0.010), j + v(0.0, -0.0095, -0.0400), 0.0135, 0.0098, 0.01);
-    m.append(garment(&jaw, &jaw, 0.0028, 0.02, &uv, None, &|p, n| if n.y > 0.45 && p.z < j.z - 0.012 { cloth(0xe58f93) } else { cloth(FUR) }));
 
     // ---- Tufts on the cheeks.
     let mut b = Builder::new();

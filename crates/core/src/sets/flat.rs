@@ -338,7 +338,7 @@ const SPOTS: [(&str, Vec3, Vec3); 19] = [
     ("cat bowl", c(2.56, 0.0, 0.78), c(3.4, 0.0, 0.78)),
     ("cat bed", c(-0.05, 0.515, -2.42), c(-3.13, 0.6, 0.62)),
     // Cameras that show the place well, and what they look at.
-    ("flat eye", c(3.25, 1.75, 2.35), c(-1.30, 0.85, -1.55)),
+    ("flat eye", c(2.84, 1.72, 2.40), c(-1.36, 0.85, -1.60)),
     ("flat eye dive", c(0.35, 1.25, -0.45), c(-2.75, 0.75, 1.15)),
     ("flat eye bed", c(-0.40, 1.12, -1.95), c(-3.00, 0.66, 0.70)),
 ];
@@ -366,18 +366,41 @@ fn open_to(mut m: Mesh, out: Vec3) -> Mesh {
     m
 }
 
-/// Distemper, put on with a wide brush. The marks are those of leather, drawn twenty times as large.
+/// Distemper.
 fn limewash(c: u32) -> Mat {
-    Mat::hex(c, layer::LEATHER, 0.95).tint(1.38)
+    Mat::hex(c, layer::NONE, 0.95)
 }
-fn brushed(mut m: Mesh, x: f32, y: f32) -> Mesh {
-    for v in m.verts.iter_mut().filter(|v| v.mat[0] & 31 == layer::LEATHER) {
-        v.uv = [v.uv[0] * x, v.uv[1] * y];
+/// A wall as somebody paints it who paints backgrounds: one colour, put on with a wide brush that is never
+/// quite full, and a little darker where two walls meet. Four corners, or it is only a face.
+fn coat(b: &mut Builder, n: Vec3, pts: &[Vec3]) {
+    let &[p0, p1, p2, p3] = pts else { return face(b, n, pts) };
+    let m = b.mat;
+    let (nu, nv) = ((p0.distance(p1).max(p3.distance(p2)) / 0.22).ceil() as u32, (p0.distance(p3).max(p1.distance(p2)) / 0.16).ceil() as u32);
+    let turned = (p1 - p0).cross(p3 - p0).dot(n) < 0.0;
+    let first = b.mesh.verts.len() as u32;
+    for j in 0..=nv {
+        for i in 0..=nu {
+            let (u, t) = (i as f32 / nu as f32, j as f32 / nv as f32);
+            let p = p0.lerp(p1, u).lerp(p3.lerp(p2, u), t);
+            // The brush goes from side to side.
+            let q = p.x + p.z * 1.3;
+            let brush = 0.045 * (fbm2(q * 0.55, p.y * 1.9 + q * 0.12, 3, 0.55, 21) - 0.5) + 0.030 * (noise2(q * 3.4, p.y * 9.0, 22) - 0.5);
+            let corner = |x: f32| 0.045 * smoothstep(0.35, 0.0, x);
+            let edge = corner((W - p.x.abs()).max((S - p.z).min(p.z - N).abs())) + corner(p.y);
+            b.with(m.tint(1.0 + brush - edge));
+            b.vert(p, n, Vec2::ZERO);
+        }
     }
-    m
+    for j in 0..nv {
+        for i in 0..nu {
+            let a = first + j * (nu + 1) + i;
+            if turned { b.quad_idx(a, a + nu + 1, a + nu + 2, a + 1) } else { b.quad_idx(a, a + 1, a + nu + 2, a + nu + 1) }
+        }
+    }
+    b.with(m);
 }
-const LOW: u32 = 0x86a79f;
-const HIGH: u32 = 0xf0e7d3;
+const LOW: u32 = 0x82a69c;
+const HIGH: u32 = 0xf4ebd6;
 
 /// Walls, slopes, ceiling: cream above, and up to the hip the green somebody chose in another century.
 fn walls() -> Mesh {
@@ -387,20 +410,20 @@ fn walls() -> Mesh {
     for s in [-1.0f32, 1.0] {
         let n = Vec3::X * -s;
         b.with(low);
-        face(&mut b, n, &[v(s * W, 0.0, S), v(s * W, 0.0, N), v(s * W, KNEE, N), v(s * W, KNEE, S)]);
+        coat(&mut b, n, &[v(s * W, 0.0, S), v(s * W, 0.0, N), v(s * W, KNEE, N), v(s * W, KNEE, S)]);
         b.with(high);
-        face(&mut b, n, &[v(s * W, KNEE, S), v(s * W, KNEE, N), v(s * W, TOP, RIDGE), v(s * W, TOP, S)]);
+        coat(&mut b, n, &[v(s * W, KNEE, S), v(s * W, KNEE, N), v(s * W, TOP, RIDGE), v(s * W, TOP, S)]);
     }
     b.with(low);
-    face(&mut b, Vec3::NEG_Z, &[v(-W, 0.0, S), v(W, 0.0, S), v(W, KNEE, S), v(-W, KNEE, S)]);
-    face(&mut b, Vec3::Z, &[v(-W, 0.0, N), v(d0, 0.0, N), v(d0, KNEE, N), v(-W, KNEE, N)]);
-    face(&mut b, Vec3::Z, &[v(d1, 0.0, N), v(W, 0.0, N), v(W, KNEE, N), v(d1, KNEE, N)]);
+    coat(&mut b, Vec3::NEG_Z, &[v(-W, 0.0, S), v(W, 0.0, S), v(W, KNEE, S), v(-W, KNEE, S)]);
+    coat(&mut b, Vec3::Z, &[v(-W, 0.0, N), v(d0, 0.0, N), v(d0, KNEE, N), v(-W, KNEE, N)]);
+    coat(&mut b, Vec3::Z, &[v(d1, 0.0, N), v(W, 0.0, N), v(W, KNEE, N), v(d1, KNEE, N)]);
     b.with(high);
-    face(&mut b, Vec3::NEG_Z, &[v(-W, KNEE, S), v(W, KNEE, S), v(W, TOP, S), v(-W, TOP, S)]);
+    coat(&mut b, Vec3::NEG_Z, &[v(-W, KNEE, S), v(W, KNEE, S), v(W, TOP, S), v(-W, TOP, S)]);
     // The slopes, one of them with a hatch in it.
     let down = Vec3::new(0.0, -1.0, 1.0).normalize();
     let on = |x: f32, z: f32| v(x, roof(z), z);
-    let slope = |b: &mut Builder, x0: f32, x1: f32, z0: f32, z1: f32| face(b, down, &[on(x0, z0), on(x1, z0), on(x1, z1), on(x0, z1)]);
+    let slope = |b: &mut Builder, x0: f32, x1: f32, z0: f32, z1: f32| coat(b, down, &[on(x0, z0), on(x1, z0), on(x1, z1), on(x0, z1)]);
     slope(&mut b, -W, d0, N, RIDGE);
     slope(&mut b, d0, d1, N + dt - KNEE, RIDGE);
     let [h0, h1, k0, k1] = HATCH;
@@ -411,39 +434,39 @@ fn walls() -> Mesh {
     // How thick the roof is, seen in the hatch.
     let up = Vec3::new(0.0, 1.0, -1.0).normalize() * 0.16;
     for (x, n) in [(h0, Vec3::X), (h1, Vec3::NEG_X)] {
-        face(&mut b, n, &[on(x, k0), on(x, k1), on(x, k1) + up, on(x, k0) + up]);
+        coat(&mut b, n, &[on(x, k0), on(x, k1), on(x, k1) + up, on(x, k0) + up]);
     }
     for (z, n) in [(k0, Vec3::new(0.0, 1.0, 1.0)), (k1, Vec3::new(0.0, -1.0, -1.0))] {
-        face(&mut b, n.normalize(), &[on(h0, z), on(h1, z), on(h1, z) + up, on(h0, z) + up]);
+        coat(&mut b, n.normalize(), &[on(h0, z), on(h1, z), on(h1, z) + up, on(h0, z) + up]);
     }
     // The ceiling.
     b.with(limewash(0xf4eddd));
-    face(&mut b, Vec3::NEG_Y, &[v(-W, TOP, RIDGE), v(W, TOP, RIDGE), v(W, TOP, S), v(-W, TOP, S)]);
+    coat(&mut b, Vec3::NEG_Y, &[v(-W, TOP, RIDGE), v(W, TOP, RIDGE), v(W, TOP, S), v(-W, TOP, S)]);
     // The dormer: ceiling, cheeks, and the wall round the window.
     let z1 = N + dt - KNEE;
-    face(&mut b, Vec3::NEG_Y, &[v(d0, dt, dz), v(d1, dt, dz), v(d1, dt, z1), v(d0, dt, z1)]);
+    coat(&mut b, Vec3::NEG_Y, &[v(d0, dt, dz), v(d1, dt, dz), v(d1, dt, z1), v(d0, dt, z1)]);
     for (x, n) in [(d0, Vec3::X), (d1, Vec3::NEG_X)] {
         b.with(high);
-        face(&mut b, n, &[v(x, KNEE, dz), v(x, KNEE, N), v(x, dt, N), v(x, dt, dz)]);
-        face(&mut b, n, &[v(x, KNEE, N), v(x, dt, z1), v(x, dt, N)]);
+        coat(&mut b, n, &[v(x, KNEE, dz), v(x, KNEE, N), v(x, dt, N), v(x, dt, dz)]);
+        coat(&mut b, n, &[v(x, KNEE, N), v(x, dt, z1), v(x, dt, N)]);
         b.with(low);
-        face(&mut b, n, &[v(x, 0.0, dz), v(x, 0.0, N), v(x, KNEE, N), v(x, KNEE, dz)]);
+        coat(&mut b, n, &[v(x, 0.0, dz), v(x, 0.0, N), v(x, KNEE, N), v(x, KNEE, dz)]);
     }
     let [p0, p1, y0, y1] = PANE;
     b.with(low);
-    face(&mut b, Vec3::Z, &[v(d0, 0.0, dz), v(d1, 0.0, dz), v(d1, y0, dz), v(d0, y0, dz)]);
+    coat(&mut b, Vec3::Z, &[v(d0, 0.0, dz), v(d1, 0.0, dz), v(d1, y0, dz), v(d0, y0, dz)]);
     for (x0, x1) in [(d0, p0), (p1, d1)] {
         b.with(low);
-        face(&mut b, Vec3::Z, &[v(x0, y0, dz), v(x1, y0, dz), v(x1, KNEE, dz), v(x0, KNEE, dz)]);
+        coat(&mut b, Vec3::Z, &[v(x0, y0, dz), v(x1, y0, dz), v(x1, KNEE, dz), v(x0, KNEE, dz)]);
         b.with(high);
-        face(&mut b, Vec3::Z, &[v(x0, KNEE, dz), v(x1, KNEE, dz), v(x1, dt, dz), v(x0, dt, dz)]);
+        coat(&mut b, Vec3::Z, &[v(x0, KNEE, dz), v(x1, KNEE, dz), v(x1, dt, dz), v(x0, dt, dz)]);
     }
-    face(&mut b, Vec3::Z, &[v(p0, y1, dz), v(p1, y1, dz), v(p1, dt, dz), v(p0, dt, dz)]);
+    coat(&mut b, Vec3::Z, &[v(p0, y1, dz), v(p1, y1, dz), v(p1, dt, dz), v(p0, dt, dz)]);
     let deep = GLASS - 0.05;
     for (x, n) in [(p0, Vec3::X), (p1, Vec3::NEG_X)] {
-        face(&mut b, n, &[v(x, y0, dz), v(x, y1, dz), v(x, y1, deep), v(x, y0, deep)]);
+        coat(&mut b, n, &[v(x, y0, dz), v(x, y1, dz), v(x, y1, deep), v(x, y0, deep)]);
     }
-    face(&mut b, Vec3::NEG_Y, &[v(p0, y1, dz), v(p1, y1, dz), v(p1, y1, deep), v(p0, y1, deep)]);
+    coat(&mut b, Vec3::NEG_Y, &[v(p0, y1, dz), v(p1, y1, dz), v(p1, y1, deep), v(p0, y1, deep)]);
     // A painted line where the two colours meet, and boards along the floor.
     let mut line = |a: Vec2, c: Vec2, n: Vec3, boards: bool| {
         let (a, c) = (v(a.x, 0.0, a.y), v(c.x, 0.0, c.y));
@@ -462,7 +485,7 @@ fn walls() -> Mesh {
     line(w(-W, S), w(W, S), Vec3::NEG_Z, true);
     line(w(-W, N), w(d0, N), Vec3::Z, true);
     line(w(d1, N), w(W, N), Vec3::Z, true);
-    brushed(b.finish(), 0.045, 0.060)
+    b.finish()
 }
 
 /// A second skin a hand's breadth outside the first, so that no sun gets in at the corners.
@@ -513,12 +536,12 @@ fn boards() -> Mesh {
             let long = r.range(1.1, 2.6) * if z == S { r.range(0.3, 1.0) } else { 1.0 };
             let end = (z - long).max(DORMER[2]);
             let c = [0xc1925f, 0xb88955, 0xc99c6b, 0xb07f4e][r.below(4)];
-            // Most are plain; on one in six the grain shows.
-            let grain = r.chance(0.16);
-            let m = if grain { wood(c).tint(0.92) } else { Mat::hex(c, layer::LEATHER, 0.32).tint(1.36) };
+            // Most are plain; on one in five the grain shows.
+            let grain = r.chance(0.20);
+            let m = if grain { wood(c).tint(0.92) } else { paint(c) };
             b.with(Mat { rough: 0.33, ..m }.tint(r.range(0.94, 1.05)));
-            let (u, w0, kx, kz) = (r.f() * 7.0, r.f() * 5.0, if grain { 1.0 } else { 0.55 }, if grain { 1.0 } else { 0.055 });
-            let q = [(x0, z), (x1, z), (x1, end + 0.0015), (x0, end + 0.0015)].map(|(x, z)| b.vert(v(x, 0.0, z), Vec3::Y, w(u + (x - x0) * kx, w0 - z * kz)));
+            let (u, w0) = (r.f() * 7.0, r.f() * 5.0);
+            let q = [(x0, z), (x1, z), (x1, end + 0.0015), (x0, end + 0.0015)].map(|(x, z)| b.vert(v(x, 0.0, z), Vec3::Y, w(u + (x - x0), w0 - z)));
             b.quad_idx(q[0], q[1], q[2], q[3]);
             z = end;
         }
