@@ -470,6 +470,7 @@ impl Strings {
         });
         let legs = trunk.end..balls.len();
         let axis = at(HIPS);
+        let floor = world.w_axis.y + 0.012 * scale;
         let steps = 2;
         let h = (dt / steps as f32).min(1.0 / 50.0);
         let outward: Vec<Vec3> = rig
@@ -554,6 +555,11 @@ impl Strings {
                                 let down = (k as f32 * 1.6 / n as f32).min(1.0);
                                 let d = out(p[k], down);
                                 p[k] += d;
+                                // Whoever sits down in a long coat sits on it, and the rest lies round him.
+                                let sunk = floor - p[k].y;
+                                if sunk > 0.0 {
+                                    p[k] += Vec3::Y * sunk + away * sunk * 0.35;
+                                }
                                 // A knee must not slip through between two joints either.
                                 for t in [0.33f32, 0.67] {
                                     let (a, b) = (p[k - 1], p[k]);
@@ -580,6 +586,11 @@ impl Strings {
                 }
             }
         }
+    }
+
+    /// The points of one string as it hangs now, in the world.
+    pub fn string(&self, i: usize) -> &[Vec3] {
+        self.p.get(i).map_or(&[], |p| p)
     }
 
     pub fn joints(&self, rig: &Rig, s: &Solved, world: &Mat4, out: &mut Vec<Joint>) {
