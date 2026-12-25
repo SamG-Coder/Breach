@@ -1,0 +1,16 @@
+0 0 Crop
+200 0 Side part
+400 0 Swept back
+600 0 Curtains
+800 0 Bob
+1000 0 Long waves
+1200 0 Long, cut straight
+1400 0 Low tail
+0 230 Bun and pencil
+200 230 Shaved
+400 230 Headscarf
+600 230 Short coils
+800 230 Afro
+1000 230 Twists
+1200 230 Cornrows and a puff
+1400 230 Locs

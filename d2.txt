@@ -1,0 +1,12 @@
+0 0 Even
+266 0 Slight
+533 0 Wiry
+800 0 Athletic
+1066 0 Broad
+1333 0 Heavy
+0 565 Stout
+266 565 Small
+533 565 Tall
+800 565 Lanky
+1066 565 Giant
+1333 565 Round
