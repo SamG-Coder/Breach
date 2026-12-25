@@ -4,7 +4,7 @@
 use crate::foliage::LeafAtlas;
 use crate::mesh::{Features, SkinMesh, SkinVertex};
 use crate::rig::{Chain, Keep, Rig};
-use crate::terrain::{Terrain, BIOME, GRID};
+use crate::terrain::{Terrain, BIOME, GRID, LAND, WALK_N};
 use bytemuck::{cast_slice, pod_read_unaligned, AnyBitPattern};
 use glam::Vec3;
 
@@ -108,11 +108,13 @@ pub fn unpack(bytes: &[u8]) -> (SkinMesh, Option<Rig>) {
 }
 
 pub fn pack_land(t: &Terrain) -> Vec<u8> {
-    [cast_slice::<_, u8>(&t.h), cast_slice(&t.biome)].concat()
+    [cast_slice::<_, u8>(&t.h), cast_slice(&t.biome), cast_slice(&t.land[0]), cast_slice(&t.land[1]), &t.edge].concat()
 }
 pub fn unpack_land(bytes: &[u8]) -> Terrain {
     let mut i = In(bytes);
-    Terrain { h: i.all(GRID * GRID), biome: i.all(BIOME * BIOME) }
+    let (h, biome) = (i.all(GRID * GRID), i.all(BIOME * BIOME));
+    let land = [(); 2].map(|_| i.all(LAND * LAND));
+    Terrain { h, biome, land, edge: i.all(if i.0.is_empty() { 0 } else { WALK_N * WALK_N }) }
 }
 
 pub fn pack_leaves(l: &LeafAtlas) -> Vec<u8> {
@@ -168,7 +170,9 @@ mod tests {
         let mut t = Terrain::flat();
         t.h[7] = 1.5;
         t.biome[9] = [1, 2, 3, 4];
+        t.land[1][3] = [5, 6, 7, 8];
+        t.edge = vec![9; WALK_N * WALK_N];
         let u = unpack_land(&pack_land(&t));
-        assert!(u.h == t.h && u.biome == t.biome);
+        assert!(u.h == t.h && u.biome == t.biome && u.land == t.land && u.edge == t.edge);
     }
 }
