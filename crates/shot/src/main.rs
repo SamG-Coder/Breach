@@ -1,7 +1,7 @@
 //! Dev tool: draws maps and frames of the game to PNG files.
 #![cfg(not(target_arch = "wasm32"))]
 
-mod row;
+mod giants;
 
 use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 use breach_core::beast::{self, Quad, GELS};
@@ -840,7 +840,7 @@ fn main() {
         Some("land") => land(&args),
         Some("who") => who(&args),
         Some("reel") => reel(&args),
-        Some("row") => row::row(&args),
+        Some("giants") => giants::giants(&args),
         Some("props") => props(&args),
         Some("place") => set(&args),
         Some("play") => play(&args),

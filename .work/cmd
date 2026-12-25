@@ -1,1 +1,1 @@
-shot row .work/out/n%.png jobs=.work/io/tmp_pl_r2_n.txt size=960,540 fast=1 warm=4
+shot giants .work/out/k1.png who=toll 'do=house@0.5;idle@2' 'at=0.0,12,1.8,2.6;0.75,12,1.8,2.6;0.0,4.4,1.7,3.9' size=560,470 cols=3 man=-2.6,2.6 fast=1 warm=4
