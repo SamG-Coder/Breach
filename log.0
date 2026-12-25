@@ -1,24 +1,27 @@
-warning: function `arm_lamp` is never used
-   --> crates/core/src/sets/office_bits.rs:753:15
+warning: methods `moving` and `put` are never used
+   --> crates/core/src/world.rs:259:12
     |
-753 | pub(super) fn arm_lamp(b: &mut Builder, at: Vec3, yaw: f32, c: u32) -> Vec3 {
-    |               ^^^^^^^^
+247 | impl Placer<'_> {
+    | --------------- methods in this implementation
+...
+259 |     pub fn moving(&mut self, name: &'static str, m: Mesh, far: f32) -> u16 {
+    |            ^^^^^^
+...
+264 |     pub fn put(&mut self, m: u16, p: Vec2, yaw: f32, s: f32) -> Vec3 {
+    |            ^^^
     |
     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
-warning: function `bulb` is never used
-   --> crates/core/src/sets/office_desks.rs:172:4
-    |
-172 | fn bulb(lit: &mut Builder, xf: Mat4, at: Vec3, yaw: f32) {
-    |    ^^^^
-
-built   60.303879ms: 103 models, 48 placed, 429058 triangles
+terrain 1.563750586s
+leaves  364.358708ms
+world   69.428646ms: 4546 placed, 104 lamps
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/of_d0.png
-wrote .work/out/of_d1.png
-wrote .work/out/of_d2.png
-wrote .work/out/of_d3.png
-wrote .work/out/of_d4.png
-wrote .work/out/of_d5.png
-wrote .work/out/of_d6.png
-wrote .work/out/of_d7.png
+setup   1.533517442s
+render  3108.64 ms a frame, (266, 90) instances
+wrote .work/out/base0.png
+render  536.85 ms a frame, (250, 96) instances
+wrote .work/out/base1.png
+render  482.34 ms a frame, (25, 21) instances
+wrote .work/out/base2.png
+render  673.59 ms a frame, (2868, 21) instances
+wrote .work/out/base3.png
