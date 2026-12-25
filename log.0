@@ -1,25 +1,7 @@
-error: useless use of `vec!`
-  --> crates/core/src/game/stretch/tue_day.rs:44:19
-   |
-44 |   ...   let all = vec![
-   |  _________________^
-45 | | ...       Offer::new("nell", "Great enemies strike on a beat you can hear.", "I can show you how I count. It's only counting."),
-46 | | ...       Offer::new("tam", "New enemies show their weak side once.", "I keep notes. On everything. On EVERYTHING. Do you want to ...
-47 | | ...       Offer::new("dom", "You get your breath back a fifth faster.", "Coffee. It's terrible. It's always been terrible."),
-48 | | ...       Offer::new("gwen", "Addie can help again sooner.", "I have a list. Come and be on it."),
-49 | | ...   ];
-   | |_______^
-   |
-   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#useless_vec
-   = note: `-D clippy::useless-vec` implied by `-D warnings`
-   = help: to override `-D warnings` add `#[allow(clippy::useless_vec)]`
-help: you can use an array directly
-   |
-44 ~         let all = [Offer::new("nell", "Great enemies strike on a beat you can hear.", "I can show you how I count. It's only counting."),
-45 +             Offer::new("tam", "New enemies show their weak side once.", "I keep notes. On everything. On EVERYTHING. Do you want to see the notes?"),
-46 +             Offer::new("dom", "You get your breath back a fifth faster.", "Coffee. It's terrible. It's always been terrible."),
-47 ~             Offer::new("gwen", "Addie can help again sooner.", "I have a list. Come and be on it.")];
-   |
-
-error: could not compile `breach-core` (lib) due to 1 previous error
-error: could not compile `breach-core` (lib) due to 1 previous error
+Wolf(5): 34919 triangles, 24.012681ms
+Person(Avatar): 55960 triangles, 124.07606ms
+Slime(5): 25248 triangles, 18.18848ms
+Slime(6): 26096 triangles, 19.817379ms
+Slime(7): 27912 triangles, 20.037252ms
+gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
+wrote .work/out/a.png
