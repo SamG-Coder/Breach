@@ -1,18 +1,7 @@
+built   23.885838ms: 117 models, 354 placed, 55 lamps
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-setup    2.10906485s
-wrote .work/out/c_stamp0.png
-wrote .work/out/c_stamp1.png
-wrote .work/out/c_stamp2.png
-stamp    26.656624929s
-wrote .work/out/c_impact0.png
-wrote .work/out/c_impact1.png
-wrote .work/out/c_impact2.png
-wrote .work/out/c_impact3.png
-impact   14.954132517s
-wrote .work/out/c_fold0.png
-wrote .work/out/c_fold1.png
-fold     13.395189737s
-wrote .work/out/c_crowd0.png
-crowd    4.011470891s
-wrote .work/out/c_edge0.png
-edge     3.226463479s
+wrote .work/out/b0.png
+wrote .work/out/b1.png
+wrote .work/out/b2.png
+wrote .work/out/b3.png
+wrote .work/out/b4.png
