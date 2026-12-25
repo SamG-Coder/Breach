@@ -1,18 +1,20 @@
-built   9.328169ms: 124 models, 2 placed
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-2 lights, 114 moving
-wrote .work/out/mood0.png
-0 lights, 114 moving
-wrote .work/out/mood1.png
-2 lights, 114 moving
-wrote .work/out/mood2.png
-0 lights, 114 moving
-wrote .work/out/mood3.png
-0 lights, 114 moving
-wrote .work/out/mood4.png
-0 lights, 114 moving
-wrote .work/out/mood5.png
-2 lights, 114 moving
-wrote .work/out/mood6.png
-0 lights, 114 moving
-wrote .work/out/mood7.png
+setup    1.744626976s
+wrote .work/out/f_body0.png
+wrote .work/out/f_body1.png
+wrote .work/out/f_body2.png
+body     18.974432929s
+wrote .work/out/f_paper0.png
+paper    2.973931584s
+wrote .work/out/f_reshape0.png
+from 3 to 55960 triangles
+reshape 136.936µs
+wrote .work/out/f_reshape1.png
+wrote .work/out/f_reshape2.png
+wrote .work/out/f_reshape3.png
+reshape  9.97725112s
+wrote .work/out/f_shard0.png
+wrote .work/out/f_shard1.png
+shard    4.233725956s
+wrote .work/out/f_ring0.png
+ring     2.568131103s
