@@ -1,143 +1,49 @@
-warning: unused import: `*`
-  --> crates/core/src/looks/extras.rs:12:27
-   |
-12 | use crate::rig::{bone::*, *};
-   |                           ^
-   |
-   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
 
-warning: unused variable: `whole`
-   --> crates/core/src/looks/work.rs:274:9
-    |
-274 |     let whole = coat.clone();
-    |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_whole`
-    |
-    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+running 14 tests
+....... 7/14
+people::hal_moves::tests::nothing_jumps --- FAILED
+people::hal_moves::tests::the_pole_goes_where_the_hands_are --- FAILED
+.. 11/14
+people::hal_stage::tests::he_can_do_everything_anywhere --- FAILED
+people::hal_stage::tests::he_is_made_of_what_the_stage_thinks --- FAILED
+people::hal_stage::tests::the_pole_is_a_road --- FAILED
 
-warning: fields `length` and `coiled` are never read
-  --> crates/core/src/looks/hairs.rs:18:9
-   |
-15 | pub struct Style {
-   |            ----- fields in this struct
-...
-18 |     pub length: u8,
-   |         ^^^^^^
-19 |     /// It grows in coils.
-20 |     pub coiled: bool,
-   |         ^^^^^^
-   |
-   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+failures:
 
-warning: function `find` is never used
-  --> crates/core/src/looks/hairs.rs:59:8
-   |
-59 | pub fn find(name: &str) -> u8 {
-   |        ^^^^
+---- people::hal_moves::tests::nothing_jumps stdout ----
 
-warning: constant `BORN` is never used
-  --> crates/core/src/looks/skin.rs:46:11
-   |
-46 | pub const BORN: usize = 12;
-   |           ^^^^
+thread 'people::hal_moves::tests::nothing_jumps' (2375) panicked at crates/core/src/people/hal_moves.rs:1147:25:
+caught at 1.32: 2 jumps 0.26 m
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
-warning: constant `GROWN` is never used
-  --> crates/core/src/looks/skin.rs:91:11
-   |
-91 | pub const GROWN: usize = 10;
-   |           ^^^^^
+---- people::hal_moves::tests::the_pole_goes_where_the_hands_are stdout ----
 
-warning: function `gloves` is never used
-   --> crates/core/src/looks/wear.rs:142:8
-    |
-142 | pub fn gloves(b: &mut Body, m: Mat, up: f32, curl: f32, fingers: bool) {
-    |        ^^^^^^
+thread 'people::hal_moves::tests::the_pole_goes_where_the_hands_are' (2376) panicked at crates/core/src/people/hal_moves.rs:1097:13:
+sweep: the left hand is 0.32 m off the pole at 0.65
 
-warning: function `around` is never used
-   --> crates/core/src/looks/wear.rs:158:8
-    |
-158 | pub fn around(from: Vec3, to: Vec3, t: f32, r: f32) -> Vec<Vec3> {
-    |        ^^^^^^
+---- people::hal_stage::tests::he_can_do_everything_anywhere stdout ----
 
-warning: function `guards` is never used
-   --> crates/core/src/looks/wear.rs:165:8
-    |
-165 | pub fn guards(b: &mut Body, bones: ([u8; 2], [u8; 2]), at: (f32, f32), r: (f32, f32), m: Mat, edge: Mat) {
-    |        ^^^^^^
+thread 'people::hal_stage::tests::he_can_do_everything_anywhere' (2377) panicked at crates/core/src/people/hal_stage.rs:329:9:
+he is too heavy: 140052
 
-warning: function `mantle` is never used
-   --> crates/core/src/looks/wear.rs:259:8
-    |
-259 | pub fn mantle(b: &mut Body, from: f32, to: f32, len: &dyn Fn(f32) -> f32, out: Mat, inside: Mat, trim: Option<(Mat, f32)>, cords: &...
-    |        ^^^^^^
+---- people::hal_stage::tests::he_is_made_of_what_the_stage_thinks stdout ----
 
-warning: function `wraps` is never used
-   --> crates/core/src/looks/wear.rs:343:8
-    |
-343 | pub fn wraps(b: &mut Body, on: &Field, from: Vec3, to: Vec3, r: f32, n: usize, w: f32, m: Mat) {
-    |        ^^^^^
+thread 'people::hal_stage::tests::he_is_made_of_what_the_stage_thinks' (2378) panicked at crates/core/src/people/hal_stage.rs:329:9:
+he is too heavy: 140052
 
-warning: function `strap` is never used
-   --> crates/core/src/looks/wear.rs:430:8
-    |
-430 | pub fn strap(b: &mut Body, on: &Field, x: f32, w: f32, m: Mat) {
-    |        ^^^^^
+---- people::hal_stage::tests::the_pole_is_a_road stdout ----
 
-  0 Shirt and loose tie  113 ms  72670 triangles  23 joints  200358BAF
-  1 Cardigan            141 ms  84260 triangles  59 joints  200JZGBAW
-  2 Blazer              150 ms  90246 triangles  59 joints  2012SRBAS
-  3 Polo shirt          121 ms  81872 triangles  56 joints  201JM0BAT
-  4 Turtleneck          109 ms  69928 triangles  23 joints  2022E8BAQ
-  5 Hoodie and jacket   159 ms  90112 triangles  56 joints  202J8GBAD
-  6 Shirt and loose tie  135 ms  86022 triangles  67 joints  20322RBDX
-  7 Cardigan            173 ms  99996 triangles 103 joints  203HX0BDN
-  8 Blazer              190 ms 107210 triangles 103 joints  2041Q8BDJ
-  9 Polo shirt          155 ms  99096 triangles 100 joints  204HHGBD8
- 10 Turtleneck          131 ms  81664 triangles  67 joints  2051BRBD5
- 11 Hoodie and jacket   201 ms 107300 triangles 100 joints  205H60BD6
- 12 Even                131 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Y8A3KMX
- 13 Slight              118 ms  78856 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Y8A3KN2
- 14 Wiry                121 ms  80152 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Y8A3KP7
- 15 Athletic            133 ms  86836 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Y8A3KQC
- 16 Broad               155 ms  94004 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Y8A3KRH
- 17 Heavy               162 ms  97676 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Y8A3KSP
- 18 Stout               151 ms  90060 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Y8A3KTV
- 19 Small               119 ms  78536 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Y8A3KV0
- 20 Tall                131 ms  85904 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Y8A3KW5
- 21 Lanky               124 ms  81224 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Y8A3KXA
- 22 Giant               166 ms 102056 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Y8A3KYF
- 23 Round               141 ms  87852 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Y8A3KZM
- 24 Open                127 ms  82492 triangles  53 joints  393CCBKC4C06ZDC7SM4J96RYRNEG3VF6K45
- 25 Easy                128 ms  83396 triangles  53 joints  393CCBKC4C06ZDSZWCT3R55R4CRR4ST4X40
- 26 Boyish              129 ms  82932 triangles  53 joints  393CCBKC4C06ZDSZ2ZQPQTZ96591KJPC24M
- 27 Composed            127 ms  82428 triangles  53 joints  393CCBKC4C06ZCWQ00PG540PB199M1FQ44F
- 28 Mild                128 ms  83396 triangles  53 joints  393CCBKC4C06ZDVQJXTK215JB81RQWZ5KMQ
- 29 Frank               128 ms  82932 triangles  53 joints  393CCBKC4C06ZDE4BGC4GWX12XP9PTBP748
- 30 Dry                 125 ms  82492 triangles  53 joints  393CCBKC4C06ZDAFVF6WZB2ZKP66VMBV2MN
- 31 Solid               133 ms  83396 triangles  53 joints  393CCBKC4C06ZCWH7ZYQVKHZAXNKB3WXA4P
- 32 Merry               128 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFRJ96F00K9K313FD5MM7
- 33 Hawkish             128 ms  83396 triangles  53 joints  393CCBKC4C06ZDVG30BB9E3Q9BPNCPJQ141
- 34 Fine                128 ms  82428 triangles  53 joints  393CCBKC4C06ZDAN4ZCRJE5EFDP5Q22PWMT
- 35 Craggy              130 ms  83396 triangles  53 joints  393CCBKC4C06ZDSS0SRH6VMKDXZK8PR7G42
- 36 Crop                112 ms  72670 triangles  23 joints  200358BAF
- 37 Side part           108 ms  66370 triangles  23 joints  20038DKA9
- 38 Swept back          108 ms  64390 triangles  23 joints  2003BJVA3
- 39 Curtains            108 ms  68350 triangles  23 joints  2003ER3AA
- 40 Bob                 107 ms  63346 triangles  23 joints  2003HXBA4
- 41 Long waves          110 ms  78610 triangles  38 joints  2003N2KA9
- 42 Long, cut straight  106 ms  65686 triangles  38 joints  2003R7VA3
- 43 Low tail            106 ms  68194 triangles  28 joints  2003VD3AA
- 44 Bun and pencil      107 ms  70408 triangles  23 joints  2003YJBA4
- 45 Shaved              101 ms  56782 triangles  23 joints  20041QKA7
- 46 Headscarf           118 ms  63958 triangles  28 joints  20044WVA1
- 47 Short coils         105 ms  60226 triangles  23 joints  2004823AK
- 48 Afro                104 ms  63424 triangles  23 joints  2004B7BAD
- 49 Twists              119 ms  93214 triangles  23 joints  2004ECKA7
- 50 Cornrows and a puff  109 ms  74114 triangles  23 joints  2004HHVA1
- 51 Locs                119 ms  93092 triangles  51 joints  2004MQ3A8
-slowest: Hoodie and jacket with 201 ms
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/d0.png
-wrote .work/out/d1.png
-wrote .work/out/d2.png
-wrote .work/out/d3.png
-wrote .work/out/d4.png
+thread 'people::hal_stage::tests::the_pole_is_a_road' (2379) panicked at crates/core/src/people/hal_stage.rs:329:9:
+he is too heavy: 140052
+
+
+failures:
+    people::hal_moves::tests::nothing_jumps
+    people::hal_moves::tests::the_pole_goes_where_the_hands_are
+    people::hal_stage::tests::he_can_do_everything_anywhere
+    people::hal_stage::tests::he_is_made_of_what_the_stage_thinks
+    people::hal_stage::tests::the_pole_is_a_road
+
+test result: FAILED. 9 passed; 5 failed; 0 ignored; 0 measured; 101 filtered out; finished in 0.58s
+
+error: test failed, to rerun pass `-p breach-core --lib`
