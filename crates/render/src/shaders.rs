@@ -15,20 +15,12 @@ pub const GRASS_FILL: &[&str] = &[COMMON_WGSL, MATERIALS_WGSL, include_str!("../
 pub const GRASS_DRAW: &[&str] = &[COMMON_WGSL, MATERIALS_WGSL, include_str!("../shaders/grass_draw.wgsl")];
 pub const SSAO: &[&str] = &[COMMON_WGSL, include_str!("../shaders/ssao.wgsl")];
 pub const CUMULUS: &[&str] = &[include_str!("../shaders/cumulus.wgsl")];
-pub const LIGHTING: &[&str] = &[COMMON_WGSL, BRDF_WGSL, include_str!("../shaders/skybox.wgsl"), include_str!("../shaders/cel.wgsl"), include_str!("../shaders/lighting.wgsl")];
+pub const LIGHTING: &[&str] = &[COMMON_WGSL, BRDF_WGSL, include_str!("../shaders/skybox.wgsl"), include_str!("../shaders/window.wgsl"), include_str!("../shaders/cel.wgsl"), include_str!("../shaders/lighting.wgsl")];
 pub const WATER: &[&str] = &[COMMON_WGSL, BRDF_WGSL, include_str!("../shaders/water.wgsl")];
 pub const VOLUME: &[&str] = &[COMMON_WGSL, include_str!("../shaders/volume.wgsl")];
 pub const FX: &[&str] = &[COMMON_WGSL, include_str!("../shaders/fx.wgsl")];
 pub const POST: &[&str] = &[COMMON_WGSL, include_str!("../shaders/post.wgsl")];
 pub const EXPOSURE: &[&str] = &[include_str!("../shaders/exposure.wgsl")];
-
-/// Where the water lies, for `water.wgsl`.
-pub fn pools() -> String {
-    let all = breach_core::terrain::WATERS;
-    let one = all.iter().map(|(a, b, y, ink)| format!("vec4f({:?}, {:?}, {:?}, {:?}), vec4f({y:?}, {:?}, 0.0, 0.0)", a.x, a.y, b.x, b.y, *ink as u8 as f32));
-    let n = all.len() * 2;
-    format!("const POOLS = array<vec4f, {n}>({});\n", one.collect::<Vec<_>>().join(", "))
-}
 
 /// Joins the files of a module.
 pub fn join(parts: &[&str]) -> String {
@@ -68,7 +60,7 @@ mod tests {
         ];
         let mut bad = String::new();
         for (name, parts) in all {
-            let src = if *name == "water" { join(&[&[pools().as_str()], *parts].concat()) } else { join(parts) };
+            let src = join(parts);
             match naga::front::wgsl::parse_str(&src) {
                 Err(e) => bad += &format!("--- {name}\n{}\n", e.emit_to_string(&src)),
                 Ok(m) => {

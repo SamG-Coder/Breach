@@ -7,7 +7,6 @@
 @group(1) @binding(4) var t_height: texture_2d<f32>;
 @group(1) @binding(5) var t_normal: texture_2d<f32>;
 @group(1) @binding(6) var t_biome: texture_2d<f32>;
-@group(1) @binding(7) var t_land: texture_2d_array<f32>;
 
 // Texture repeats per metre, one per layer.
 const LAYER_SCALE: array<f32, 16> = array<f32, 16>(
@@ -73,51 +72,6 @@ fn broad_normal(p: vec2f, r: f32) -> vec3f {
 }
 fn biome_at(p: vec2f) -> vec4f {
   return textureSampleLevel(t_biome, samp_clamp, (p + WORLD * 0.5) / WORLD, 0.0);
-}
-// What the ground is like: `ground.rs` says it, in two maps. The first holds the colour of the grass and
-// how tall it stands (0.5 is knee-high), the second red rock, pages, ash and paving.
-fn land_at(p: vec2f, map: i32) -> vec4f {
-  return textureSampleLevel(t_land, samp_clamp, (p + WORLD * 0.5) / WORLD, map, 0.0);
-}
-// Rock the way a cake is cut: layers of unequal thickness that dip and swell a little, each with a dark
-// seam at its foot and a bright lip on top. Pale stone, or red and ochre and white, or slate.
-fn strata(p: vec3f, red: f32, ash: f32) -> vec3f {
-  let a = textureSampleLevel(noise_tex, samp, p.xz / 380.0, 2.0);
-  let b = textureSampleLevel(noise_tex, samp, vec2f(p.x + p.z * 0.7, p.y * 0.35) / 23.0, 0.0);
-  let y = p.y + (a.r - 0.5) * 22.0 + (b.g - 0.5) * 1.3;
-  // Two sets of layers, thick ones and thin ones between them.
-  let t = y / 5.3;
-  let i = floor(t);
-  let f = t - i;
-  let h = hash22(vec2f(i, 3.7));
-  let cut = 0.38 + 0.40 * h.y;
-  let thin = f > cut;
-  let k = fract(h.x * 1.7 + select(0.0, 0.37, thin));
-  let w = clamp(fwidth(t) * 0.9, 0.006, 0.45);
-  let edge = min(select(f, f - cut, thin), 1.0);
-  let top = select(cut - f, 1.0 - f, thin);
-  var warm = mix(vec3f(0.420, 0.128, 0.070), vec3f(0.560, 0.222, 0.092), step(0.26, k));
-  warm = mix(warm, vec3f(0.690, 0.400, 0.150), step(0.52, k));
-  warm = mix(warm, vec3f(0.800, 0.690, 0.530), step(0.80, k));
-  var pale = mix(vec3f(0.455, 0.385, 0.315), vec3f(0.585, 0.505, 0.390), step(0.30, k));
-  pale = mix(pale, vec3f(0.690, 0.630, 0.520), step(0.62, k));
-  let slate = mix(vec3f(0.165, 0.175, 0.215), vec3f(0.290, 0.300, 0.330), step(0.45, k));
-  var c = mix(mix(pale, warm, red), slate, ash);
-  // From afar the seams run together.
-  let near = smoothstep(0.42, 0.10, w);
-  c *= 1.0 - 0.42 * near * smoothstep(0.05 + w, 0.05 - w, edge);
-  c *= 1.0 + 0.20 * near * smoothstep(0.075 + w, 0.075 - w, top);
-  return c;
-}
-// Shared so that blades of grass and the ground under them agree at a distance.
-fn grass_color(p: vec2f) -> vec3f {
-  let own = land_at(p, 0).rgb;
-  let c = own * own;
-  let a = textureSampleLevel(noise_tex, samp, p / 210.0, 0.0);
-  let b = textureSampleLevel(noise_tex, samp, p / 37.0 + 0.21, 0.0);
-  // Three pots of paint, laid on in patches with a clean edge: as it is, paler, and deeper.
-  let k = mix(c, c * vec3f(1.10, 1.16, 1.20) + vec3f(0.050, 0.046, 0.016), smoothstep(0.545, 0.595, a.r * 0.65 + b.g * 0.35) * 0.85);
-  return mix(k, c * vec3f(0.70, 0.62, 0.60), smoothstep(0.450, 0.400, a.g * 0.8 + b.b * 0.2) * 0.85);
 }
 
 // Normal mapping without stored tangents (after Mikkelsen).
