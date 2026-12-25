@@ -1,12 +1,25 @@
+Person(Passer1) 91.489308ms: 48774 triangles, 145 joints
+Person(Passer5) 103.339211ms: 50284 triangles, 74 joints
+Person(Joss) 306.868256ms: 128044 triangles, 43 joints
+Gear(TinyHammer) 339.002µs: 498 triangles, 1 joints
+Person(Quince) 253.316819ms: 101222 triangles, 108 joints
+Person(Vantage) 274.198634ms: 133840 triangles, 121 joints
+Gear(Stub) 729.57µs: 1166 triangles, 1 joints
+Person(Carter) 207.034097ms: 105290 triangles, 81 joints
+Gear(Lantern) 489.792µs: 756 triangles, 1 joints
+Person(Passer3) 126.766251ms: 68324 triangles, 105 joints
+Person(Quiet) 263.936109ms: 146634 triangles, 63 joints
+Gear(Knocker) 3.692411ms: 6468 triangles, 1 joints
+Gear(Door) 2.880238ms: 5092 triangles, 1 joints
+Person(Regards) 305.947611ms: 110562 triangles, 75 joints
+Gear(Pen) 1.361066ms: 2234 triangles, 1 joints
+Person(Wick) 245.022231ms: 139140 triangles, 170 joints
+Gear(Candlestaff) 2.971758ms: 4702 triangles, 1 joints
+Gear(Vantage) 3.384457ms: 5886 triangles, 1 joints
+Person(Passer0) 145.55775ms: 74604 triangles, 28 joints
+Person(Passer2) 129.851661ms: 69792 triangles, 43 joints
+Person(Passer4) 137.333363ms: 73304 triangles, 43 joints
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-setup    1.33606146s
-wrote .work/out/e_dawn0.png
-wrote .work/out/e_dawn1.png
-wrote .work/out/e_dawn2.png
-wrote .work/out/e_dawn3.png
-wrote .work/out/e_dawn4.png
-wrote .work/out/e_dawn5.png
-wrote .work/out/e_dawn6.png
-dawn     15.563704959s
-wrote .work/out/e_sky0.png
-sky      1.590034809s
+wrote .work/out/t00.png
+wrote .work/out/t01.png
+wrote .work/out/t02.png
