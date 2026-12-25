@@ -1,7 +1,49 @@
+warning: unused import: `*`
+  --> crates/core/src/looks/extras.rs:12:27
+   |
+12 | use crate::rig::{bone::*, *};
+   |                           ^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `length` and `coiled` are never read
+  --> crates/core/src/looks/hairs.rs:18:9
+   |
+15 | pub struct Style {
+   |            ----- fields in this struct
+...
+18 |     pub length: u8,
+   |         ^^^^^^
+19 |     /// It grows in coils.
+20 |     pub coiled: bool,
+   |         ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `find` is never used
+  --> crates/core/src/looks/hairs.rs:59:8
+   |
+59 | pub fn find(name: &str) -> u8 {
+   |        ^^^^
+
+warning: constant `BORN` is never used
+  --> crates/core/src/looks/skin.rs:46:11
+   |
+46 | pub const BORN: usize = 12;
+   |           ^^^^
+
+warning: constant `GROWN` is never used
+  --> crates/core/src/looks/skin.rs:91:11
+   |
+91 | pub const GROWN: usize = 10;
+   |           ^^^^^
+
+  0 Layered robes       131 ms  91428 triangles 125 joints  393F5JXE539CYZ2CTBCWY2GZS9JSY8A3KMB
+  1 Half plate          135 ms 105920 triangles  87 joints  393FMESS575K9J11NC64ZP68CV2HY8A3KMS
+  2 Light leathers      158 ms 116768 triangles  71 joints  393G3AP45B1SM4ZPGCZD19VH0CJ9Y8A3KMM
+  3 Desert wraps        135 ms 117072 triangles  83 joints  393GJ6JF5EXZYQYBBDRN2XGSKY21Y8A3KMJ
+  4 outfit 10           131 ms  94984 triangles  63 joints  393H12ET5JT69AX06EHX4H627FHSY8A3KMB
+slowest: Light leathers with 158 ms
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-setup    1.387341584s
-wrote .work/out/g_stamp0.png
-stamp    7.650256438s
-wrote .work/out/g_impact0.png
-wrote .work/out/g_impact1.png
-impact   4.817199926s
+wrote .work/out/f0.png
+wrote .work/out/f1.png
