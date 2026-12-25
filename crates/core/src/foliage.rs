@@ -14,16 +14,15 @@ pub mod leaf {
     pub const FERN: u8 = 20;
     pub const BUSH: u8 = 21;
     pub const IVY: u8 = 22;
-    pub const REED: u8 = 23;
+    /// Broad leaves in the gold of a dry country; a tint makes olive of them.
+    pub const DRY: u8 = 23;
     /// Sheets of paper where others have leaves.
     pub const PAGES: u8 = 24;
     /// A thread with pages on it, hanging down.
     pub const THREAD: u8 = 25;
     /// Quills, growing out of ink.
     pub const QUILL: u8 = 26;
-    /// Broad leaves in the gold of a dry country; a tint makes olive of them.
-    pub const DRY: u8 = 27;
-    pub const COUNT: usize = 12;
+    pub const COUNT: usize = 11;
 }
 
 pub struct LeafAtlas {
@@ -321,7 +320,7 @@ impl LeafAtlas {
                     let side = if i % 2 == 0 { 1.0f32 } else { -1.0 };
                     let t = 0.07 + i as f32 * 0.097;
                     let paint = if i % 4 == 2 { v(0.760, 0.480, 0.110) } else { v(0.900, 0.820, 0.620) };
-                    let s = Stamp { base: at(t) - Vec2::new(side * 0.012, 0.0), angle: up + side * r.range(0.30, 0.75), len: r.range(0.125, 0.160), width: 0.36, shape: Outline::Sheet, color: paint * r.range(0.86, 1.04), tilt: Vec2::new(side * 0.25, 0.0), trans: 0.95, shadow: 0.7 };
+                    let s = Stamp { base: at(t) - Vec2::new(side * 0.012, 0.0), angle: up + side * r.range(0.30, 0.75), len: r.range(0.135, 0.172), width: 0.38, shape: Outline::Sheet, color: paint * r.range(0.86, 1.04), tilt: Vec2::new(side * 0.25, 0.0), trans: 0.95, shadow: 0.7 };
                     c.sheet(&s, if r.chance(0.6) { 4 } else { 0 }, &mut r);
                 }
             }
@@ -445,7 +444,8 @@ impl LeafAtlas {
                     }
                 }
             }
-            leaf::IVY => {
+            _ => {
+                // Ivy.
                 for i in 0..84 {
                     let y = i as f32 / 84.0;
                     let spread = 0.40 * (1.0 - 0.55 * (1.0 - y));
@@ -461,30 +461,6 @@ impl LeafAtlas {
                         trans: 0.7,
                         shadow: 0.9,
                     });
-                }
-            }
-            _ => {
-                // Reeds, and three bulrushes among them.
-                for i in 0..30 {
-                    let x = 0.5 + r.s() * 0.30;
-                    let lean = (x - 0.5) * 1.1 + r.s() * 0.14;
-                    let k = i as f32 / 30.0;
-                    c.stamp(&Stamp {
-                        base: Vec2::new(x, 1.0),
-                        angle: up + lean,
-                        len: r.range(0.50, 0.92),
-                        width: r.range(0.026, 0.038),
-                        shape: Outline::Blade,
-                        color: mix3(0.45 * k + 0.55 * r.f(), [v(0.090, 0.220, 0.060), v(0.200, 0.370, 0.075), v(0.420, 0.520, 0.130)]),
-                        tilt: Vec2::new(r.s() * 0.3, 0.0),
-                        trans: 0.9,
-                        shadow: 0.7,
-                    });
-                }
-                for (x, a, l) in [(0.40f32, -0.10f32, 0.92f32), (0.56, 0.05, 0.97), (0.68, 0.17, 0.84)] {
-                    let (b, d) = (Vec2::new(x, 1.0), Vec2::from_angle(up + a));
-                    c.twig(b, b + d * l, 0.0075, v(0.240, 0.360, 0.090));
-                    c.twig(b + d * (l - 0.22), b + d * (l - 0.05), 0.026, v(0.260, 0.120, 0.050));
                 }
             }
         }
@@ -818,7 +794,9 @@ fn mesh_leaves(s: &Skeleton, b: &Bark, detail: u32) -> Mesh {
         leafy.with(Mat { color: b.heart, layer: layer::NONE, model: model::FOLIAGE, rough: 0.9, metal: 0.0, emissive: 0.0 });
         let v0 = leafy.mesh.verts.len();
         leafy.at(p.c, Quat::IDENTITY);
-        leafy.blob(if detail == 0 && p.r.x > 0.9 { 2 } else { 1 }, |d| d * p.r * 0.74);
+        // Sheets stand further apart than leaves, and what is between them must not look out.
+        let (fine, size) = if b.leaf == leaf::PAGES { (1 - detail.min(1), 0.56) } else { (1 + (detail == 0 && p.r.x > 0.9) as u32, 0.74) };
+        leafy.blob(fine, |d| d * p.r * size);
         leafy.pop();
         for v in &mut leafy.mesh.verts[v0..] {
             let q = Vec3::from(v.pos);

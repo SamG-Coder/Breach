@@ -10,6 +10,8 @@ use glam::{Quat, Vec2, Vec3};
 
 pub mod avenue;
 pub mod ground;
+pub mod kit;
+pub mod landfall;
 pub mod paperwood;
 pub mod toll;
 
@@ -95,6 +97,7 @@ pub fn along_road(road: usize, metres: f32) -> (Vec2, Vec2) {
 
 /// Everything that stands on the land. What is not furnished yet has at least its named spots.
 pub(crate) fn build(p: &mut Placer, wild: &Wild) {
+    landfall::build(p);
     toll::build(p);
     avenue::build(p);
     paperwood::build(p, wild);
@@ -160,11 +163,11 @@ fn spots(p: &mut Placer) {
     let on = |along: f32, off: f32| a + u * along + u.perp() * off;
     let end = place::WORLDS_END;
     let blot = |m: f32| along_road(0, m).0;
-    let (gate, square) = (v2(55.0, 34.0), v2(0.0, 20.0));
+    let (gate, square, wide) = (v2(55.0, 34.0), v2(0.0, 20.0), v2(200.0, 110.0));
     let mut list: Vec<(&'static str, Vec2, Vec2)> = vec![
-        ("landfall", place::LANDFALL, v2(120.0, 60.0)),
-        // Behind whoever has just landed, for the wide view: gorge, town, Avenue, sea.
-        ("landfall view", place::LANDFALL - (v2(120.0, 60.0) - place::LANDFALL).normalize() * 8.4, v2(120.0, 60.0)),
+        ("landfall", place::LANDFALL, wide),
+        // Behind whoever has just landed, for the wide view: gorge, town, Avenue, sea and the crack above it.
+        ("landfall view", place::LANDFALL - (wide - place::LANDFALL).normalize() * 8.4, wide),
         ("blots 1", blot(156.0), blot(140.0)),
         ("blots 2", blot(262.0), blot(246.0)),
         ("blots 3", blot(364.0), blot(348.0)),
