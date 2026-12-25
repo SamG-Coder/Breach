@@ -1,0 +1,6 @@
+0 0 Shirt and loose tie
+266 0 Cardigan
+533 0 Blazer
+800 0 Polo shirt
+1066 0 Turtleneck
+1333 0 Hoodie and jacket

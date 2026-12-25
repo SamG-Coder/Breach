@@ -1,0 +1,6 @@
+0 0 Even
+266 0 Broad
+533 0 Heavy
+800 0 Stout
+1066 0 Lanky
+1333 0 Giant
