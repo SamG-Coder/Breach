@@ -1,8 +1,10 @@
-built   42.596671ms: 96 models, 47 placed, 0 lamps
+Person(Wickling): 26810 triangles, 55.758718ms
+Person(Snuffer): 38938 triangles, 80.438603ms
+Gear(Snuff): 3362 triangles, 1.332466ms
+Person(Usher): 80882 triangles, 110.987602ms
+Gear(Halberd): 6422 triangles, 7.222985ms
+Person(HeadUsher): 94566 triangles, 124.537558ms
+Person(Avatar): 55960 triangles, 81.131571ms
+Slime(5): 25248 triangles, 12.373793ms
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/st_a0.png
-wrote .work/out/st_a1.png
-wrote .work/out/st_a2.png
-wrote .work/out/st_a3.png
-wrote .work/out/st_a4.png
-wrote .work/out/st_a5.png
+wrote .work/out/b.png
