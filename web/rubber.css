@@ -1,0 +1,16 @@
+/* The stamp in one's hand: see rubber.js. It is used on the desk and over an oath, so both style sheets fetch this one. */
+.rubbers { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.rubber { position: absolute; left: 0; top: 0; will-change: transform; }
+.rubbers .toy { position: absolute; }
+.grip { position: absolute; z-index: 2; pointer-events: auto; cursor: grab; touch-action: none; }
+.grip:disabled { pointer-events: none; }
+.rubbers.holds, .rubbers.holds .grip { cursor: grabbing; }
+/* Where it would land: the corners of the print, so that whatever one is about to cover can still be read. */
+.aim { --c: var(--dry); position: absolute; left: 0; top: 0; color: rgb(var(--c)); background: linear-gradient(currentColor, currentColor) 0 0 / 1.5rem 0.16rem, linear-gradient(currentColor, currentColor) 0 0 / 0.16rem 1.2rem, linear-gradient(currentColor, currentColor) 100% 0 / 1.5rem 0.16rem, linear-gradient(currentColor, currentColor) 100% 0 / 0.16rem 1.2rem, linear-gradient(currentColor, currentColor) 0 100% / 1.5rem 0.16rem, linear-gradient(currentColor, currentColor) 0 100% / 0.16rem 1.2rem, linear-gradient(currentColor, currentColor) 100% 100% / 1.5rem 0.16rem, linear-gradient(currentColor, currentColor) 100% 100% / 0.16rem 1.2rem, rgb(var(--c) / 0.1); background-repeat: no-repeat; }
+.aim.green { --c: var(--kept); }
+.print { position: absolute; z-index: 1; mix-blend-mode: multiply; pointer-events: none; }
+.print.faint { animation: pales 1.5s 0.35s ease-out forwards; }
+@keyframes pales { to { opacity: 0.42; } }
+@media (prefers-reduced-motion: reduce) {
+  .print.faint { animation: none; opacity: 0.42; }
+}

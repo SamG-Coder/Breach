@@ -46,12 +46,13 @@ const SAID = { unknown: 'not known yet', known: 'known', broken: 'broken', crack
 let used = 0;
 /**
  * The seal of one clause. `state` is one of the words the core uses; every one of them has a shape of its
- * own, so nobody needs to tell two reds apart.
+ * own, so nobody needs to tell two reds apart. With `pic`, the inside of a picture of 24 by 24, that is
+ * pressed into the wax instead of the number.
  */
-export function seal(n, state = 'known', cls = '') {
+export function seal(n, state = 'known', cls = '', pic = '') {
   const id = `wx${++used}`;
   const face = blob(n * 7 + 3);
-  const numeral = pressed(state === 'unknown' ? '?' : roman(n));
+  const numeral = pic ? (c, dx, dy) => `<g class="${c}" transform="translate(${dx - 18} ${dy - 18}) scale(1.5)">${pic}</g>` : pressed(state === 'unknown' ? '?' : roman(n));
   const wax = `<path class="wax" d="${face}"/><path class="shine" d="${blob(n * 7 + 3, 40)}"/><circle class="ring" r="31"/>${numeral('deep', 0, 1.6)}${numeral('face', 0, 0)}`;
   let inside = wax;
   if (state === 'torn') {

@@ -1,1 +1,161 @@
-/* Nothing yet. */
+@import url("../rubber.css");
+@import url("hands.css");
+/* The desk: see desk.js. Seen from above and a little from the front; everything on it lies square, until something
+   heavy comes down. */
+.bureau { overflow: hidden; background: #d8a97b; color: rgb(var(--ink)); }
+.bureau > .top { position: absolute; inset: 0; }
+.bureau .toy, .bureau canvas.wood, .bureau canvas.light { position: absolute; display: block; }
+.bureau canvas.wood { inset: -0.6rem; width: calc(100% + 1.2rem); height: calc(100% + 1.2rem); }
+.bureau .lies > *, .bureau .over > * { position: absolute; }
+.bureau canvas.light { inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; mix-blend-mode: multiply; }
+.bureau .table { z-index: 1; inset: 0; }
+.bureau .over { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.bureau .over > * { pointer-events: auto; }
+
+/* ------------------------------------------------------------ The contract */
+
+.bureau .deed { font-size: max(1.32rem, 18px); }
+.bureau .contract .sheet { padding: 1.9rem 2.2rem 1.7rem 1.2rem; }
+.bureau .contract header { position: relative; padding: 0 0 1.05rem 3.4rem; }
+.bureau .contract header::after { content: ""; position: absolute; left: 0.9rem; right: 0; bottom: 0.32rem; height: 0.24rem; border: solid rgb(var(--ink) / 0.75); border-width: 0.11rem 0 1px; }
+.bureau .contract h2 { font-size: 1.95rem; letter-spacing: -0.012em; }
+.bureau .deed .no { position: relative; }
+.bureau .contract .no { font-size: 1.62rem; font-variant-numeric: oldstyle-nums; }
+.bureau .contract li + li .clause { border-top: 0; }
+.bureau .contract li + li::before { content: ""; position: absolute; left: 3.4rem; right: 0; top: 0; border-top: 1px solid rgb(var(--ink) / 0.16); }
+.bureau .contract footer { display: flex; gap: 2rem; margin: 0.5rem 0 0 3.4rem; padding: 0; border: 0; font-style: normal; }
+.party { flex: 1; min-width: 0; }
+.party .signed { display: block; height: 2.7rem; max-width: 100%; margin-bottom: -0.55rem; }
+.party small { display: block; border-top: 0.12rem dotted rgb(var(--ink) / 0.55); padding-top: 0.15rem; font: italic 0.98rem/1.2 var(--f-book); color: rgb(var(--ink) / 0.78); }
+.party + .party .signed { stroke: #2b2c38; }
+.bureau .clause { position: relative; }
+.bureau .clause .words { transition: color 0.1s; }
+/* The red pencil goes round the number, and the paper gets a little warmer. */
+.bureau .clause .loop { inset: -0.55rem -0.8rem -0.6rem; width: calc(100% + 1.6rem); height: calc(100% + 1.15rem); }
+.bureau .clause:focus .loop, .bureau li.meant .loop { opacity: 0.94; animation: draws 0.2s ease-out; }
+.bureau li { isolation: isolate; }
+.bureau li::after { content: ""; position: absolute; z-index: -1; inset: 0 -1.2rem 0 -0.6rem; background: rgb(var(--amber)); opacity: 0; transition: opacity 0.12s; pointer-events: none; }
+.bureau li:has(.clause:focus)::after { opacity: 0.12; }
+.bureau li.meant::after { opacity: 0.22; }
+.bureau.is-over .clause { cursor: default; }
+.bureau .deed .why { margin: -0.15rem 0 0.55rem 3.4rem; padding: 0; border: 0; color: rgb(var(--dry)); font: 700 max(1.2rem, 17px)/1.3 var(--f-hand); font-style: normal; }
+.bureau .deed .sheet > .why { margin: 0.7rem 0 0 3.4rem; }
+.bureau .why.new span { animation: draws 0.7s 0.1s linear both; display: block; }
+/* The last file. It has been under the leg of the desk for three years, and one can see where. */
+.aged .sheet { background: linear-gradient(rgb(90 60 20 / 0.2), transparent 12% 88%, rgb(90 60 20 / 0.24)), linear-gradient(90deg, rgb(90 60 20 / 0.2), transparent 9% 91%, rgb(90 60 20 / 0.2)), var(--stains), var(--grain), #f0dfb4 !important; }
+.aged .sheet::after { content: ""; position: absolute; right: 1.5rem; top: 1.3rem; width: 5rem; height: 5rem; border-radius: 0.5rem; background: rgb(90 60 30 / 0.12); box-shadow: inset 0.12rem 0.16rem 0.25rem rgb(60 36 10 / 0.5), inset -0.08rem -0.08rem 0.12rem rgb(255 250 230 / 0.8); pointer-events: none; }
+.stays .words b { font-weight: inherit; animation: glows 0.5s calc(var(--i) * 26ms) both; }
+.stays .words em b { font-style: normal; text-decoration: underline 0.14em rgb(var(--dry)); text-underline-offset: 0.16em; }
+@keyframes glows { 30% { color: #fff; text-shadow: 0 0 0.3em rgb(var(--amber)), 0 0 0.6em rgb(var(--amber)); background: rgb(var(--amber)); } to { background: rgb(var(--amber) / 0.55); } }
+
+/* ------------------------------------------------------------ The letter */
+
+.bureau .letter .paper { box-shadow: 0.05rem 0.08rem 0.1rem rgb(40 26 8 / 0.3), calc(0.18rem + var(--z, 0) * 0.6rem) calc(0.32rem + var(--z, 0) * 0.5rem) calc(0.75rem + var(--z, 0) * 1rem) rgb(40 26 8 / 0.3); }
+.line { cursor: inherit; }
+.line[role="button"] { cursor: pointer; }
+/* One stroke of the marker, line after line, as if the sentence were one long one. */
+.line { --mark: 255 222 40; background: linear-gradient(transparent 46%, rgb(var(--mark) / 0.85) 50% 92%, transparent 96%) 0 0 / 0 100% no-repeat; transition: background-size 0.32s ease-out; padding: 0 0.1em; margin: 0 -0.1em; }
+.line.marked { background-size: 100% 100%; }
+.line:focus { text-decoration: underline 0.11em rgb(var(--dry)); text-underline-offset: 0.24em; }
+.line:focus .w { text-decoration: inherit; }
+.line .w { text-decoration: none; }
+.w:has(.lit) { transform: none; }
+.lit { font-weight: inherit; position: relative; animation: lights 0.34s calc(var(--i) * var(--lit, 24ms)) both; }
+.lit.gap { white-space: pre; }
+.lit { box-shadow: 0 0.14em 0 rgb(var(--dry)); background: rgb(var(--amber)); color: rgb(var(--ink)); }
+@keyframes lights { from { box-shadow: 0 0 0 transparent; background: transparent; color: inherit; } 35% { background: #fff6cf; color: #7a1c00; box-shadow: 0 0 0.7em 0.1em rgb(var(--amber)); } }
+.hurry .lit { animation: none; }
+
+/* Clear plastic, thirty centimetres, and her name on it, because rulers wander. */
+.rule { height: 1.95rem; z-index: 3; pointer-events: none !important; background: repeating-linear-gradient(90deg, rgb(20 40 60 / 0.75) 0 1px, transparent 1px 0.5rem) 0.4rem 0 / 100% 0.4rem no-repeat, repeating-linear-gradient(90deg, rgb(20 40 60 / 0.85) 0 1.5px, transparent 1.5px 2.5rem) 0.4rem 0 / 100% 0.72rem no-repeat, linear-gradient(rgb(255 255 255 / 0.5), rgb(190 235 240 / 0.2) 30% 78%, rgb(90 150 170 / 0.4)); box-shadow: inset 0 0 0 1px rgb(30 70 90 / 0.6), 0.1rem 0.25rem 0.4rem rgb(30 20 10 / 0.35); }
+.rule .tape { position: absolute; right: 0.5rem; bottom: 0.16rem; font-size: 0.86rem; padding: 0.06em 0.6em 0.04em; }
+
+/* ------------------------------------------------------------ What it was: a slip for the file */
+
+.slip { position: absolute; z-index: 4; width: 34.6rem; display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1.1rem; padding: 0.8rem 1.1rem 0.85rem 3.2rem; background: var(--grain), #fdf0bd; box-shadow: var(--lifted); animation: slips 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.slip .clip { position: absolute; left: 1rem; top: -1.1rem; height: 3.7rem; width: 1.5rem; }
+.slip.quick { animation: appear 0.15s both; }
+@keyframes slips { from { transform: translateY(9rem); opacity: 0; } }
+.found h3 { font: 700 1.42rem/1.2 var(--f-type); letter-spacing: -0.02em; }
+.found small { font: 700 1.05rem/1.2 var(--f-type); color: rgb(var(--ink) / 0.72); }
+.found p { font: max(1.22rem, 18px)/1.35 var(--f-book); margin-top: 0.15rem; text-wrap: pretty; }
+.given { display: flex; gap: 0.3rem; align-items: flex-start; }
+.given li { width: 4.7rem; display: grid; justify-items: center; gap: 0.25rem; text-align: center; font: 0.98rem/1.12 var(--f-cond); font-stretch: 80%; opacity: 0; }
+.given .seal { width: 3.6rem; height: 3.6rem; filter: drop-shadow(0.05rem 0.1rem 0.1rem rgb(60 20 0 / 0.4)); }
+.given li.pressed { opacity: 1; }
+.given li.on.pressed .seal { animation: pressed 0.26s cubic-bezier(0.5, 0, 0.8, 0.5) both; }
+.given li.off { color: rgb(var(--ink) / 0.62); }
+.given li.off.pressed { animation: appear 0.3s both; }
+.quick .given .seal { animation: none !important; }
+@keyframes pressed { from { opacity: 0; transform: scale(1.9); } 60% { opacity: 1; transform: scale(0.9, 0.86); } to { transform: none; } }
+.slip footer { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-top: 0.3rem; }
+.slip .paid { display: inline-flex; align-items: center; gap: 0.4rem; font: 1.12rem/1 var(--f-type); }
+.slip .paid svg.i { width: 1.6rem; height: 1.6rem; color: rgb(var(--kept)); }
+.slip .btn { box-shadow: inset 0 0 0 0.12rem rgb(var(--ink)); }
+
+/* ------------------------------------------------------------ Whoever has a view on it */
+
+.bureau .says { position: absolute; z-index: 4; right: max(1rem, calc(50% - 47.4rem)); top: calc(50% - 8.4rem); width: 13.4rem; pointer-events: none; }
+.comment.who { display: grid; justify-items: end; animation: comes 0.2s ease-out both; transform-origin: 70% 100%; }
+.comment .v-people { width: 100%; max-width: 100%; font-size: 1.24rem; }
+.comment .v-people > p { padding: 1rem 1.3rem 1.1rem; text-align: center; }
+.comment .body { position: relative; margin: 1.4rem 0.8rem 0 0; }
+.comment .body .face { width: 6.2rem; height: 6.8rem; box-shadow: 0 0 0 0.16rem #fff, var(--lies); }
+.comment .body .tape { position: absolute; left: 50%; bottom: -0.7rem; translate: -50% 0; font-size: 0.94rem; }
+.comment.sticky { width: 13.2rem; font-size: 1.24rem; animation: sticks 0.22s cubic-bezier(0.4, 0, 0.7, 1) both; transform-origin: 50% 0; }
+@keyframes sticks { from { opacity: 0; transform: scale(1.35) rotate(7deg); } to { transform: none; } }
+.comment.v-addie { margin-left: 1rem; }
+.comment.quick { animation: appear 0.12s both; }
+
+/* ------------------------------------------------------------ On the desk */
+
+.calendar { width: 11.6rem; }
+.calendar .block { position: relative; min-height: 12.6rem; padding: 2.1rem 0.9rem 1.1rem; text-align: center; background: linear-gradient(rgb(var(--dry)) 0 1.35rem, #7d1c10 1.35rem 1.48rem, transparent 1.48rem), var(--grain), #fdf9ee; box-shadow: 0 0 0 0.13rem rgb(var(--ink)), 0.12rem 0.2rem 0 0.13rem #cfc4ab, 0.24rem 0.4rem 0 0.13rem #e9dfc8, 0.36rem 0.6rem 0 0.13rem #bdb094, 0.36rem 0.6rem 0 0.24rem rgb(var(--ink)), 0.9rem 1.3rem 1rem rgb(40 26 8 / 0.42); }
+.calendar .block::before { content: ""; position: absolute; left: 1.4rem; right: 1.4rem; top: 0.38rem; height: 0.6rem; background: radial-gradient(circle at 0.3rem 50%, #2a0c08 0 0.26rem, transparent 0.29rem) 0 0 / 2.1rem 100%; }
+.calendar b { display: block; font: 700 2.7rem/1 var(--f-cond); font-stretch: 75%; letter-spacing: 0.02em; text-transform: uppercase; }
+.calendar p { margin-top: 0.45rem; font: italic max(1.2rem, 17px)/1.26 var(--f-book); text-wrap: balance; }
+.watch { width: 7.4rem; height: 13.6rem; }
+.watch svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0.15rem 0.3rem 0.3rem rgb(40 26 8 / 0.5)); stroke: rgb(var(--ink)); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.watch .strap { fill: #7a3b2a; }
+.watch .stitch { fill: none; stroke: #e2b98f; stroke-width: 1.6; stroke-dasharray: 4 3.500; }
+.watch :is(.case, .crown) { fill: #d9b45a; }
+.watch .dial { fill: #fffdf5; stroke-width: 1.8; }
+.watch .tick { stroke-width: 3; }
+.watch :is(.hour, .minute) { transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1); }
+.watch .hour { stroke-width: 6; transform: rotate(calc(var(--h, 0) * 1deg)); }
+.watch .minute { stroke-width: 4; transform: rotate(calc(var(--m, 0) * 1deg)); }
+.watch .pin { fill: rgb(var(--dry)); stroke: none; }
+.bureau .sticky.fresh { width: 12.4rem; min-height: 8rem; font-size: 1.24rem; }
+.bureau[data-mood="fri"] .sticky.fresh { min-height: 6.6rem; padding-top: 1.1rem; }
+.offer { width: 10.8rem; min-height: 6rem; padding: 1.2rem 0.9rem 0.7rem; font-size: 1.2rem; text-align: left; cursor: pointer; }
+.offer:focus::before { box-shadow: 0 0 0 0.16rem rgb(var(--dry)); }
+.offer.sure { --sheet: 255 206 150; }
+
+/* ------------------------------------------------------------ The notice that comes back */
+
+.table.three { grid-template-columns: 31rem 23rem 25rem; column-gap: 1.4rem; }
+.pages { width: 31rem; }
+.pages .deed { width: 100%; }
+.pages .two { margin: -0.9rem 0 0 1.1rem; position: relative; z-index: 1; }
+.three .letter { width: 100%; }
+.three .was { filter: saturate(0.75) brightness(0.96); }
+.strike { position: absolute; z-index: 2; right: 0.4rem; top: 50%; translate: 0 -50%; cursor: crosshair; touch-action: none; }
+.strike .print { left: -0.55rem; top: -0.55rem; position: absolute; }
+.strike svg:not(.loop) { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: rgb(var(--pen)); stroke-width: 0.34; stroke-linecap: round; stroke-linejoin: round; }
+.strike.done { cursor: default; }
+.strike.done .print { opacity: 0.6; transition: opacity 0.6s; }
+
+/* ------------------------------------------------------------ Wednesday. There is one light, and one is holding it */
+
+.bureau .torch { position: absolute; left: 0; top: 0; z-index: 6; width: 0; height: 0; pointer-events: none; mix-blend-mode: multiply; }
+.bureau .torch::before { content: ""; position: absolute; left: -130rem; top: -130rem; width: 260rem; height: 260rem; background: radial-gradient(circle, #fffbe9 0 5rem, #fff3cd 10rem, #ffe7b0 13.4rem, #e7c998 14.2rem, #a7a0a8 17rem, #747da4 24rem, #5b648e 38rem, #525b85); }
+
+.legend { position: absolute; z-index: 7; left: 0; right: 0; bottom: 0.7rem; text-align: center; font: 1.08rem/1.3 var(--f-book); color: rgb(var(--ink)); pointer-events: none; text-shadow: 0 0 0.4em rgb(255 226 190 / 0.9); }
+.legend kbd { background: rgb(var(--ink)); color: rgb(var(--paper)); box-shadow: none; margin: 0; text-shadow: none; }
+.legend .one { font-style: normal; margin-right: 0.18rem; }
+.bureau[data-mood="wed"] .legend { color: #fff; text-shadow: 0 0 0.3em #000, 0 0 0.6em #000; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lit, .comment, .slip, .why.new span, .given .seal { animation: appear 0.12s both !important; }
+  .line { transition: none; }
+}
