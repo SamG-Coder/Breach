@@ -1,10 +1,11 @@
-Person(Wickling): 26810 triangles, 55.758718ms
-Person(Snuffer): 38938 triangles, 80.438603ms
-Gear(Snuff): 3362 triangles, 1.332466ms
-Person(Usher): 80882 triangles, 110.987602ms
-Gear(Halberd): 6422 triangles, 7.222985ms
-Person(HeadUsher): 94566 triangles, 124.537558ms
-Person(Avatar): 55960 triangles, 81.131571ms
-Slime(5): 25248 triangles, 12.373793ms
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/b.png
+setup    2.022139326s
+wrote .work/out/a_sky0.png
+wrote .work/out/a_sky1.png
+wrote .work/out/a_sky2.png
+sky      12.114615533s
+wrote .work/out/a_dawn0.png
+wrote .work/out/a_dawn1.png
+wrote .work/out/a_dawn2.png
+wrote .work/out/a_dawn3.png
+dawn     7.106421744s
