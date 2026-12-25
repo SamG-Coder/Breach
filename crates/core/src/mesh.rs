@@ -12,7 +12,8 @@ pub mod layer {
     pub const DIRT: u8 = 2;
     pub const ROCK: u8 = 3;
     pub const GRAVEL: u8 = 4;
-    pub const SNOW: u8 = 5;
+    /// The floor of Paperwood.
+    pub const PAGES: u8 = 5;
     pub const COBBLE: u8 = 6;
     pub const PLANK: u8 = 7;
     pub const BEAM: u8 = 8;
@@ -24,6 +25,8 @@ pub mod layer {
     pub const CLOTH: u8 = 14;
     pub const LEATHER: u8 = 15;
     pub const COUNT: u32 = 16;
+    /// The other sky, seen through the faces of a splinter. Made with `Builder::shard`.
+    pub const RIFT: u8 = 27;
     /// Window glass: the sky by day, lamplight after dark.
     pub const PANE: u8 = 29;
     /// Falling water: UVs in metres, across and down; occlusion is the distance from the torn edge.
@@ -74,7 +77,7 @@ pub const SPRAY: f32 = 4.0;
 impl Vertex {
     /// A corner of a spray of leaves: see `Mesh::spray`.
     pub fn is_spray(&self) -> bool {
-        (16..28).contains(&(self.mat[0] & 31)) && self.mat[3] > 0
+        (16..27).contains(&(self.mat[0] & 31)) && self.mat[3] > 0
     }
 }
 
@@ -297,7 +300,7 @@ impl SkinMesh {
         let stands: Vec<u32> = keys.iter().map(|k| cubes[k].0).collect();
         let mut seen = HashSet::with_capacity(self.idx.len() / 6);
         let mut out = vec![];
-        for t in self.idx.as_chunks::<3>().0 {
+        for t in self.idx.chunks_exact(3) {
             let t = [t[0], t[1], t[2]].map(|i| stands[i as usize]);
             let mut s = t;
             s.sort_unstable();
@@ -318,7 +321,7 @@ impl SkinMesh {
     pub fn ink(&mut self) {
         let mut at: HashMap<([i32; 3], u8), Vec3> = HashMap::with_capacity(self.verts.len());
         let key = |v: &SkinVertex| (v.v.pos.map(|x| (x * 5000.0).round() as i32), v.joints[0]);
-        for t in self.idx.as_chunks::<3>().0 {
+        for t in self.idx.chunks_exact(3) {
             let q = [0, 1, 2].map(|k| self.verts[t[k] as usize]);
             let p = q.map(|v| Vec3::from(v.v.pos));
             let n = (p[1] - p[0]).cross(p[2] - p[0]).normalize_or_zero();
@@ -725,6 +728,25 @@ impl Builder {
             if face.len() > 2 {
                 self.with(mat(n, face.iter().sum::<Vec3>() / face.len() as f32));
                 self.facet(face, n);
+            }
+        }
+    }
+
+    /// A splinter of another sky: the block that these planes leave, with stars inside and light along its
+    /// edges. For the light the shader has to know how far it is to the edge, so each face is a fan round
+    /// its middle, and `u` is that distance in metres.
+    pub fn shard(&mut self, cuts: &[(Vec3, f32)]) {
+        self.with(Mat::new(Vec3::ONE, layer::RIFT, 0.2));
+        for (i, (face, &(n, _))) in cut_faces(cuts).iter().zip(cuts).enumerate() {
+            if face.len() < 3 {
+                continue;
+            }
+            let mid = face.iter().sum::<Vec3>() / face.len() as f32;
+            for (k, a) in face.iter().enumerate() {
+                let b = face[(k + 1) % face.len()];
+                let far = (mid - *a).cross((b - *a).normalize_or(Vec3::X)).length();
+                let v = [self.vert(mid, n, Vec2::new(far, i as f32)), self.vert(*a, n, Vec2::new(0.0, i as f32)), self.vert(b, n, Vec2::new(0.0, i as f32))];
+                self.tri(v[0], v[1], v[2]);
             }
         }
     }

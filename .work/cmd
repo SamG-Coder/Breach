@@ -1,1 +1,1 @@
-shot office .work/out/rf_a%.png what=roof,roofdoor,house,noon,plan,loft,herbs,beds fast=1 warm=4
+shot land .work/out/lf%.png 'view=-336.989,364.659,-0.983,-0.07,3.4;-300,350,-0.9,-0.05,2.4;-262,318,-1.1,0.02,2.2' hour=16.8 size=960,540 fast=1 warm=4
