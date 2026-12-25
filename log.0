@@ -1,5 +1,16 @@
-built   26.070184ms: 86 models, 27 placed, 0 lamps
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/tr_e0.png
-wrote .work/out/tr_e1.png
-wrote .work/out/tr_e2.png
+
+running 1 test
+
+thread 'game::pace::the_week_can_be_played' (2571) panicked at crates/core/src/game/pace.rs:231:9:
+stuck in fri_night at plan: Keep him busy with the lamps (at None, we are at [582.1, 1.6, 103.4] in Flinch, foes [("quiet", Strike, Vec3(582.5668, 1.6, 104.501976), 1606), ("wick", Strike, Vec3(579.026, 1.6, 106.0828), 665), ("regards", Strike, Vec3(580.0652, 1.6, 106.58599), 2069), ("hal", Strike, Vec3(579.6193, 1.6, 103.02494), 14825)], up None, talk None)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+game::pace::the_week_can_be_played --- FAILED
+
+failures:
+
+failures:
+    game::pace::the_week_can_be_played
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 51 filtered out; finished in 3.09s
+
+error: test failed, to rerun pass `-p breach-core --lib`
