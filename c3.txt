@@ -1,0 +1,15 @@
+0 0 Round glasses
+200 0 Round glasses
+400 0 Round glasses
+600 0 Square glasses
+800 0 Square glasses
+1000 0 Square glasses
+1200 0 Goggles
+1400 0 Goggles
+0 213 Goggles
+200 213 Eye patch
+400 213 Eye patch
+600 213 Eye patch
+800 213 Monocle
+1000 213 Monocle
+1200 213 Monocle

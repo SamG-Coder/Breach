@@ -1,22 +1,136 @@
+warning: unused import: `*`
+  --> crates/core/src/looks/extras.rs:12:27
+   |
+12 | use crate::rig::{bone::*, *};
+   |                           ^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `whole`
+   --> crates/core/src/looks/work.rs:274:9
+    |
+274 |     let whole = coat.clone();
+    |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_whole`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `length` and `coiled` are never read
+  --> crates/core/src/looks/hairs.rs:18:9
+   |
+15 | pub struct Style {
+   |            ----- fields in this struct
+...
+18 |     pub length: u8,
+   |         ^^^^^^
+19 |     /// It grows in coils.
+20 |     pub coiled: bool,
+   |         ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `find` is never used
+  --> crates/core/src/looks/hairs.rs:59:8
+   |
+59 | pub fn find(name: &str) -> u8 {
+   |        ^^^^
+
+warning: constant `BORN` is never used
+  --> crates/core/src/looks/skin.rs:46:11
+   |
+46 | pub const BORN: usize = 12;
+   |           ^^^^
+
+warning: constant `GROWN` is never used
+  --> crates/core/src/looks/skin.rs:91:11
+   |
+91 | pub const GROWN: usize = 10;
+   |           ^^^^^
+
+warning: function `gloves` is never used
+   --> crates/core/src/looks/wear.rs:142:8
+    |
+142 | pub fn gloves(b: &mut Body, m: Mat, up: f32, curl: f32, fingers: bool) {
+    |        ^^^^^^
+
+warning: function `around` is never used
+   --> crates/core/src/looks/wear.rs:158:8
+    |
+158 | pub fn around(from: Vec3, to: Vec3, t: f32, r: f32) -> Vec<Vec3> {
+    |        ^^^^^^
+
+warning: function `guards` is never used
+   --> crates/core/src/looks/wear.rs:165:8
+    |
+165 | pub fn guards(b: &mut Body, bones: ([u8; 2], [u8; 2]), at: (f32, f32), r: (f32, f32), m: Mat, edge: Mat) {
+    |        ^^^^^^
+
+warning: function `mantle` is never used
+   --> crates/core/src/looks/wear.rs:259:8
+    |
+259 | pub fn mantle(b: &mut Body, from: f32, to: f32, len: &dyn Fn(f32) -> f32, out: Mat, inside: Mat, trim: Option<(Mat, f32)>, cords: &...
+    |        ^^^^^^
+
+warning: function `wraps` is never used
+   --> crates/core/src/looks/wear.rs:343:8
+    |
+343 | pub fn wraps(b: &mut Body, on: &Field, from: Vec3, to: Vec3, r: f32, n: usize, w: f32, m: Mat) {
+    |        ^^^^^
+
+warning: function `strap` is never used
+   --> crates/core/src/looks/wear.rs:430:8
+    |
+430 | pub fn strap(b: &mut Body, on: &Field, x: f32, w: f32, m: Mat) {
+    |        ^^^^^
+
+  0 Nubs                167 ms  90852 triangles  53 joints  393CCBKS0X42XD06BQHEK5CKSGMAE0A3KM0
+  1 Swept back          167 ms  91492 triangles  53 joints  393CCBM5XE7YRNF5CPNBNBKKHMKDE0A3KMN
+  2 Ram                 165 ms  91812 triangles  53 joints  393CCBMJSZBTKXY4DNS8QHTK9RJGE0A3KMG
+  3 Antlers             166 ms  91860 triangles  53 joints  393CCBMZPGFPF6D3EMX5SR1K1WHKE0A3KM3
+  4 Halo                165 ms  91156 triangles  53 joints  393CCBNCK1KJAEW2FM12VY8JT0GPE0A3KM7
+  5 Broken halo         164 ms  91412 triangles  53 joints  393CCBNSFJQE5QB1GK4ZY4FJJ4FSE0A3KM3
+  6 Three days          159 ms  82492 triangles  53 joints  393CCBKCA3BC884W3JZBJ0N68T7G3KRSE4S
+  7 Moustache           159 ms  82876 triangles  53 joints  393CCBKCFTPHH2FR3562M8QYPXV1FKRSE40
+  8 Chin tuft           159 ms  83200 triangles  53 joints  393CCBKCNJ1PSWTM2QCSPGTQ51EJVKRSE4P
+  9 Trimmed             170 ms  89116 triangles  53 joints  393CCBKCV9CW2Q5G29KGRRXFK5247KRSE4Y
+ 10 Sideburns           161 ms  83524 triangles  53 joints  393CCBKD10R1BHGC1VT7V10818NNKKRSE4S
+ 11 Full                171 ms  89836 triangles  53 joints  393CCBKD6R36MBV81E0YX930FC96ZKRSE4J
+ 12 Long                170 ms  89836 triangles  53 joints  393CCBKDCFEBX664107NZH5RXFWRBKRSE46
+ 13 Two plaits          172 ms  93108 triangles  63 joints  393CCBKDJ6SH60H00JED1S8HBKG9QKRSE4F
+ 14 Chalk               163 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9XY5QX0K
+ 15 Linen               161 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Y1HVSWX
+ 16 Shell               162 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Y4XZPRF
+ 17 Sand                161 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Y8A3KMX
+ 18 Fawn                160 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9YBP7GGF
+ 19 Wheat               160 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9YF2BDCY
+ 20 Clay                161 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9YJEFA8G
+ 21 Ochre               161 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9YNTK742
+ 22 Russet              160 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9YS6Q40H
+ 23 Bronze              159 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9YWJV0W0
+ 24 Umber               160 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9YZYYXRH
+ 25 Ebony               161 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Z3B2TMT
+ 26 Delft               173 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Z6Q6QGC
+ 27 Moss                160 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9ZA3AMCV
+ 28 Ash                 160 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9ZDFEH8D
+ 29 Ember               159 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9ZGVJE4Z
+ 30 Heather             160 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9ZM7PB0E
+ 31 Ink                 160 ms  83396 triangles  53 joints  393CCBKC4C06ZDAFR6NCMCHC40M9ZQKT7WX
+ 32 Round glasses       161 ms  84384 triangles  53 joints  393CCBP6C3V9Y8K8Z0GR3R2ACWDYY8A3KM9
+ 33 Square glasses      162 ms  84384 triangles  53 joints  393CCBS0KVPCX3W25TC3K3K8NR7KY8A3KMV
+ 34 Goggles             162 ms  84440 triangles  53 joints  393CCBVTVKHFVZ4VCM7F2F46YM18Y8A3KMT
+ 35 Eye patch           213 ms  84368 triangles  53 joints  393CCBYN3BCJTTDMKE2THTN57FTXY8A3KM5
+ 36 Monocle             161 ms  83962 triangles  53 joints  393CCC1FB37NSNPDT7Y61663GBMJY8A3KMA
+ 37 Neckerchief         165 ms  85412 triangles  53 joints  393CCC49JV2RRGZ711SHGHQ1S7E7Y8A3KMD
+ 38 Straw               160 ms  83972 triangles  53 joints  393CCCN71A5AHMKY9WXPCPWQEE85Y8A3KM7
+ 39 Half mask           168 ms  86348 triangles  53 joints  393CCD64FS7WAR8NJR1V8W2D3N23Y8A3KMP
+ 40 Scarf               172 ms 102740 triangles  60 joints  393CCP5S5SKANP91958E7M2XC8V1Y8A3KMN
+ 41 Collar with a bell  160 ms  84312 triangles  53 joints  393CD0R6776EBZ7JT3VFTVMEMH1SY8A3KMM
+ 42 Goggles             162 ms  86436 triangles  53 joints  393CDBAK8MSJ2864B2EHE35ZWS8HY8A3KMJ
+ 43 Keys                161 ms  84120 triangles  53 joints  393CDNX0A2CNRH4NW11K1AQH51F9Y8A3KM1
+slowest: Eye patch with 213 ms
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-setup    2.081948692s
-wrote .work/out/b_body0.png
-body     18.022223879s
-wrote .work/out/b_paper0.png
-paper    3.383294765s
-wrote .work/out/b_shard0.png
-wrote .work/out/b_shard1.png
-wrote .work/out/b_shard2.png
-wrote .work/out/b_shard3.png
-shard    7.033958144s
-wrote .work/out/b_reshape0.png
-from 3 to 56104 triangles
-reshape 207.848µs
-wrote .work/out/b_reshape1.png
-wrote .work/out/b_reshape2.png
-wrote .work/out/b_reshape3.png
-reshape  10.239818595s
-wrote .work/out/b_memory0.png
-memory   3.601218405s
-wrote .work/out/b_rub0.png
-rub      3.712762667s
+wrote .work/out/c0.png
+wrote .work/out/c1.png
+wrote .work/out/c2.png
+wrote .work/out/c3.png
+wrote .work/out/c4.png
+wrote .work/out/c5.png

@@ -1,0 +1,8 @@
+0 0 Scarf
+200 0 Scarf
+400 0 Collar with a bell
+600 0 Collar with a bell
+800 0 Goggles
+1000 0 Goggles
+1200 0 Keys
+1400 0 Keys

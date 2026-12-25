@@ -1,0 +1,9 @@
+0 0 Neckerchief
+177 0 Neckerchief
+355 0 Neckerchief
+533 0 Straw
+711 0 Straw
+888 0 Straw
+1066 0 Half mask
+1244 0 Half mask
+1422 0 Half mask
