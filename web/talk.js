@@ -1,7 +1,9 @@
-// Conversations: a strip of paper by day, a slab of glass by night, and the answers under it. Also a list of
-// everything that has been said lately, for whoever was not listening.
-import { doing, kbd, keyed } from './keys.js';
-import { esc, make } from './parts.js';
+// Conversations. Everybody speaks out of a frame of their own (see balloon.js), and what one could answer
+// stands beside it in pencil. Also a list of everything that has been said lately, for whoever was not listening.
+import { fit, frame, shouts, voiceOf } from './balloon.js';
+import { icon } from './icons.js';
+import { doing, keyed } from './keys.js';
+import { esc, make, replay } from './parts.js';
 import { loop, tape } from './paper.js';
 
 const KEPT = 60;
@@ -20,11 +22,11 @@ function part(all, from, to) {
 export class Talk {
   constructor(app) {
     this.app = app;
-    this.el = make('', `<div class="box"><div class="name"></div><p></p><ol></ol><div class="more">${kbd('Space')}</div></div>`);
+    this.el = make('', '<div class="box"><div class="back"></div><div class="name"></div><p></p><div class="more"></div></div><ol></ol>');
     this.el.id = 'talk';
     this.el.hidden = true;
     document.body.append(this.el);
-    [this.name, this.p, this.ol, this.more] = ['.name', 'p', 'ol', '.more'].map((s) => this.el.querySelector(s));
+    [this.box, this.back, this.name, this.p, this.ol, this.more] = ['.box', '.back', '.name', 'p', 'ol', '.more'].map((s) => this.el.querySelector(s));
     this.now = null;
     this.sel = 0;
     this.slide = 0;
@@ -61,11 +63,16 @@ export class Talk {
       return;
     }
     if (!this.now || this.now.n !== t.n || this.now.t !== t.t) {
-      const same = this.now?.k === t.k;
+      const v = voiceOf(t.k);
       this.el.dataset.who = t.k;
-      this.el.classList.toggle('same', same);
-      this.name.innerHTML = t.w ? (this.app.skin === 'day' ? tape(t.w) : esc(t.w)) : '';
+      this.loud = shouts(t.k, t.t);
+      this.box.className = `box v-${v}${this.loud ? ' loud' : ''}`;
+      this.back.outerHTML = `<div class="back">${frame(v, 5)}${v === 'addie' ? icon('crane') : ''}</div>`;
+      this.back = this.box.firstElementChild;
+      this.name.innerHTML = t.w ? (this.app.skin === 'day' ? tape(t.w) : `<b class="tag">${esc(t.w)}</b>`) : '';
       this.name.hidden = !t.w;
+      // Another person, another frame: it comes in. The same one only goes on talking.
+      if (this.now?.k !== t.k) replay(this.el, 'new');
       this.ol.replaceChildren();
       this.picks = '';
       this.sel = 0;
@@ -79,6 +86,13 @@ export class Talk {
       const all = [...keyed(t.t)];
       const n = t.d ? all.length : t.c;
       this.p.innerHTML = `${part(all, 0, n)}<i>${part(all, n)}</i>`;
+    }
+    // The paper is as large as all of the words will need, from the first letter on.
+    const size = `${this.box.offsetWidth}x${this.box.offsetHeight}|${t.at ?? ''}`;
+    if (size !== this.size || this.now?.n !== t.n) {
+      this.size = size;
+      const r = this.box.getBoundingClientRect();
+      fit(this.box, { shout: this.loud, to: t.at ?? [r.left + r.width * 0.3, r.top - r.height] });
     }
     const picks = t.d ? (t.p ?? []) : [];
     const key = picks.join('\n');

@@ -1,0 +1,222 @@
+/* The skin of the night: thin slabs of dark glass, one fracture through each, white hairlines. Red is danger,
+   amber is what matters, and the light inside the crack is hardly ever seen. Health is news: it comes in a tenth
+   of a second and goes again when nothing has happened for a while. See night.js. */
+.nights { position: absolute; inset: 0; opacity: var(--ink-left, 1); font-stretch: 76%; }
+.nights section { position: absolute; }
+.news { opacity: 0; transition: opacity 0.55s; }
+.news.on { opacity: calc(1 - var(--rubbed, 0)); transition: opacity 0.1s; }
+
+/* ------------------------------------------------------------ You: lower left */
+
+.you { left: calc(var(--side) + var(--sl)); bottom: calc(2.7rem + var(--sb)); width: 21rem; filter: drop-shadow(0 0.1rem 0.25rem rgb(var(--ink) / 0.55)); }
+/* A bar is a piece of glass, and what is missing has been broken off. */
+.nights .hp { position: relative; height: 1.2rem; }
+.nights .hp::before { content: ""; position: absolute; inset: 0; background: rgb(var(--glass) / 0.8); clip-path: var(--shard); box-shadow: none; }
+.nights .hp i { position: absolute; inset: 0.14rem 0 0.14rem 0.14rem; --x: calc(var(--at) * 100%); clip-path: polygon(0 0, var(--x) 0, calc(var(--x) - 0.5rem) 34%, calc(var(--x) - 0.12rem) 50%, calc(var(--x) - 0.72rem) 100%, 0 100%); }
+.nights .hp .fill { --at: var(--v, 1); background: rgb(var(--paper)); }
+.nights .hp .lag { --at: var(--lag, 1); background: rgb(var(--stamp)); }
+.wound { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; clip-path: var(--shard); fill: none; stroke: rgb(var(--ink)); stroke-width: 1.8; stroke-linejoin: bevel; opacity: var(--crack, 0); }
+.wound polyline { vector-effect: non-scaling-stroke; }
+.you .hp b { position: absolute; left: 0; bottom: calc(100% + 0.25rem); font: 700 2.1rem/0.95 var(--f-cond); font-stretch: 75%; color: #fff; text-shadow: var(--night-edge); }
+.you.low .hp .fill { background: rgb(var(--stamp)); }
+.you.low .hp .lag { background: rgb(var(--paper)); }
+.you.low .wound { stroke: rgb(var(--paper)); }
+.br, .fo { position: relative; height: 0.32rem; margin-top: 0.32rem; width: 72%; background: rgb(var(--glass) / 0.72); }
+.br i, .fo i { position: absolute; inset: 0.07rem; transform-origin: 0 50%; transform: scaleX(var(--v, 1)); background: rgb(var(--paper)); }
+.br.low i { background: repeating-linear-gradient(90deg, rgb(var(--amber)) 0 0.5rem, transparent 0.5rem 0.7rem); }
+.fo { width: 64%; }
+.fo i { background: linear-gradient(90deg, rgb(var(--cyan)), rgb(var(--violet))); }
+
+/* Beside it: a coin that fills with luck, a word one has given, a flask. */
+.luck { position: absolute; left: calc(100% + 0.7rem); top: -0.35rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: rgb(var(--glass) / 0.8); }
+.luck i { position: absolute; inset: 0.12rem; border-radius: 50%; background: conic-gradient(rgb(var(--amber)) calc(var(--v, 0) * 1turn), rgb(var(--paper) / 0.14) 0); }
+.luck svg.i { position: absolute; inset: 0.32rem; width: auto; height: auto; color: rgb(var(--glass)); }
+.luck.full { box-shadow: 0 0 0 0.12rem rgb(var(--amber)); }
+.luck.flip { animation: flips 0.9s cubic-bezier(0.2, 0, 0.6, 1); }
+@keyframes flips { 0% { transform: none; } 45% { transform: translateY(-4.5rem) rotateX(900deg); } 100% { transform: rotateX(1800deg); } }
+.vow { position: absolute; left: calc(100% + 3rem); top: -0.55rem; display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
+.vow::before { content: ""; position: absolute; left: -0.2rem; top: 50%; width: 2.7rem; height: 2.7rem; margin-top: -1.35rem; border-radius: 50%; background: conic-gradient(rgb(var(--paper)) calc(var(--left, 1) * 1turn), rgb(var(--glass) / 0.7) 0); }
+.vow .seal { width: 2.3rem; height: 2.3rem; position: relative; }
+.vow span { font: italic 1.1rem/1 var(--f-old); color: #fff; text-shadow: var(--night-edge); animation: passes 2.2s ease-in both; }
+@keyframes passes { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+.flask { position: absolute; left: calc(var(--side) + var(--sl) + 16.3rem); bottom: calc(1.35rem + var(--sb)); display: flex; align-items: center; gap: 0.3rem; font: 700 1.1rem/1 var(--f-cond); text-shadow: var(--night-edge); }
+.flask svg.i { width: 1.35rem; height: 1.35rem; filter: drop-shadow(0 0 1px rgb(var(--ink))) drop-shadow(0 0 2px rgb(var(--ink))); }
+.flask kbd { font-size: 0.9rem; }
+.flask.none { filter: grayscale(1) brightness(0.6); }
+.flask.help { animation: asks 0.8s ease-in-out infinite; transform-origin: 0 50%; color: rgb(var(--amber)); }
+@keyframes asks { 50% { transform: scale(1.22); } }
+
+/* ------------------------------------------------------------ Whoever is with you */
+
+.mates { left: calc(var(--side) + var(--sl)); top: 38vh; display: grid; gap: 0.5rem; }
+.mate { display: flex; align-items: center; gap: 0.6rem; }
+.mate .face { width: 2.7rem; height: 3rem; }
+.mate span { font: 700 1.02rem/1.1 var(--f-cond); font-stretch: 75%; letter-spacing: 0.03em; text-shadow: var(--night-edge); }
+.mate div > i { display: block; width: 8rem; height: 0.42rem; margin-top: 0.2rem; background: linear-gradient(90deg, rgb(var(--paper)) calc(var(--v, 1) * 100%), rgb(var(--glass) / 0.8) 0); box-shadow: 0 0 0 0.09rem rgb(var(--glass) / 0.8); }
+.mate.down .face { filter: grayscale(1) brightness(0.7); }
+.mate.down div > i { background: repeating-linear-gradient(120deg, rgb(var(--stamp)) 0 0.4rem, rgb(var(--glass) / 0.8) 0.4rem 0.8rem); }
+.mate.down span::after { content: " is down"; color: rgb(var(--stamp)); }
+/* A scrap of paper with somebody drawn on it. */
+.face { display: inline-block; flex: none; position: relative; overflow: hidden; background: color-mix(in srgb, rgb(var(--paper)) 55%, #fff); color: rgb(var(--ink)); width: 5rem; height: 5.5rem; box-shadow: 0.04rem 0.06rem 0.1rem rgb(0 0 0 / 0.4); }
+.face svg, .face img { display: block; width: 100%; height: 100%; }
+.face img { object-fit: cover; }
+.face.none b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 1.6em/1 var(--f-book); }
+
+/* ------------------------------------------------------------ What to do: upper left */
+
+.task { left: calc(var(--side) + var(--sl)); top: calc(1.4rem + var(--st)); max-width: 23rem; padding-left: 0.9rem; text-shadow: var(--night-edge); }
+/* A splinter in the margin, instead of a box. */
+.task::before { content: ""; position: absolute; left: 0; top: 0.1rem; bottom: 0.1rem; width: 0.22rem; background: rgb(var(--amber)); clip-path: polygon(0 0, 100% 0, 45% 46%, 100% 53%, 60% 100%, 0 100%); }
+.task h3 { font: 700 0.95rem/1.3 var(--f-cond); font-stretch: 75%; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--amber)); }
+.task p { font: 500 1.28rem/1.28 var(--f-cond); font-stretch: 80%; color: #fff; text-wrap: balance; }
+.task b { position: absolute; left: calc(100% + 0.9rem); top: 0.1rem; font: 700 1.9rem/1 var(--f-cond); font-stretch: 75%; color: #fff; }
+.task b:empty { display: none; }
+
+/* ------------------------------------------------------------ From the office: paper, stuck to the edge */
+
+.perks { right: 0; top: calc(1.5rem + var(--st)); display: grid; justify-items: end; gap: 0.4rem; }
+.flag { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 1.3rem 0.34rem 1.1rem; background: linear-gradient(270deg, rgb(110 80 0 / 0.2), transparent 1.2rem), rgb(var(--note)); color: rgb(var(--ink)); font: 1.06rem/1.25 var(--f-hand); box-shadow: -0.05rem 0.1rem 0.25rem rgb(0 0 0 / 0.4); }
+.flag b { font: 700 1.1rem/1 var(--f-cond); }
+.flag b::before { content: "\00d7"; }
+.f-steady { background: linear-gradient(270deg, rgb(110 80 0 / 0.2), transparent 1.2rem), rgb(174 224 208); }
+
+/* ------------------------------------------------------------ The great one: up in the middle */
+
+.great { left: 50%; top: calc(1.2rem + var(--st)); width: min(42rem, 100vw - 52rem); min-width: min(26rem, 60vw); translate: -50% 0; }
+.great header { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; min-height: 2.3rem; margin-bottom: 0.3rem; }
+.great h2 { font: 1.5rem/1.1 var(--f-old); letter-spacing: 0.02em; color: #fff; text-shadow: var(--night-edge); white-space: nowrap; }
+.oath { display: flex; gap: 0.15rem; }
+.oath .seal { width: 2.15rem; height: 2.15rem; filter: drop-shadow(0 0.06rem 0.15rem rgb(0 0 0 / 0.6)); }
+.oath.calls .seal { animation: tremble 0.19s linear infinite; }
+.oath.calls .seal:nth-child(even) { animation-direction: reverse; animation-duration: 0.23s; }
+.great .hp { height: 0.85rem; opacity: calc(1 - var(--rubbed, 0)); }
+.great .hp .fill { background: rgb(var(--stamp)); }
+.great .hp .lag { background: rgb(var(--paper)); }
+.great .co { position: relative; height: 0.46rem; margin-top: 0.22rem; background: rgb(var(--glass) / 0.8); opacity: calc(1 - var(--rubbed, 0)); }
+.great .co i { position: absolute; inset: 0.09rem; transform: scaleX(var(--v, 1)); background: rgb(var(--paper)); }
+.great .co.open i { background: rgb(var(--amber)); clip-path: polygon(0 0, 49% 0, 47.5% 100%, 0 100%, 0 0, 100% 0, 100% 100%, 50.5% 100%, 52% 0, 0 0); animation: breathe 0.32s infinite; }
+.great.turns { animation: turns 0.6s; }
+@keyframes turns { 20% { filter: invert(1); transform: translateX(0.5rem); } 40% { transform: translateX(-0.4rem); } }
+
+/* ------------------------------------------------------------ Addie and the arts: one pane, cracked into five */
+
+.arts { right: calc(8.3rem + var(--sr)); bottom: calc(1.7rem + var(--sb)); width: 22.5rem; height: 4.6rem; }
+.pane { position: absolute; inset: 0; }
+.pane::before { content: ""; position: absolute; inset: 0; background: rgb(var(--glass) / 0.8); box-shadow: inset 0 0 0 1px rgb(var(--paper) / 0.18), inset 0 1px 0 rgb(var(--paper) / 0.6); }
+.pane > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: rgb(var(--paper) / 0.8); stroke-width: 1.3; stroke-linejoin: bevel; pointer-events: none; }
+.pane > svg polyline { vector-effect: non-scaling-stroke; }
+.cell { position: absolute; inset: 0; }
+.cell .pic svg.i { position: absolute; left: var(--mid); top: 52%; width: 2.35rem; height: 2.35rem; translate: -38% -50%; color: #fff; }
+.cell .key { position: absolute; left: var(--mid); top: 0.32rem; translate: -1.75rem 0; }
+.cell .key kbd { font-size: 0.92rem; padding: 0; min-width: 0; background: none; box-shadow: none; color: rgb(var(--paper) / 0.85); }
+/* Its light comes back from below, like water. */
+.cell .wait { position: absolute; inset: 0; background: rgb(var(--paper) / 0.2); transform-origin: 0 100%; transform: scaleY(calc(1 - var(--cd, 0))); }
+.cell.ready .wait { opacity: 0; transition: opacity 0.4s; }
+.cell:not(.ready) .pic { opacity: 0.42; }
+.cell.none .pic, .cell.none .wait { display: none; }
+.cell.none .key { opacity: 0.4; }
+.cell.go .pic { animation: goes-off 0.3s ease-out; }
+.cell.back::after { content: ""; position: absolute; inset: 0; background: #fff; animation: goes 0.4s ease-out both; }
+@keyframes goes-off { 0% { transform: scale(1.4); filter: brightness(3); } }
+
+/* ------------------------------------------------------------ Overtime: the clock of every office, by night */
+
+.ot { right: calc(1.6rem + var(--sr)); bottom: calc(1.35rem + var(--sb)); width: 5.7rem; height: 5.7rem; }
+.ot::before { content: ""; position: absolute; inset: 0.2rem; border-radius: 50%; background: rgb(var(--glass) / 0.82); }
+.ot .fill { position: absolute; inset: 0.55rem; border-radius: 50%; background: conic-gradient(rgb(var(--stamp)) calc(var(--v, 0) * 1turn), transparent 0); }
+.ot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: rgb(var(--paper)); stroke-width: 2.6; }
+.ot svg circle:first-child { stroke-width: 3; }
+.ot .hour { stroke-width: 5.5; }
+.ot .hand { stroke-width: 3.6; transform: rotate(calc(var(--v, 0) * 1turn)); }
+.ot .pin { fill: rgb(var(--paper)); stroke: none; }
+.ot kbd { position: absolute; left: 50%; bottom: -0.35rem; translate: -50% 0; font-size: 0.95rem; opacity: 0; }
+.ot b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 2.3rem/1 var(--f-cond); color: #fff; text-shadow: var(--night-edge); }
+.ot b:not(:empty) ~ kbd, .ot b:not(:empty) { opacity: 1; }
+.ot.full .fill { background: rgb(var(--amber)); }
+.ot.full svg { stroke: rgb(var(--ink)); }
+.ot.full svg circle:first-child { stroke: rgb(var(--amber)); }
+.ot.full .pin { fill: rgb(var(--ink)); }
+.ot.full kbd { opacity: 1; animation: asks 0.9s infinite; }
+.ot.going { transform: scale(1.18); transform-origin: 80% 80%; }
+.ot.going .fill { background: conic-gradient(rgb(var(--amber)) calc(var(--v, 0) * 1turn), rgb(var(--stamp)) 0); }
+.ot.going :is(.hour, .hand, .pin) { display: none; }
+
+/* ------------------------------------------------------------ In the middle, and only when it matters */
+
+.nights .tally, .days .tally { left: 50%; top: calc(4.6rem + var(--st)); translate: -50% 0; display: flex; align-items: baseline; gap: 0.7rem; font: 600 1.2rem/1.2 var(--f-cond); text-shadow: var(--night-edge); white-space: nowrap; }
+.tally b { font-size: 1.6rem; }
+.nights .tally i { position: absolute; left: 0; right: 0; bottom: -0.4rem; height: 0.14rem; background: rgb(var(--paper)); transform: scaleX(var(--v, 1)); }
+.tally.late b { color: rgb(var(--stamp)); }
+
+/* A word was broken, and for four seconds one may say so. */
+.nights .call { left: 50%; bottom: 21vh; translate: -50% 0; display: flex; align-items: center; gap: 1.1rem; animation: calls 0.16s ease-out; pointer-events: auto; }
+.round { position: relative; width: 5.6rem; height: 5.6rem; }
+.round::before { content: ""; position: absolute; inset: 0.2rem; border-radius: 50%; background: rgb(var(--glass) / 0.8); }
+.round > svg { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; fill: none; stroke: rgb(var(--paper) / 0.3); stroke-width: 6; overflow: visible; }
+.round .left { stroke: rgb(var(--amber)); stroke-width: 8; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--v, 1)); }
+.call .wax { position: absolute; inset: 1.05rem; color: rgb(var(--stamp)); animation: tremble 0.17s linear infinite; }
+.call .wax svg { width: 100%; height: 100%; }
+.call p { display: flex; align-items: center; gap: 1rem; --size: 3rem; color: #fff; }
+.call .word { filter: drop-shadow(0 0 0.1rem rgb(var(--ink))) drop-shadow(0 0.1rem 0.35rem rgb(var(--ink))); }
+.call kbd { font-size: 1.7rem; }
+@keyframes calls { from { opacity: 0; transform: scale(1.35); } }
+
+/* Guard and use, held together: one may swear, too. */
+.swear { left: 50%; bottom: 17vh; translate: -50% 0; width: max-content; max-width: 84vw; padding: 0.9rem 2rem 1.1rem; text-align: center; color: #fff; text-shadow: var(--night-edge); font: 1.4rem/1.4 var(--f-old); }
+.swear h4 { font: italic 1.15rem/1.2 var(--f-old); opacity: 0.85; }
+.swear ol { display: flex; gap: 0.4rem 1.8rem; flex-wrap: wrap; justify-content: center; }
+.swear li { opacity: 0.6; }
+.swear li b { font: 700 0.95rem/1 var(--f-cond); margin-right: 0.45rem; opacity: 0.8; }
+.swear li.sel { opacity: 1; text-decoration: underline 0.1em; text-underline-offset: 0.25em; }
+.swear > i { display: block; height: 0.24rem; margin-top: 0.7rem; background: linear-gradient(90deg, rgb(var(--amber)) calc(var(--v, 0) * 100%), rgb(var(--glass) / 0.6) 0); }
+
+/* ------------------------------------------------------------ What can be done with what is in reach */
+
+#use { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 0.6rem; white-space: nowrap; font: 500 1.22rem/1.2 var(--f-cond); font-stretch: 80%; }
+.night #use { padding: 0.34rem 1.5rem 0.36rem 0.5rem; background: rgb(var(--glass) / 0.84); clip-path: var(--shard); color: rgb(var(--paper)); }
+.night #use b { font-weight: 700; color: #fff; }
+
+/* ------------------------------------------------------------ The ring */
+
+.answer { position: absolute; width: 7.4rem; height: 7.4rem; margin: -3.7rem; }
+.ring { width: 100%; height: 100%; overflow: visible; fill: none; animation: rings 0.62s ease-out both; }
+.ring .disc { fill: rgb(var(--glass) / 0.6); }
+.ring .line { stroke: rgb(var(--paper)); stroke-width: 4.5; }
+.ring .thin { stroke-width: 2.6; }
+.ring .mark { fill: rgb(var(--stamp)); }
+.ring .mark rect { stroke: rgb(var(--paper)); stroke-width: 2; animation: marks 0.13s ease-in both; transform-box: fill-box; transform-origin: 50% 50%; }
+.ring .exact { stroke: rgb(var(--paper)); stroke-width: 2.6; animation: marks 0.13s ease-in both; }
+.ring .cut { fill: none; stroke: rgb(var(--paper)); stroke-width: 6; }
+.ring.g-early .mark, .ring.g-late .mark { fill: rgb(150 146 138); }
+.ring.g-letter .line { stroke: rgb(var(--amber)); }
+.ring text { font: 700 17px var(--f-cond); fill: #fff; stroke: rgb(var(--ink)); stroke-width: 4; paint-order: stroke; }
+@keyframes rings { 0% { transform: scale(1.35); opacity: 0; } 14%, 68% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+@keyframes marks { from { transform: scale(2.4); } }
+
+/* ------------------------------------------------------------ Cards: lower right, once nobody is after us */
+
+#cards { position: absolute; right: calc(var(--side) + var(--sr)); bottom: calc(8.6rem + var(--sb)); width: 23rem; display: grid; justify-items: end; }
+.card { position: relative; grid-area: 1 / 1; }
+.card.leave { animation: goes 0.24s ease-in both; }
+.night .card { min-width: 13rem; animation: slides 0.2s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.night .card .in { position: relative; display: grid; grid-auto-flow: column; justify-content: start; align-items: center; gap: 0.9rem; padding: 0.8rem 1.6rem 0.85rem 1.2rem; }
+.night .card h3 { font: 700 1.16rem/1.25 var(--f-cond); font-stretch: 76%; letter-spacing: 0.02em; color: #fff; }
+.night .card p { font: 500 1.08rem/1.34 var(--f-cond); font-stretch: 82%; color: rgb(var(--paper) / 0.92); text-wrap: pretty; }
+.card .pic svg.i { width: 2rem; height: 2rem; color: rgb(var(--amber)); }
+.night .k-rule .in { grid-auto-flow: row; gap: 0.2rem; padding: 0.95rem 1.7rem 1.05rem 1.3rem; }
+.night .k-rule h3 { font-size: 1.3rem; text-transform: uppercase; letter-spacing: 0.05em; color: rgb(var(--amber)); }
+.night .k-rule p { font-size: 1.16rem; }
+.night .k-level .in { grid-auto-flow: row; gap: 0.35rem; padding: 1rem 2rem 1rem 1.3rem; }
+.k-level .big { --size: 2.3rem; color: #fff; display: grid; }
+.k-clause p { font-family: var(--f-old) !important; font-style: italic; }
+@keyframes slides { from { opacity: 0; transform: translateX(1.6rem); } }
+
+#hud.shaken { animation: shaken 0.24s linear; }
+@keyframes shaken { 25% { translate: 0.35rem -0.2rem; } 50% { translate: -0.3rem 0.18rem; } 75% { translate: 0.15rem 0.1rem; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #hud.shaken, .great.turns, .oath.calls .seal, .flask.help, .ot.full kbd { animation: none; }
+  .call .wax { animation: breathe 0.6s infinite; }
+  .luck.flip { animation: breathe 0.4s 2; }
+  .ring, .ring * , .card { animation-timing-function: steps(1) !important; }
+}

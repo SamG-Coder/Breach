@@ -1,10 +1,10 @@
-// Three places for three lives, in this browser. A save can also be taken along as a piece of text.
+// Three pegs for three lanyards, in this browser. A week can also be taken along as a piece of text.
 const PLACES = ['save', 'save2', 'save3'];
 const SIGN = 'BREACH-';
 
 const field = (text, k) => new RegExp(`^${k}=(.*)$`, 'm').exec(text)?.[1];
 /** Only a text the core could go on from. */
-const sound = (text) => typeof text === 'string' && field(text, 'v') === '1' && !!field(text, 'beat');
+const sound = (text) => typeof text === 'string' && !!field(text, 'v') && text.includes('\n');
 
 export class Saves {
   constructor(box) {
@@ -19,7 +19,7 @@ export class Saves {
   all() {
     return PLACES.map((_, i) => this.get(i));
   }
-  /** Where the last story was put down, or -1. */
+  /** Where the last week was put down, or -1. */
   latest() {
     const all = this.all();
     let best = -1;
@@ -38,14 +38,27 @@ export class Saves {
   }
   /** False if the browser keeps nothing. */
   put(text, more = {}, i = this.slot) {
-    return this.box.set(PLACES[i], { text, name: field(text, 'name'), lvl: +field(text, 'lvl') || 1, ...more });
+    const all = Object.fromEntries(['name', 'handle', 'lvl', 'day'].map((k) => [k, field(text, k)]).filter(([, v]) => v));
+    return this.box.set(PLACES[i], { text, ...all, ...more });
   }
   drop(i) {
     this.box.drop(PLACES[i]);
+    this.dropPhoto(i);
+  }
+
+  /** The badge photo. It is a picture, and larger than everything else, so it has a place of its own. */
+  photo(i = this.slot) {
+    return this.box.get(`${PLACES[i]}.photo`);
+  }
+  keepPhoto(url, i = this.slot) {
+    return this.box.set(`${PLACES[i]}.photo`, url);
+  }
+  dropPhoto(i = this.slot) {
+    this.box.drop(`${PLACES[i]}.photo`);
   }
 }
 
-/** A save as one long word. */
+/** A week as one long word. */
 export function pack(s) {
   const bytes = new TextEncoder().encode(JSON.stringify([s.text, s.quest ?? '', s.at ?? '', Math.round(s.secs ?? 0)]));
   let out = '';

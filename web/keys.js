@@ -3,6 +3,7 @@
 // be it other keys, a gamepad or the glass of a phone.
 import { icon } from './icons.js';
 
+/** What is on a key cap is never more than a few signs. Sentences go through `esc` in parts.js. */
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 /** id, what it does, where it is listed, its keys, and the name texts use for it. */
 const A = (id, name, group, keys, label) => ({ id, name, group, keys, label });
@@ -199,10 +200,9 @@ export const keyed = (t) =>
           .replace(VERB, (_, verb, k) => `${verb} ${(on && CROSS[k]) || keyName(k)}`)
           .replace(/\bRMB\b|\b[Rr]ight mouse(?: button)?/g, (x) => (on ? names.LT : bound.guard[0] !== 'Mouse2' ? keyName('RMB') : x === 'RMB' ? 'Right mouse' : x))
           .replace(/\bLMB\b|\b[Ll]eft mouse(?: button)?/g, (x) => (on ? names.RT : bound.attack[0] !== 'Mouse0' ? keyName('LMB') : x === 'LMB' ? 'Left mouse' : x));
-/** The same as a piece of the page, with the keys drawn and the leaning words leaning. */
-export const rich = (t) =>
-  esc(t ?? '')
-    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+/** Keys drawn into a piece of the page that is finished otherwise; see `rich` in parts.js. */
+export const caps = (html) =>
+  html
     .replace(VERB, (_, verb, k) => `${glass ? tap(verb) : verb} ${kbd(k)}`);
 
 export function relabel() {

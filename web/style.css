@@ -36,6 +36,7 @@
   --sr: 0px;
   --st: 0px;
   --sb: 0px;
+  --smudge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 46' preserveAspectRatio='none'%3E%3Cpath d='M2 14 31 3l7 9L5 25ZM0 30l36-12 3 11L4 41ZM9 40l27-9-6 11-18 4Z'/%3E%3C/svg%3E");
   /* The edge of something that has been broken off, on its right. */
   --shard: polygon(0 0, 100% 0, calc(100% - 0.55rem) 34%, calc(100% - 0.12rem) 50%, calc(100% - 0.8rem) 100%, 0 100%);
 }
@@ -88,27 +89,46 @@ svg.ms[viewBox^="-7"] { width: 2.2em; }
 .feet { display: inline-flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; align-items: center; white-space: nowrap; }
 .feet .one { margin-right: -0.9rem; }
 
-/* ------------------------------------------------------------ Loading: a crack runs down the dark, and then the dark comes apart */
+/* ------------------------------------------------------------ The dark in front of the game: see curtain.js */
 
-#boot { position: fixed; inset: 0; z-index: 90; overflow: hidden; }
-#boot .half { position: absolute; inset: 0; background: rgb(var(--glass)); transition: transform 0.95s cubic-bezier(0.7, 0, 0.2, 1); }
+#boot { --part: 0.95s cubic-bezier(0.7, 0, 0.2, 1); position: fixed; inset: 0; z-index: 38; overflow: hidden; pointer-events: none; }
 #boot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-#boot .way { fill: none; stroke: rgb(var(--paper)); stroke-width: 2; }
-#boot .way.lit { stroke: rgb(var(--cyan)); stroke-width: 7; opacity: 0.16; }
-#boot .way, #boot .small { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--n, 0)); transition: stroke-dashoffset 0.4s ease-out; }
-#boot .small { fill: none; stroke: rgb(var(--paper) / 0.45); stroke-width: 1.2; stroke-dashoffset: calc(1 - clamp(0, (var(--n, 0) - var(--from)) * 9, 1)); }
-#boot p { position: absolute; left: calc(50% + 4rem); bottom: 3.2rem; right: 2rem; font: italic 1.2rem/1.4 var(--f-book); color: rgb(var(--paper) / 0.8); transition: opacity 0.25s; }
-#boot b { position: absolute; right: calc(50% + 4rem); bottom: 3rem; font: 700 1.6rem/1.2 var(--f-cond); font-stretch: 75%; color: rgb(var(--paper)); transition: opacity 0.25s; }
-#boot.gone { pointer-events: none; }
-#boot.gone p, #boot.gone b, #boot.gone svg { opacity: 0; transition: opacity 0.35s 0.3s; }
-#boot.gone .half.a { transform: translateX(-72%); }
-#boot.gone .half.b { transform: translateX(72%); }
-#boot .sorry { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; }
-.sorry .in { max-width: 38rem; padding: 2rem 2.6rem 2.2rem; }
-.sorry h1 { font: 700 1.9rem/1.15 var(--f-book); margin-bottom: 0.7rem; }
+#boot .side polygon { fill: #000; }
+#boot .side polyline { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: bevel; }
+#boot .rim { stroke: rgb(var(--paper)); stroke-width: 1.6; }
+#boot .glow { stroke: url(#cu-l); stroke-width: 9; opacity: 0.5; }
+#boot .side, #boot .word, #boot .bits { transition: transform var(--part), opacity 0.4s; }
+#boot .word { fill: rgb(var(--paper)); }
+#boot .bits polygon { fill: #000; stroke: rgb(var(--paper) / 0.75); stroke-width: 1; }
+#boot .way polyline { fill: none; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--n, 0)); transition: stroke-dashoffset 0.45s ease-out; stroke-linejoin: bevel; }
+#boot .thread { stroke: rgb(var(--paper)); stroke-width: 2.2; }
+#boot .lit { stroke: rgb(var(--cyan)); stroke-width: 9; opacity: 0.2; }
+#boot .way .twig { stroke: rgb(var(--paper) / 0.6); stroke-width: 1.2; stroke-dashoffset: calc(1 - clamp(0, (var(--n, 0) - var(--at)) * 8, 1)); }
+#boot-text { position: absolute; left: var(--title-x, 20%); top: calc(var(--title-y, 50vh) + 1.6rem); font: 500 1.15rem/1.4 var(--f-cond); font-stretch: 78%; color: rgb(var(--paper) / 0.7); transition: opacity 0.25s; }
+/* Shut: the halves of the first shape meet along the line. Open: each has stepped back to its second one. */
+#boot .shut, #boot .wide, #boot .side polyline, #boot .way { transition: opacity 0.12s; }
+#boot.is-shut :is(.wide, .side polyline, .bits) { opacity: 0; }
+#boot:not(.is-shut) :is(.shut, .way, #boot-text) { opacity: 0; }
+#boot.is-title .word.a { transform: translate(calc(var(--slip) * -1), calc(var(--slip) * 0.4)); }
+#boot.is-title .word.b { transform: translate(var(--slip), calc(var(--slip) * -0.4)); }
+#boot.is-title .side { animation: parts 0.95s cubic-bezier(0.7, 0, 0.2, 1); }
+#boot.is-title .side.a { --from: 9vw; }
+#boot.is-title .side.b { --from: -9vw; }
+@keyframes parts { from { transform: translateX(var(--from)); } }
+#boot.is-gone .side.a { transform: translateX(-75vw); }
+#boot.is-gone .side.b { transform: translateX(75vw); }
+#boot.is-gone .word.a { transform: translateX(-85vw); }
+#boot.is-gone .word.b { transform: translateX(85vw); }
+#boot.is-gone .bits { opacity: 0; }
+/* Something went wrong: that is a letter, on paper. */
+.sorry { position: fixed; inset: 0; z-index: 95; display: grid; place-content: center; background: rgb(var(--glass) / 0.6); }
+.sorry .in { max-width: 38rem; padding: 2rem 2.6rem 2.2rem; box-shadow: var(--lifted); }
+.sorry h1 { font: 700 1.9rem/1.15 var(--f-book); }
 .sorry p { font: 1.15rem/1.55 var(--f-book); margin-top: 0.7rem; }
-#boot .sorry p { position: static; color: inherit; font-style: normal; }
 .sorry code { font: 0.95rem var(--f-mono); color: rgb(var(--dry)); user-select: text; -webkit-user-select: text; }
+
+/* Where a letter has been rubbed out. */
+.smudge { display: inline-block; width: 0.62em; height: 0.72em; margin: 0 0.02em; vertical-align: -0.02em; background: currentColor; opacity: 0.42; -webkit-mask: var(--smudge) 50% / 100% 100% no-repeat; mask: var(--smudge) 50% / 100% 100% no-repeat; }
 
 #fps { position: fixed; right: 0.6rem; bottom: 0.3rem; z-index: 80; font: 0.9rem var(--f-mono); color: rgb(var(--paper)); opacity: 0.8; pointer-events: none; text-shadow: 0 1px 2px #000; }
 .plain { position: fixed; inset: 0; display: grid; place-items: center; background: #000; z-index: 100; padding: 2rem; font: 1.2rem/1.5 var(--f-book); }
@@ -118,13 +138,15 @@ svg.ms[viewBox^="-7"] { width: 2.2em; }
 #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; transition: opacity 0.3s; }
 #hud.off { opacity: 0; }
 #hud.cut { transition: none; }
-#fade { position: fixed; inset: 0; z-index: 25; background: #000; opacity: 0; pointer-events: none; }
+/* A picture goes away under paper, and only the machine goes dark. A scene is a panel: paper above, paper below, ink between. */
+#fade { position: fixed; inset: 0; z-index: 25; background: var(--grain), rgb(var(--paper)); opacity: 0; pointer-events: none; }
 #fade.white { background: #fff; }
-#bars i { position: fixed; left: 0; right: 0; height: 8.5vh; background: #000; z-index: 8; transition: transform 0.6s; pointer-events: none; }
-#bars i:first-child { top: 0; transform: translateY(-101%); }
-#bars i:last-child { bottom: 0; transform: translateY(101%); }
+#fade.black { background: #000; }
+#bars i { position: fixed; left: 0; right: 0; height: 7.5vh; background: rgb(var(--paper)); z-index: 8; transition: transform 0.5s cubic-bezier(0.6, 0, 0.2, 1); pointer-events: none; }
+#bars i:first-child { top: 0; border-bottom: 0.2rem solid rgb(var(--ink)); transform: translateY(-102%); }
+#bars i:last-child { bottom: 0; border-top: 0.2rem solid rgb(var(--ink)); transform: translateY(102%); }
 #bars.on i { transform: none; }
-#skip { position: fixed; right: calc(var(--side) + var(--sr)); bottom: 2.4vh; z-index: 30; color: rgb(var(--paper) / 0.86); text-shadow: 0 1px 2px #000; }
+#skip { position: fixed; right: calc(var(--side) + var(--sr)); bottom: 2.1vh; z-index: 30; color: rgb(var(--ink) / 0.8); }
 #again { position: fixed; inset: 0; z-index: 35; display: grid; place-items: center; background: rgb(var(--glass) / 0.55); cursor: pointer; }
 #again span { padding: 0.5rem 2rem 0.45rem; background: rgb(var(--paper)); color: rgb(var(--ink)); font: 700 1.5rem/1.3 var(--f-cond); font-stretch: 75%; clip-path: var(--shard); padding-right: 2.4rem; }
 /* Kept: a small tick that a pencil makes. */
@@ -150,7 +172,8 @@ input, textarea { font: inherit; color: inherit; user-select: text; -webkit-user
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  #boot .half { transition: opacity 0.5s; }
-  #boot.gone .half { transform: none !important; opacity: 0; }
+  #boot .side, #boot .word { transition: opacity 0.4s; animation: none !important; }
+  #boot.is-gone :is(.side, .word) { transform: none; opacity: 0; }
+  #bars i { transition: none; }
   #saved.on svg path { animation-duration: 0.01s; }
 }

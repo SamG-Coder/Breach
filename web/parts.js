@@ -1,6 +1,6 @@
 // Small pieces that several windows are made of. The larger ones, everything that is paper, are in paper.js.
 import { icon } from './icons.js';
-import { fixed } from './keys.js';
+import { caps, fixed } from './keys.js';
 
 export const $ = (id) => document.getElementById(id);
 export const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -10,9 +10,20 @@ export const ease = (a, b, x) => {
   const t = clamp((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
-export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+/**
+ * From Thursday night on a letter of the player's handle is gone. The core writes U+E000 in its place, into
+ * every text, and wherever anything is shown there is a rubbed-out smudge instead of it.
+ */
+export const GONE = '\uE000';
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', [GONE]: '<i class="smudge" role="img" aria-label="a letter is missing"></i>' };
+/** Any text, as a piece of the page. */
+export const esc = (s) => String(s ?? '').replace(/[&<>"\uE000]/g, (c) => ESCAPES[c]);
+/** The same inside of a tag, where nothing can be drawn. */
+export const attr = (s) => String(s ?? '').replace(/[&<>"\uE000]/g, (c) => (c === GONE ? '_' : ESCAPES[c]));
 /** A text of the core: words between asterisks lean. */
 export const lean = (s) => esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>');
+/** The same with the keys it mentions drawn into it. */
+export const rich = (s) => caps(lean(s));
 export const make = (cls, html = '', tag = 'div') => {
   const el = document.createElement(tag);
   el.className = cls;
@@ -74,8 +85,11 @@ export const away = (el, ms = 420) => {
 
 /** These touch the page only when there is something new to say. */
 export const text = (el, v) => {
-  v = String(v);
-  if (el.t !== v) el.textContent = el.t = v;
+  v = String(v ?? '');
+  if (el.t === v) return;
+  el.t = v;
+  if (v.includes(GONE)) el.innerHTML = esc(v);
+  else el.textContent = v;
 };
 export const vary = (el, name, v) => {
   const s = typeof v === 'number' ? v.toFixed(3) : v;

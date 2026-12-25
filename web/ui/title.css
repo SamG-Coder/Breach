@@ -1,0 +1,28 @@
+/* Everything on it is measured from the word, and curtain.js says where that is. */
+.title { color: rgb(var(--paper)); }
+.title .under { position: absolute; left: var(--title-x, 18vw); top: calc(var(--title-y, 50vh) + 1.5rem); width: max-content; max-width: 34vw; }
+.title .six { display: flex; align-items: center; gap: 0.35em; font: 500 1.75rem/1 var(--f-cond); font-stretch: 75%; letter-spacing: 0.01em; white-space: nowrap; }
+.title .six b { font-weight: 700; }
+.title .six span { display: flex; gap: 0.32rem; margin-left: 0.7rem; }
+/* Six places where a seal would go. */
+.title .six i { width: 0.95rem; height: 0.95rem; border-radius: 50%; box-shadow: inset 0 0 0 0.13rem rgb(var(--paper) / 0.55); }
+.title .six i.on { background: rgb(var(--stamp)); box-shadow: inset 0 0 0 0.16rem color-mix(in srgb, rgb(var(--stamp)) 70%, #000); }
+.title .list { display: grid; justify-items: start; margin: 1.7rem 0 0 -0.9rem; }
+.title .list button { position: relative; padding: 0.2rem 2.4rem 0.18rem 0.9rem; font: 700 1.75rem/1.2 var(--f-cond); font-stretch: 75%; letter-spacing: 0.015em; color: rgb(var(--paper) / 0.86); }
+.title .list small { display: inline-block; margin-left: 0.9rem; font: 500 1.05rem/1.2 var(--f-cond); font-stretch: 80%; letter-spacing: 0; opacity: 0.8; }
+/* The cursor is a piece that has broken off. */
+.title .list button:focus { background: rgb(var(--paper)); color: rgb(var(--ink)); clip-path: var(--shard); }
+.title .aside { position: absolute; right: var(--title-r, 18vw); top: calc(var(--title-y, 50vh) + 1.5rem); text-align: right; }
+.title .name { font: italic 1.6rem/1.35 var(--f-book); }
+.title .line { margin-top: 0.8rem; font: 500 1.2rem/1.3 var(--f-cond); font-stretch: 80%; color: rgb(var(--paper) / 0.72); }
+.title .foot { position: absolute; right: var(--title-r, 18vw); bottom: calc(1.6rem + var(--sb)); font: 500 1rem/1.2 var(--f-cond); font-stretch: 80%; color: rgb(var(--paper) / 0.6); }
+
+/* A phone on its side: the word needs the room, so the rest is what one can press. */
+.low .title .six span, .low .title .line, .low .title .foot { display: none; }
+.low .title .under { top: calc(var(--title-y, 50vh) + 0.9rem); }
+.low .title .list { margin-top: 0.7rem; }
+.low .title .list button { font-size: 1.7rem; }
+.touch .title .list button { min-height: 40px; }
+.low .title .list small { display: block; margin: -0.15rem 0 0.1rem; }
+.low .title .aside { top: calc(var(--title-y, 50vh) + 0.9rem); }
+.low .title .name { font-size: 1.32rem; }

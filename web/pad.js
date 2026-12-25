@@ -1,7 +1,7 @@
 // The gamepad: what its buttons do in menus, how it shakes, and a picture of it with everything written
 // on. Works with pads the browser knows as "standard" (Xbox, PlayStation and most others).
 import { padNames, touched } from './keys.js';
-import { esc } from './icons.js';
+import { esc } from './parts.js';
 
 const held = new Map();
 let rest = [];
@@ -26,34 +26,24 @@ export function buttons(p, dt, menu) {
   return { now, fresh, gone, used };
 }
 
-/** One button in a screen. `press` plays a key, `top` is the element of the screen in front. */
+/** One button in a window. `press` plays a key, `top` is the element of the window in front. */
 export function steer(i, top, press) {
   const el = document.activeElement;
   const mine = top?.contains(el);
-  const chat = top?.classList.contains('console');
   if (i === 0) {
-    const name = mine && el.closest('.form');
-    if (name) name.querySelector('button').click();
-    else if (mine && el instanceof HTMLButtonElement) el.click();
-    else if (chat) top.querySelector('.chips button')?.click();
+    if (mine && el instanceof HTMLButtonElement) el.click();
     else press('Enter');
-  } else if (i === 1 || i === 9) press('Escape', i);
-  else if (i === 8) press('KeyM');
+  } else if (i === 1 || i === 9) press('Escape');
   else if (i === 4) press('KeyQ');
-  else if (i === 5) press('KeyE');
-  else if (i >= 12 && chat) {
-    // Nobody types with a gamepad, but there are always a few good things to ask.
-    const all = [...top.querySelectorAll('button')].filter((b) => b.offsetParent);
-    const at = all.indexOf(el);
-    const step = i === 13 || i === 15 ? 1 : -1;
-    (at < 0 ? top.querySelector('.chips button') : all[(at + step + all.length) % all.length])?.focus();
-  } else if (i >= 12) press(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'][i - 12]);
+  // The right shoulder calls a breach, and stamps one on the desk. Where there is nothing to stamp it turns pages.
+  else if (i === 5) press(top?.querySelector('[data-stamps]') || top?.matches('[data-stamps]') ? 'KeyF' : 'KeyE');
+  else if (i >= 12) press(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'][i - 12]);
 }
 
 /** The right stick turns pages. */
 export function scroll(v, top, dt) {
   if (!top || Math.abs(v) < 0.2) return;
-  const box = [top, ...top.querySelectorAll('.page, .rows, .log')].find((e) => e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY));
+  const box = [top, ...top.querySelectorAll('.scroll')].find((e) => e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY));
   if (box) box.scrollTop += v * 900 * dt;
 }
 
@@ -79,15 +69,15 @@ export function gamepad() {
   const n = padNames();
   // Where the line of a group ends on the drawing, and its buttons with their words.
   const L = [
-    [[222, 92], [n.LT, 'Guard and parry']],
-    [[208, 132], [`${n.LB} + ${n.A} ${n.B} ${n.X} ${n.Y}`, 'Your four spells']],
-    [[212, 206], [n.LS, 'Move'], [`${n.L3}, stick pressed`, 'Resonance']],
-    [[304, 278], ['\u25b2', 'Talk to Aldovic'], ['\u25c0', 'The System'], ['\u25b6', 'Long Thought'], ['\u25bc', 'Echoes: bind, call']],
+    [[222, 92], [n.LT, 'Guard, parry, nod']],
+    [[208, 132], [`${n.LB} + ${n.A} ${n.B} ${n.X} ${n.Y}`, 'Your four arts']],
+    [[212, 206], [n.LS, 'Walk'], [`${n.L3}, stick pressed`, 'Overtime']],
+    [[304, 278], ['\u25b2', 'Phone'], ['\u25c0', 'Everything about you'], ['\u25bc', 'Addie']],
   ];
   const R = [
     [[678, 92], [n.RT, 'Strike, hold for heavy']],
-    [[692, 132], [n.RB, 'Aldovic helps at once']],
-    [[722, 206], [n.Y, 'Drink a Red Draught'], [n.B, 'Dodge, hold to sprint'], [n.A, 'Jump'], [n.X, 'Talk, take, open']],
+    [[692, 132], [n.RB, 'Call a breach, stamp']],
+    [[722, 206], [n.Y, 'Drink a draught'], [n.B, 'Dodge, hold to sprint'], [n.A, 'Jump'], [n.X, 'Talk, take, sit']],
     [[592, 300], [n.RS, 'Look'], [`${n.R3}, stick pressed`, 'Lock on']],
   ];
   const place = ([x, y]) => [540 + (x - 450) * 0.86, 318 + (y - 280) * 0.86];

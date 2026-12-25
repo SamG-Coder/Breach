@@ -2,11 +2,11 @@
 // the view, and around it lie the buttons. What they do is the same as with keys; see main.js.
 import { touched } from './keys.js';
 import { icon } from './icons.js';
-import { $, clamp } from './parts.js';
+import { $, clamp, esc, make } from './parts.js';
 
 /**
  * The buttons of the right thumb: what they do, their picture and name, where their middle lies, counted
- * in thumbs from the lower corner, and how large they are. The four spells lie around them; see touch.css.
+ * in thumbs from the lower corner, and how large they are. The four arts lie around them; see touch.css.
  */
 const ROUND = [
   ['attack', 'blade', 'Strike', 1.2, 1.2, 1.64],
@@ -15,9 +15,9 @@ const ROUND = [
   ['jump', 'leap', 'Jump', 1.15, 2.6, 0.96],
   ['lock', 'aim', 'Lock on', 0.45, 3.3, 0.84],
 ];
-const TOP = [['console', 'ask', 'Talk to Aldovic'], ['system', 'hex', 'The System'], ['map', 'chart', 'Map'], ['pause', 'pause', 'Pause']];
+const TOP = [['phone', 'phone', 'Phone'], ['book', 'book', 'Everything about you'], ['map', 'chart', 'Map'], ['pause', 'pause', 'Pause']];
 /** Windows open at once and are not held. */
-const PAGES = ['console', 'system', 'parcels', 'map', 'pause'];
+const PAGES = ['phone', 'book', 'map', 'pause'];
 
 /** From where on the stick counts, where it is pushed all the way, and where a sprint begins and ends. In rings. */
 const [DEAD, FULL, RUN, WALK] = [0.14, 0.92, 1.36, 1.14];
@@ -27,15 +27,17 @@ const [DEAD, FULL, RUN, WALK] = [0.14, 0.92, 1.36, 1.14];
  * `turn(dx, dy)` in pixels, `zoom(by)`, `drift(x)` for the view that follows a walk to the side.
  */
 export function glass(app, act) {
-  const el = $('touch');
+  const el = make('off');
+  el.id = 'touch';
+  document.body.append(el);
   const tag = (id, pic, name, style = '') => `<div class="tb" data-do="${id}" role="button" aria-label="${name}"${style}>${icon(pic)}</div>`;
-  el.innerHTML = `<div id="stick"><svg viewBox="-60 -60 120 120" aria-hidden="true"><circle class="r" r="50"/><circle class="q" r="${50 * DEAD + 15}"/><path class="t" d="M0-57V-50M0 57V50M-57 0H-50M57 0H50"/><path class="go" d="M-14-89 0-101 14-89M-9-103 0-111 9-103"/></svg><i></i></div>
+  el.innerHTML = `<div id="stick"><svg viewBox="-60 -60 120 120" aria-hidden="true"><circle class="r" r="50"/><path class="t" d="M0-58V-44M0 58V44M-58 0H-44M58 0H44"/><path class="go" d="M-14-86 0-102 14-86 0-92Z"/></svg><i></i></div>
     ${ROUND.map(([id, pic, name, x, y, d]) => tag(id, pic, name, ` style="--x:${x};--y:${y};--d:${d}"`)).join('')}
     <div id="tops">${TOP.map((b) => tag(...b)).join('')}</div>
-    <div id="use" class="tb" data-do="use" role="button" hidden>${icon('hand')}<span></span></div>`;
+    <div class="tb" data-do="use" role="button" hidden>${icon('hand')}<span></span></div>`;
   const stick = $('stick');
   const knob = stick.lastElementChild;
-  const use = $('use');
+  const use = el.querySelector('[data-do="use"]');
   const by = Object.fromEntries([...el.querySelectorAll('[data-do]')].map((b) => [b.dataset.do, b]));
 
   /** Every finger that is down, and what it is there for. */
@@ -220,18 +222,15 @@ export function glass(app, act) {
       }
       asleep = null;
     }
-    // Whoever has no sword yet has nothing to strike with, and nobody to aim at.
-    const bare = h.b === 'wake' || h.b === 'sword';
-    const home = h.m === 'walk';
-    for (const id of ['jump', 'dodge', 'system', 'map']) hide(by[id], home);
-    for (const id of ['attack', 'guard']) hide(by[id], bare);
-    hide(by.lock, bare || !(h.near || h.lock));
+    // By day nobody has a blade, and there is nobody to aim at.
+    const day = h.m === 'walk';
+    for (const id of ['jump', 'attack', 'guard', 'map']) hide(by[id], day);
+    hide(by.lock, day || !(h.near || h.lock));
     flag(by.lock, 'held', h.lock);
-    hide(by.console, !h.met);
     hide(use, !h.use);
     if (h.use) {
       const t = `${h.use[2]} ${h.use[3]}`;
-      if (use.t !== t) use.lastElementChild.textContent = use.t = t;
+      if (use.t !== t) use.lastElementChild.innerHTML = esc((use.t = t));
     }
     // Walking to the side with one thumb: the view comes along by itself, as long as nobody is after us.
     const looks = [...down.values()].some((f) => f.looks);
@@ -276,20 +275,18 @@ export function eye() {
 /** Everything the glass can do, for the page about the controls. */
 export const lesson = () =>
   `<div class="tips">${[
-    ['stick', 'Move', 'The stick comes to your thumb, anywhere on that side. Push past its ring to sprint.'],
+    ['stick', 'Walk', 'The stick comes to your thumb, anywhere on that side. Push past its ring to sprint.'],
     ['drag', 'Look', 'Drag anywhere on the other side. Two fingers bring the view closer or take it back.'],
-    ['blade', 'Strike', 'Again and again for a combo of four. Hold it for a heavy blow, tap it in the air to come down sword first.'],
-    ['boot', 'Dodge', 'At the last moment, and then strike back at once. Hold it to sprint.'],
-    ['shield', 'Guard', 'Hold it. Raised just before a blow lands it is a parry.'],
-    ['leap', 'Jump', 'Also over things that glow on the ground.'],
+    ['blade', 'Strike', 'Again and again for a chain of four. Hold it for a heavy blow.'],
+    ['shield', 'Guard, parry, nod', 'Hold it to guard. Raised just before a blow lands it is a parry.'],
+    ['boot', 'Dodge', 'As late as you dare. Hold it to sprint.'],
+    ['leap', 'Jump', 'Over low blows and off low walls.'],
     ['aim', 'Lock on', 'Appears when somebody is after you. Tap it again to let go.'],
-    ['hand', 'Talk, take, open', 'The blue button appears when something is close enough, and says what it is.'],
-    ['ask', 'Talk to Aldovic', 'Pick something to ask, or type it in your own words.'],
-    ['assist', 'Aldovic helps at once', 'Heals, shields or shoots, whatever is needed most.'],
-    ['think', 'Long Thought', 'Time slows down, and weak points show.'],
-    ['echo', 'Echoes', 'Binds what is left of a strong enemy, calls it, sends it back.'],
-    ['twin', 'Resonance', 'Once you and Aldovic are in step. A second tap ends it with one blow.'],
-    ['potion', 'Drink a Red Draught', 'Heals almost half of you, and takes a moment.'],
+    ['hand', 'Talk, take, sit', 'Appears when something is close enough, and says what it is.'],
+    ['seal', 'Call a breach', 'Appears in the middle, for four seconds, when somebody has broken their word.'],
+    ['crane', 'Addie', 'Helps in a fight, and shows the way outside of one.'],
+    ['clock', 'Overtime', 'When the clock face is full.'],
+    ['draught', 'Drink a draught', 'Takes a moment.'],
   ]
     .map(([pic, name, text]) => `<div class="tip"><span class="keys"><kbd class="g">${icon(pic)}</kbd></span><div><h3>${name}</h3><p>${text}</p></div></div>`)
     .join('')}</div>`;

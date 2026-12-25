@@ -1,7 +1,7 @@
 // How it is done, one thing at a time, at the moment it is needed: eight words at most, and gone once obeyed.
 // The core knows when the moment has come (`learn`); the first few the page notices by itself.
-import { kbd, onNames, padded, rich, touched } from './keys.js';
-import { esc, make } from './parts.js';
+import { kbd, onNames, padded, touched } from './keys.js';
+import { esc, make, rich } from './parts.js';
 
 export const WASD = () => (padded() || touched() ? kbd('W') : ['W', 'A', 'S', 'D'].map((k) => kbd(k)).join(''));
 /**

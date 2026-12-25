@@ -61,6 +61,8 @@ const GLYPHS = {
   '\u2019': ['M0 0H20.500V19L11 36H1L6.500 21H0Z', 20.5],
   '\u2026': ['M0 79H18V100H0ZM27 79H45V100H27ZM54 79H72V100H54Z', 72],
   '/': ['M22 0H38L16 100H0Z', 38],
+  // Where the Unmaker has been: three strokes of an eraser.
+  '\uE000': ['M3 24 34 14 40 27 6 38ZM0 47 41 38 38 54 4 61ZM7 72 37 65 32 80 10 84Z', 42],
   '&': ['M21-1C33-1 39 5 39 16V24C39 33 35.500 38.500 28.500 44.500L36 59C37 55 37.500 51 37.500 46H53C53 56 50.500 66 46 75L58 100H38L35 93C30 98.500 25 101 18.500 101C6 101 0 94 0 81V70C0 59 4 53 12 46.500C7 37 4.500 31 4.500 22V16C4.500 5 10-1 21-1ZM21.500 13C19.500 13 18.500 14.500 18.500 17V21C18.500 24.500 19.500 28 22 33C24.500 30 25.500 27.500 25.500 24V17C25.500 14.500 24 13 21.500 13ZM19 60C17 62 16 64.500 16 68V77C16 81.500 17.500 84 21 84C24 84 26.500 82 28.500 78.500Z', 56],
 };
 /** Pairs that would stand too far apart. */
@@ -72,7 +74,7 @@ const SPACE = 24;
 export function lay(text, gap = GAP) {
   let x = 0;
   const out = [];
-  const all = [...text.toUpperCase().replaceAll("'", '\u2019')];
+  const all = [...text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replaceAll("'", '\u2019')];
   all.forEach((c, i) => {
     if (c === ' ') return void (x += SPACE);
     const g = GLYPHS[c];
@@ -104,7 +106,7 @@ export function word(text, { gap, crack = 0, slip = 5, lean = 0, cls = '', pad =
   const [w, h] = [long + pad * 2 + Math.abs(skew), 100 + pad * 2];
   const box = `viewBox="${-pad} ${-pad} ${w.toFixed(1)} ${h}"`;
   const tilt = lean ? ` transform="translate(${Math.max(0, skew).toFixed(1)} 0) skewX(${-lean})"` : '';
-  const head = `<svg class="word ${cls}" ${box} style="--r:${(w / h).toFixed(3)}" role="img" aria-label="${text.replace(/"/g, '&quot;')}">`;
+  const head = `<svg class="word ${cls}" ${box} style="--r:${(w / h).toFixed(3)}" role="img" aria-label="${text.replace(/[&<>"]/g, '').replaceAll('\uE000', '_')}">`;
   if (!crack) return `${head}<g${tilt}>${html}</g></svg>`;
   const n = ++used;
   // The line goes through the middle, from the upper right to the lower left.

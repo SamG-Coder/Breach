@@ -1,0 +1,123 @@
+/* Six voices, six frames: see balloon.js. They are the same by day and by night, or nobody could learn them. */
+:root {
+  /* What lets pencil stand on any picture: a halo of paper, as in the margins of a manga. */
+  --halo: 0.09em 0 0 rgb(var(--paper)), -0.09em 0 0 rgb(var(--paper)), 0 0.09em 0 rgb(var(--paper)), 0 -0.09em 0 rgb(var(--paper)), 0.07em 0.07em 0 rgb(var(--paper)), -0.07em 0.07em 0 rgb(var(--paper)), 0.07em -0.07em 0 rgb(var(--paper)), -0.07em -0.07em 0 rgb(var(--paper)), 0 0 0.12em rgb(var(--paper)), 0 0 0.2em rgb(var(--paper)), 0 0 0.35em rgb(var(--paper) / 0.9);
+  /* And old serif, which has no box: a breath of dark around white. */
+  --night-edge: 0 0 0.12em rgb(var(--ink)), 0 0 0.12em rgb(var(--ink)), 0 0.04em 0.3em rgb(var(--ink) / 0.95), 0 0 0.9em rgb(var(--ink) / 0.75);
+  --f-old: "Palatino Linotype", "Book Antiqua", Palatino, "Hoefler Text", "Baskerville", "TeX Gyre Pagella", "Noto Serif", Georgia, serif;
+}
+
+.voice { position: relative; width: max-content; max-width: 30rem; }
+.voice p { position: relative; }
+.frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.frame path { fill: color-mix(in srgb, rgb(var(--paper)) 45%, #fff); stroke: rgb(var(--ink)); stroke-width: 2.2; stroke-linejoin: round; }
+.frame.loud path { stroke-width: 5.5; stroke-linejoin: miter; }
+
+/* People: round paper, a thin line. */
+.v-people { color: rgb(var(--ink)); font: 1.2rem/1.36 var(--f-book); text-align: center; text-wrap: balance; }
+.v-people > p { padding: 0.85rem 2.1rem 0.95rem; }
+.v-people.loud > p { font-weight: 700; font-size: 1.16em; padding: 1.2rem 2.8rem 1.3rem; }
+/* By night a name is something that hangs over a player: a splinter of the glass. By day it is label tape. */
+.tag, .v-people > .who { display: inline-block; padding: 0.12rem 1.1rem 0.12rem 0.6rem; background: rgb(var(--glass)); color: #fff; clip-path: var(--shard); font: 700 1rem/1.35 var(--f-cond); font-stretch: 76%; letter-spacing: 0.02em; white-space: nowrap; }
+.v-people > .who { position: absolute; z-index: 1; left: 1.7rem; top: -0.75rem; }
+.v-people.loud > .who { left: 0.6rem; top: -0.55rem; }
+.day .v-people > .who { background: linear-gradient(rgb(255 255 255 / 0.16), transparent 22% 80%, rgb(0 0 0 / 0.35)), rgb(var(--ink)); clip-path: none; font: 700 0.95rem/1.3 var(--f-type); letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* Addie: a narrow strip with one folded corner. */
+.v-addie { --fold: 1rem; color: rgb(var(--ink)); font: 1.18rem/1.34 var(--f-book); filter: drop-shadow(0 0.15rem 0.3rem rgb(0 0 0 / 0.4)); }
+.v-addie::before { content: ""; position: absolute; inset: 0; background: var(--grain), color-mix(in srgb, rgb(var(--paper)) 50%, #fff); clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%); }
+.v-addie::after { content: ""; position: absolute; right: 0; top: 0; width: var(--fold); height: var(--fold); background: linear-gradient(45deg, #cfc4ae 0 48%, rgb(var(--ink)) 48% 53%, transparent 53%); }
+.v-addie > p { padding: 0.42rem 1.9rem 0.5rem 1rem; }
+.v-addie > svg.i { position: absolute; z-index: 1; left: -2.5rem; bottom: 0.1rem; width: 2.1rem; height: 2.1rem; color: #fff; filter: drop-shadow(0 0 1px rgb(var(--ink))) drop-shadow(0 0 1px rgb(var(--ink))); }
+
+/* Oneself: pencil, slanted, no frame. */
+.v-you { color: rgb(var(--ink)); font: italic 700 1.4rem/1.25 var(--f-hand); text-shadow: var(--halo); }
+
+/* The office: a typed label. */
+.v-office { color: rgb(var(--ink)); font: 700 1.08rem/1.4 var(--f-type); }
+.v-office::before { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, rgb(var(--paper)) 40%, #fff); box-shadow: inset 0 0 0 0.16rem rgb(var(--paper)), inset 0 0 0 0.24rem rgb(var(--ink)), var(--lies); }
+.v-office > p { padding: 0.65rem 1.3rem 0.6rem; }
+.v-office > .who { position: relative; display: block; padding: 0.55rem 1.3rem 0; margin-bottom: -0.5rem; font-size: 0.86em; opacity: 0.75; }
+
+/* The game: dark glass, and the fracture. */
+.v-game { font: 500 1.2rem/1.38 var(--f-cond); font-stretch: 82%; }
+.v-game > p { padding: 0.8rem 1.5rem 0.85rem; }
+.v-game > .who { position: relative; display: block; padding: 0.7rem 1.5rem 0; margin-bottom: -0.65rem; font: 700 0.92rem/1.3 var(--f-cond); font-stretch: 75%; letter-spacing: 0.09em; text-transform: uppercase; color: rgb(var(--amber)); }
+
+/* Places, Signatories, oaths: an old serif, and nothing round it. */
+.v-old { color: #fff; font: 1.75rem/1.28 var(--f-old); letter-spacing: 0.012em; text-align: center; text-shadow: var(--night-edge); text-wrap: balance; }
+
+/* A pane of the night: see crack.js. */
+.slab { position: absolute; inset: 0; width: 100%; height: 100%; background: rgb(var(--glass) / 0.86); box-shadow: inset 0 0 0 1px rgb(var(--paper) / 0.17), inset 0 1px 0 rgb(var(--paper) / 0.5); }
+.slab .far { fill: rgb(255 255 255 / 0.045); }
+.slab :is(path, polyline) { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: bevel; }
+.slab .line { stroke: rgb(var(--paper) / 0.75); stroke-width: 1.1; }
+.slab .glow { stroke-width: 5; opacity: 0.26; }
+.slab .twig { stroke: rgb(var(--paper) / 0.32); stroke-width: 1; }
+
+/* What is said while the game goes on. */
+.said { position: absolute; left: calc(var(--side) + var(--sl)); bottom: 7.6rem; opacity: var(--ink-left, 1); }
+.said .voice { animation: comes 0.16s ease-out both; }
+.said .voice.leave { position: absolute; left: 0; bottom: 0; animation: goes 0.24s ease-in both; }
+.said .v-addie { margin-left: 2.7rem; animation-name: unfolds; transform-origin: 0 50%; }
+.said .v-old { position: fixed; left: 50%; bottom: 19vh; translate: -50% 0; max-width: 46rem; }
+.said .v-people { margin-left: 0.4rem; }
+/* Called out in a fight, it has to be read in the corner of one's eye. */
+.said .called { font-size: 1.5rem; font-weight: 700; }
+.said .called.v-addie > svg.i { width: 2.6rem; height: 2.6rem; left: -3rem; }
+.said .called.v-addie { margin-left: 3.2rem; }
+@keyframes comes { from { opacity: 0; transform: scale(0.86); } }
+@keyframes goes { to { opacity: 0; } }
+@keyframes unfolds { from { transform: scaleX(0.12) skewY(4deg); } 60% { transform: scaleX(1.02) skewY(-0.6deg); } }
+
+/* ------------------------------------------------------------ Conversations */
+
+#talk { position: fixed; left: 0; right: 0; bottom: 4.6vh; z-index: 20; display: grid; justify-items: center; pointer-events: none; }
+#talk .box { position: relative; pointer-events: auto; cursor: pointer; width: max-content; max-width: min(46rem, 88vw); min-width: 15rem; }
+#talk .box > p { position: relative; z-index: 1; font-size: 1.36rem; line-height: 1.4; }
+#talk .more { z-index: 1; }
+#talk .back { position: static; }
+#talk .back > svg.i { position: absolute; z-index: 1; left: -3.6rem; bottom: 0.3rem; width: 3rem; height: 3rem; color: #fff; filter: drop-shadow(0 0 1px rgb(var(--ink))) drop-shadow(0 0 1px rgb(var(--ink))); }
+#talk p i { font-style: normal; opacity: 0; }
+#talk p em i, #talk p i em { font-style: italic; }
+#talk .v-people > p { padding: 1.35rem 3.2rem 1.45rem; }
+#talk .v-people.loud > p { font-size: 1.6rem; padding: 1.8rem 4rem 1.9rem; }
+#talk .v-people > .name { left: 2.8rem; top: -0.85rem; }
+#talk .tag { font-size: 1.12rem; }
+#talk .name { position: absolute; z-index: 2; left: 1.4rem; top: -1.1rem; }
+#talk .v-old > p { font-size: 2rem; }
+#talk .v-old > .name, #talk .v-you > .name { display: none; }
+#talk .v-game > p { padding: 1.3rem 2.2rem 1.4rem; font-size: 1.3rem; text-align: left; }
+#talk .v-office > p { padding: 1.2rem 1.9rem 1.1rem; font-size: 1.22rem; }
+#talk .v-addie { --fold: 1.4rem; }
+#talk .v-addie > p { padding: 0.85rem 2.4rem 0.95rem 1.6rem; }
+#talk .v-addie > .name { display: none; }
+#talk .v-you > p { font-size: 1.7rem; }
+#talk.new .box { animation: comes 0.15s ease-out both; }
+/* A small nick in the paper: there is more. */
+#talk .more { position: absolute; right: 1.6rem; bottom: 0.35rem; width: 0; height: 0; border: 0.42rem solid transparent; border-top-color: currentColor; border-bottom: 0; opacity: 0; }
+#talk .v-people .more { right: 50%; translate: 50% 0; bottom: 0.5rem; }
+#talk .more.on { opacity: 0.75; animation: nudge 1.1s ease-in-out infinite; }
+#talk .v-old .more, #talk .v-you .more { position: static; margin: 0.5rem auto 0; }
+@keyframes nudge { 50% { transform: translateY(0.22rem); } }
+/* What one might answer is one's own voice: pencil, and whichever one means has been drawn round in red. */
+/* They stand to the right, and the tail of the balloon keeps to the left. */
+#talk ol { pointer-events: auto; position: absolute; left: 50%; bottom: calc(100% + 0.9rem); display: grid; gap: 0.1rem; justify-items: start; width: max-content; max-width: 44vw; }
+#talk ol:empty { display: none; }
+#talk li { display: flex; align-items: center; gap: 0.7rem; padding: 0.34rem 1.4rem 0.36rem 0.4rem; font: italic 700 1.5rem/1.2 var(--f-hand); color: rgb(var(--ink)); text-shadow: var(--halo); cursor: pointer; }
+#talk li b { font: 700 1rem/1.5 var(--f-cond); font-style: normal; min-width: 1.5em; text-align: center; color: rgb(var(--paper)); background: rgb(var(--ink)); text-shadow: none; opacity: 0.88; }
+#talk li.sel b { background: rgb(var(--dry)); opacity: 1; }
+#talk li span { position: relative; }
+#talk .loop { filter: drop-shadow(0 0 1.5px rgb(var(--paper))) drop-shadow(0 0 1.5px rgb(var(--paper))); }
+
+/* One's own hand and the red pencil. */
+.loop { position: absolute; inset: -0.3rem -0.75rem -0.35rem; width: calc(100% + 1.5rem); height: calc(100% + 0.65rem); overflow: visible; fill: none; stroke: rgb(var(--dry)); stroke-width: 2.8; stroke-linecap: round; pointer-events: none; opacity: 0; }
+.loop path { vector-effect: non-scaling-stroke; }
+:focus > .loop, .sel > .loop { opacity: 0.94; animation: draws 0.22s ease-out; }
+@keyframes draws { from { clip-path: inset(-20% 100% -20% -5%); } to { clip-path: inset(-20% -5% -20% -5%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .said .voice, #talk.new .box { animation: appear 0.12s both; }
+  #talk .more.on { animation: none; }
+  .loop { animation: none !important; }
+}

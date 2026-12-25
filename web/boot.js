@@ -78,6 +78,7 @@ function bakery(module, made, step) {
         setTimeout(() => w.ready || lose(w, 'the workers do not answer'), 6000);
         w.onmessage = ({ data }) => {
           w.ready = true;
+          if (data.error) return lose(w, data.error);
           if (data.bytes) {
             made[data.i] = data.bytes;
             step(1 - --left / made.length);
@@ -163,5 +164,5 @@ export async function boot(canvas, quality, scale, progress, game) {
   if (game) game.renew(loader);
   else game = loader.finish();
   console.log('Loaded in ms:', log.join(', '));
-  return { game, buttons: core.buttons().split(' ') };
+  return { game, buttons: core.buttons().split(' '), module, core, rough };
 }

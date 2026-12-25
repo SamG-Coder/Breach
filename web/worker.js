@@ -1,12 +1,19 @@
-// Makes characters away from the main thread.
-import init, { bake } from './breach.js';
+// Makes land, leaves and people away from the main thread: all of them once while loading, and later
+// whoever changes their looks.
+import init, * as core from './breach.js';
 
+let ready = null;
 onmessage = async ({ data }) => {
   if (data.module) {
-    await init({ module_or_path: data.module });
-    postMessage({ ready: true });
-  } else {
-    const bytes = bake(data.i, data.rough);
+    ready = init({ module_or_path: data.module });
+    await ready;
+    return postMessage({ ready: true });
+  }
+  await ready;
+  try {
+    const bytes = data.looks ? core.bake_looks(data.looks.slot, data.looks.code, data.rough) : core.bake(data.i, data.rough);
     postMessage({ i: data.i, bytes }, [bytes.buffer]);
+  } catch (e) {
+    postMessage({ i: data.i, error: String(e) });
   }
 };

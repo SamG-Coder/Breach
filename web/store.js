@@ -1,4 +1,4 @@
-// Where the recordings lie. Spawn has another place for them, see spawn/build.mjs.
+// Where the recordings lie.
 
 /** One file of web/audio, as bytes. */
 export async function read(name) {

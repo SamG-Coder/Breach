@@ -1,18 +1,22 @@
 // Ties everything together: loading, the loop, keys, mouse, fingers, gamepad, saving.
-import { boot, NoWebGPU } from './boot.js';
-import { Hud } from './hud.js';
-import { Ui } from './ui.js';
-import { Sound } from './sound.js';
+import { Curtain } from './curtain.js';
+import { photo } from './faces.js';
 import { Hints } from './hints.js';
-import { Saves } from './saves.js';
-import { Past } from './past.js';
-import { icon, spark } from './icons.js';
+import { Hud } from './hud.js';
+import { icon } from './icons.js';
+import { doing, device, handheld, onNames, ownKeys, padded, touched, useKeys } from './keys.js';
+import { Looks } from './looks.js';
 import { CORE, DEFAULTS, TEXT } from './options.js';
-import { device, doing, handheld, onNames, ownKeys, padded, touched, useKeys } from './keys.js';
 import { buttons, rumble, scroll, steer } from './pad.js';
+import { inkwell } from './paper.js';
+import { $, attr, clamp, make, replay } from './parts.js';
+import { Saves } from './saves.js';
+import { Sound } from './sound.js';
 import { eye, glass, stay } from './touch.js';
-import { $, clamp, replay } from './parts.js';
-import { forget } from './console.js';
+import { Ui } from './ui.js';
+
+// The bench brings an engine of its own, made of cardboard; see bench.js.
+const { boot, NoWebGPU } = await import(document.documentElement.dataset.engine ?? './boot.js');
 
 // ------------------------------------------------------------ What stays between visits
 
@@ -45,68 +49,91 @@ useKeys(box.get('keys'));
 
 // ------------------------------------------------------------ The app
 
-const sound = new Sound(settings);
+/** Who wants to know what. While a window is being made, whatever it listens to belongs to it. */
+const ears = new Map();
+let nursery = null;
+
 const app = {
   game: null,
   settings,
-  sound,
+  sound: new Sound(settings),
   box,
   saves: new Saves(box),
   hints: null,
-  /** What the core said about the last frame. */
+  hud: null,
+  ui: null,
+  /** What the core said about the last picture. */
   h: { m: 'title' },
-  /** Is a story being told, or is this the title? */
+  /** Which half of the week it is: `day` is stationery, `night` is glass. */
+  skin: 'night',
+  /** Is a week being played, or is this the title? */
   playing: false,
   busy: true,
   /** Is the picture being made anew? Then nothing may be drawn. */
   resting: false,
-  /** How long this story has been played, in seconds. */
+  /** How long this week has been played, in seconds. */
   secs: 0,
 
-  name: () => app.h.name ?? app.saves.get(app.saves.latest())?.name ?? null,
+  /** Calls `f` whenever the core reports an event of this name. Gives back how to stop listening. */
+  on(name, f) {
+    if (!ears.has(name)) ears.set(name, new Set());
+    ears.get(name).add(f);
+    const off = () => ears.get(name).delete(f);
+    nursery?.push(off);
+    return off;
+  },
+  /** Runs `make` and gives back what it made, and everything it has begun to listen to. */
+  gather(make) {
+    const was = nursery;
+    const mine = (nursery = []);
+    try {
+      return [make(), mine];
+    } finally {
+      nursery = was;
+    }
+  },
+  tell(e) {
+    for (const f of [...(ears.get(e.e) ?? [])]) f(e);
+  },
   command: (line) => JSON.parse(app.game.command(line)),
 
-  keep(text, at) {
-    if (!app.playing) return;
-    if (app.saves.put(text, { quest: app.h.q ?? '', at: at || app.h.place || '', secs: app.secs, when: Date.now() })) return replay($('saved'), 'on');
+  /** Puts a stored week away. `e` is the event of the core: the text, where it was, and what the stretch is called. */
+  keep(e) {
+    if (!app.playing || !e.d) return;
+    if (app.saves.put(e.d, { quest: e.t ?? '', at: e.at || app.h.place || '', secs: app.secs, when: Date.now() })) return replay($('saved'), 'on');
     if (app.told) return;
     app.told = true;
-    hud.toast('note', 'This browser would not save', 'Private windows often refuse.', '');
+    app.hud.cards.push('note', { t: 'This browser would not keep it', x: 'Private windows often refuse.' });
   },
   begin(slot) {
     app.wide();
-    ui.closeAll();
     app.saves.use(slot);
     app.secs = 0;
     app.hints.forget();
     box.drop('hints');
-    app.start(() => app.command('past'));
+    app.saves.dropPhoto();
+    photo('you', null);
+    app.start(() => app.command('new'));
   },
-  /** The form in the opening, or the short way past all of it. */
-  ask(skip = false) {
-    ui.closeAll();
-    ui.show('form', { skip });
-  },
-  born: (name) => app.start(() => app.command(`new ${name}`)),
   resume(slot) {
     const s = app.saves.get(slot);
     if (!s) return;
     app.wide();
-    ui.closeAll();
     app.saves.use(slot);
     app.secs = s.secs ?? 0;
     app.hints.forget(box.get('hints'));
+    photo('you', app.saves.photo());
     app.start(() => app.command(`load ${s.text}`));
   },
   start(go) {
+    ui.closeAll();
     app.busy = false;
     app.playing = true;
     hud.clear();
-    past.clear();
     ui.talk.clear();
-    forget();
     go();
     app.apply();
+    curtain.to('gone');
     app.changed();
     if (handheld) stay(true);
     stepping();
@@ -118,19 +145,28 @@ const app = {
   },
   store() {
     const t = app.command('store');
-    // The core saves nothing before the first steps, and neither does this.
-    if (t && !/^beat=(wake|sword)$/m.test(t)) app.keep(t);
+    if (t) app.keep({ d: t, at: app.h.place, t: app.part?.x ? `${app.part.x}: ${app.part.t}` : app.h.day });
   },
   title() {
     app.playing = false;
     app.command('title 1');
     app.h = { m: 'title' };
+    app.dress();
     app.hints.hush();
     hud.clear();
-    past.clear();
     ui.talk.draw(app.h);
+    curtain.to('title');
     ui.show('title');
     stay(false);
+  },
+  /** Day or night? */
+  dress() {
+    const skin = app.h.m !== 'title' && app.h.real ? 'day' : 'night';
+    if (skin === app.skin && app.dressed) return;
+    app.skin = skin;
+    app.dressed = true;
+    document.body.classList.toggle('day', skin === 'day');
+    document.body.classList.toggle('night', skin === 'night');
   },
   /** Tells the core everything it has to know about the settings. */
   apply() {
@@ -140,14 +176,14 @@ const app = {
     settings[key] = value;
     box.set('settings', settings);
     if (CORE[key]) app.command(`set ${CORE[key](value)}`);
-    if (key === 'text' || key === 'reach' || key === 'hand') letters();
+    if (['text', 'reach', 'hand', 'still'].includes(key)) letters();
     if (key === 'fps') $('fps').hidden = !value;
     if (key === 'adapt' && !value) pace.scale(1);
     if (key === 'sprint' || key === 'block') loose();
     if (['master', 'music', 'effects', 'voices'].includes(key)) {
-      sound.volumes();
-      if (key === 'voices') sound.voice.say('Ore and coin. In that order.', { who: 'dagna' });
-      else if (key !== 'music') sound.play('pick');
+      app.sound.volumes();
+      if (key === 'voices') app.sound.voice?.say?.('Kind regards, Dominic.', { who: 'dom' });
+      else if (key !== 'music') app.sound.play('stamp', 0.6);
     }
     if (key === 'quality') app.repaint();
   },
@@ -176,21 +212,24 @@ const app = {
     } while (q !== settings.quality);
     app.resting = app.busy = false;
   },
-  /** A screen has opened or closed. */
+  /** A window has opened or closed. */
   changed() {
-    const { top } = ui;
-    const stop = app.playing && top && !top.live;
+    // Whatever the game has opened itself, it knows how to live with. Only the player's own windows stop it.
+    const stop = app.playing && ui.stack.some((s) => !s.game && !s.live);
     app.command(`pause ${stop ? 1 : 0}`);
-    app.paused = !!stop;
+    app.paused = stop;
     release();
-    if (app.playing && (!top || top.name === 'fallen')) lock(true);
-    else lock(false);
+    lock(app.playing && !ui.top);
   },
 };
-const hud = new Hud(sound, settings, (t) => ui.talk.note('aldovic', 'Aldovic', t));
-const ui = new Ui(app);
+const curtain = new Curtain();
+app.curtain = curtain;
+inkwell();
+app.dress();
+const hud = (app.hud = new Hud(app));
+const ui = (app.ui = new Ui(app));
 app.hints = new Hints(app);
-const past = new Past(app);
+app.on('part', (e) => (app.part = e));
 
 // ------------------------------------------------------------ Keys
 
@@ -201,8 +240,9 @@ const down = new Set();
 let slow = false;
 /** Buttons that stay down by themselves, for whoever likes it that way. */
 const grip = { guard: false, run: false, since: 0 };
+let struck = 0;
 
-const button = (name, on) => app.game?.button(index[name], on);
+const button = (name, on) => index[name] !== undefined && app.game?.button(index[name], on);
 const moving = () => stick || !!touch.push || [...down].some((c) => WAYS[doing(c)]);
 function walk() {
   let x = 0;
@@ -228,38 +268,35 @@ function release(gone) {
   app.game?.release();
   if (slow) button('walk', true);
 }
-/** Is the hero listening to keys right now? */
+/** Is anybody out there listening to keys right now? */
 const hands = () => app.playing && !ui.open && !app.busy;
-/** Can he be led around? In the opening that is all he can do. */
+/** Can one walk about? */
 const free = () => app.h.m === 'play' || app.h.m === 'walk';
 
 /** An action begins, whatever was pressed for it. */
 function begin(id) {
   app.hints.press(id);
+  if (id === 'attack') struck = performance.now();
   if (id === 'guard' && settings.block) {
     grip.guard = !grip.guard;
     return button('guard', grip.guard);
   }
-  if (id !== 'guard') loose();
+  if (id !== 'guard' && id !== 'use') loose();
   if (id === 'dodge') grip.since = performance.now();
   button(id, true);
 }
 function end(id) {
+  if (id === 'attack' && performance.now() - struck > 350) app.hints.heavy++;
   if (id === 'guard' && settings.block) return;
   if (id === 'dodge' && settings.sprint && moving() && performance.now() - grip.since > 220) grip.run = true;
   else button(id, false);
 }
-/** One of the windows that belong to the game. */
+/** One of the windows that the player may open. */
 function page(id) {
   if (id === 'pause') return pause();
-  if (app.h.m !== 'play') return;
-  if (id === 'parcels') {
-    ui.tab = id;
-    id = 'system';
-  }
+  if (!free()) return;
   app.hints.press(id);
-  if (id === 'system') sound.play('system', 0.7);
-  if (!ui.show(id)) sound.play('deny');
+  if (!ui.show(id)) app.sound.play('deny', 0.6);
 }
 /** A key or a mouse button went down. */
 function press(code, repeat) {
@@ -272,9 +309,10 @@ function press(code, repeat) {
   }
   if (repeat) return;
   if (id === 'pause') return esc.spent(600) ? undefined : pause();
+  if (m === 'dead') return ['use', 'jump', 'attack'].includes(id) ? app.command('dead go') : id === 'addie' ? app.command('dead help') : undefined;
   if (m === 'talk') return;
-  if (['console', 'system', 'map'].includes(id)) return page(id);
-  if (id === 'walk') return m === 'play' ? button('walk', (slow = !slow)) : undefined;
+  if (['phone', 'book', 'map'].includes(id)) return page(id);
+  if (id === 'walk') return free() ? button('walk', (slow = !slow)) : undefined;
   down.add(code);
   begin(id);
 }
@@ -288,7 +326,7 @@ function lift(code) {
 
 /**
  * Esc closes a window, and that is all it does. The same press must not count twice: browsers also let go of the
- * mouse with it, and Spawn reports it once for the text field and once for the game.
+ * mouse with it.
  */
 const esc = {
   at: -1e9,
@@ -304,12 +342,12 @@ const esc = {
   spent: (ms) => performance.now() - esc.at < ms,
 };
 addEventListener('keydown', (e) => {
-  sound.wake();
+  app.sound.wake();
   // The keyboard a phone draws for typing is no reason to put the buttons away.
   if (e.isTrusted && !(touched() && (!e.code || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)))) using(null);
   if (app.busy || !app.game) return;
   if (e.code === 'Escape') esc.held = true;
-  if (ui.open && ui.open !== 'fallen') {
+  if (ui.open) {
     ui.key(e);
     if (e.code === 'Escape' && !ui.open) esc.at = performance.now();
     return;
@@ -400,7 +438,7 @@ document.addEventListener('pointerlockchange', () => {
   if (locked) {
     refused = 0;
     again(false, true);
-    if (!hands() && ui.open !== 'fallen') lock(false);
+    if (!hands()) lock(false);
   } else if (!mine) {
     left = performance.now();
     if (app.playing && !ui.open) {
@@ -410,10 +448,10 @@ document.addEventListener('pointerlockchange', () => {
   }
   mine = false;
 });
-/** "Click to continue", for when the browser insists. */
+/** "Click to go on", for when the browser insists. */
 function again(on, quiet) {
   const el = $('again');
-  if (el.hidden === !on) return;
+  if (!el || el.hidden === !on) return;
   el.hidden = !on;
   if (quiet || !app.playing) return;
   app.command(`pause ${on ? 1 : 0}`);
@@ -439,7 +477,7 @@ addEventListener('mousemove', (e) => {
   app.edge = locked || refused < 3 ? 0 : e.clientX < 30 ? -1 : e.clientX > innerWidth - 30 ? 1 : 0;
 });
 addEventListener('mousedown', (e) => {
-  sound.wake();
+  app.sound.wake();
   if (echoed()) return;
   using(null);
   if (!hands() || e.target.closest?.('#talk, #again, #screens')) return;
@@ -452,7 +490,7 @@ addEventListener('mousedown', (e) => {
 addEventListener('mouseup', (e) => lift(`Mouse${e.button}`));
 addEventListener('contextmenu', (e) => e.preventDefault());
 // Safari counts only the end of a touch as a wish to hear something.
-for (const t of ['pointerdown', 'pointerup', 'touchend', 'click']) addEventListener(t, () => sound.wake(), true);
+for (const t of ['pointerdown', 'pointerup', 'touchend', 'click']) addEventListener(t, () => app.sound.wake(), true);
 addEventListener(
   'wheel',
   (e) => {
@@ -467,12 +505,12 @@ addEventListener('blur', () => {
   release(true);
 });
 document.addEventListener('visibilitychange', () => {
-  sound.sleep(document.hidden);
+  app.sound.sleep(document.hidden);
   if (handheld && !document.hidden && app.playing) stay(true);
   if (document.hidden && app.playing && !ui.open && free()) pause();
 });
 addEventListener('pagehide', () => {
-  if (app.playing && app.h.m === 'play' && !app.h.danger && !app.h.boss) app.store();
+  if (app.playing && free() && !app.h.danger && !app.h.boss) app.store();
 });
 
 // ------------------------------------------------------------ Fingers
@@ -492,7 +530,7 @@ const touch = glass(app, {
   },
 });
 /** What answers fingers by itself, like any page. Everything else is the game. */
-const PAGE = '#screens, #talk, #skip, #again, #boot, #turn';
+const PAGE = '#screens, #talk, #skip, #again, #turn, .sorry';
 const finger = (e) => e.pointerType === 'touch' || e.pointerType === 'pen';
 addEventListener('pointerdown', (e) => {
   if (!finger(e)) return;
@@ -501,6 +539,7 @@ addEventListener('pointerdown', (e) => {
   if (!app.game || !hands() || e.target.closest?.(PAGE)) return;
   if (free()) touch.down(e);
   else if (app.h.m === 'talk' && !ui.talk.picks) ui.talk.next();
+  else if (app.h.m === 'dead') app.command(e.target.closest?.('.strip') ? 'dead help' : 'dead go');
 });
 addEventListener('pointermove', (e) => finger(e) && touch.move(e));
 for (const t of ['pointerup', 'pointercancel'])
@@ -521,7 +560,7 @@ $('skip').addEventListener('click', () => touched() && app.h.m === 'scene' && ap
  */
 function stepping() {
   try {
-    if (handheld && history.state !== 'story') history.pushState('story', '');
+    if (handheld && history.state !== 'week') history.pushState('week', '');
   } catch {
     // Not in this frame.
   }
@@ -533,20 +572,21 @@ addEventListener('popstate', () => {
   stepping();
 });
 
-/** A phone that is held upright has no room for a valley. Whoever cannot turn it plays that way all the same. */
+/** A phone that is held upright has no room for an avenue. Whoever cannot turn it plays that way all the same. */
 let stands = false;
 function upright() {
+  const el = $('turn');
   const up = !stands && touched() && innerHeight > innerWidth && innerWidth < 560;
-  if ($('turn').hidden === !up) return;
-  $('turn').hidden = !up;
+  if (!el || el.hidden === !up) return;
+  el.hidden = !up;
   if (up && app.playing && !app.busy) pause();
 }
 
 // ------------------------------------------------------------ Gamepad
 
-const PAD = { 0: 'jump', 1: 'dodge', 2: 'use', 3: 'potion', 5: 'assist', 6: 'guard', 7: 'attack', 10: 'resonate', 11: 'lock', 13: 'echo', 15: 'focus' };
+const PAD = { 0: 'jump', 1: 'dodge', 2: 'use', 3: 'draught', 5: 'call', 6: 'guard', 7: 'attack', 10: 'overtime', 11: 'lock', 13: 'addie' };
 let stick = false;
-/** The gamepad in use. A page that shows the game in a frame may forbid them; then there is none. */
+/** A page that shows the game in a frame may forbid gamepads; then there is none. */
 let barred = false;
 function plugged() {
   if (barred) return undefined;
@@ -573,19 +613,18 @@ function using(by) {
   }
   if (!$('again').hidden) again(false);
 }
-onNames(() => hud.relabel());
 function pad(dt) {
   const p = plugged();
   if (!p) return;
-  const menu = app.busy || !!(ui.open && ui.open !== 'fallen');
+  const menu = app.busy || !!ui.open;
   const { now, fresh, gone, used } = buttons(p, dt, menu || app.h.m === 'talk');
   if (used) using(p);
-  if (fresh.length) sound.wake();
+  if (fresh.length) app.sound.wake();
   if (menu) {
-    const top = ui.stack.at(-1)?.el;
-    const press = (code) => dispatchEvent(new KeyboardEvent('keydown', { code, key: code, cancelable: true }));
-    for (const i of fresh) steer(i, top, press);
-    return scroll(p.axes[3], top, dt);
+    const { top } = ui;
+    const key = (code) => dispatchEvent(new KeyboardEvent('keydown', { code, key: code, cancelable: true }));
+    for (const i of fresh) if (!top?.pad?.(i)) steer(i, top?.el, key);
+    return scroll(p.axes[3], top?.el, dt);
   }
   if (!app.playing) return;
   if (fresh.length && !$('again').hidden) return again(false);
@@ -603,21 +642,21 @@ function pad(dt) {
     if (fresh.includes(0)) app.command('skip');
     return fresh.includes(9) ? pause() : undefined;
   }
+  if (m === 'dead') {
+    if (fresh.includes(0) || fresh.includes(2)) app.command('dead go');
+    if (fresh.includes(13)) app.command('dead help');
+    return;
+  }
   for (const i of fresh) {
     if (i === 9) return pause();
-    if (m === 'walk' && PAD[i]) begin(PAD[i]);
-    if (m !== 'play') continue;
-    const page = { 8: 'map', 14: 'system', 12: 'console' }[i];
-    if (page) {
-      app.hints.press(page);
-      return void (ui.show(page) || sound.play('deny'));
-    }
-    // The left shoulder turns the four buttons into the four spells.
-    if (now.has(4) && i < 4) begin(`spell${i + 1}`);
+    const id = { 8: 'map', 12: 'phone', 14: 'book' }[i];
+    if (id) return void page(id);
+    // The left shoulder turns the four buttons into the four arts.
+    if (now.has(4) && i < 4) begin(`art${i + 1}`);
     else if (PAD[i]) begin(PAD[i]);
   }
   for (const i of gone) {
-    if (i < 4) button(`spell${i + 1}`, false);
+    if (i < 4) button(`art${i + 1}`, false);
     if (PAD[i]) end(PAD[i]);
   }
   const dead = (v) => (Math.abs(v) < 0.14 ? 0 : ((Math.abs(v) - 0.14) / 0.86) * Math.sign(v));
@@ -674,7 +713,7 @@ const pace = {
       this.calm = 0;
       if (this.now <= 0.5 && ms > 30 && !this.told && app.playing) {
         this.told = true;
-        hud.toast('note', `This is hard work for this ${handheld ? 'device' : 'computer'}`, settings.quality ? 'Settings has a lighter picture.' : 'Closing other windows may help.', 'warm');
+        hud.cards.push('note', { t: `This is hard work for this ${handheld ? 'device' : 'computer'}`, x: settings.quality ? 'The settings have a lighter picture.' : 'Closing other windows may help.' });
       }
       this.scale(this.now * clamp(Math.sqrt((17 * this.beat) / ms), 0.75, 0.95));
     } else if (ms < 17.4 * this.beat && this.now < 1) {
@@ -687,12 +726,13 @@ const pace = {
     } else this.calm += 0.8;
   },
 };
-/** The size of everything written. */
+/** The size of everything written, and which hand holds the phone. */
 function letters() {
   const root = document.documentElement;
   root.style.setProperty('--text', TEXT[settings.text] ?? 1);
   root.style.setProperty('--reach', settings.reach);
   root.classList.toggle('lefty', !!settings.hand);
+  root.classList.toggle('still', !!settings.still);
   hud.resize();
 }
 function size() {
@@ -707,6 +747,7 @@ function size() {
     if (!app.resting) app.game?.resize(w, h);
   }
   hud.resize();
+  curtain.resize();
   upright();
 }
 let sizing = 0;
@@ -719,26 +760,29 @@ screen.orientation?.addEventListener?.('change', () => setTimeout(size, 350));
 
 // ------------------------------------------------------------ The loop
 
-function happen(e) {
-  switch (e.e) {
-    case 'sfx':
-      return sound.event(e);
-    case 'save':
-      return app.keep(e.d, e.at);
-    case 'learn':
-      return app.hints.tell(e.k);
-    case 'shop':
-      return ui.show('shop', e.k);
-    case 'credits':
-      return ui.show('credits');
-    case 'travel':
-      return ui.show('map', e.at);
-    default:
-      return past.event(e) || hud.event(e);
+/** The visitor's camera has gone off. What it saw stays on the badge, on doors, and on the shelf of saved weeks. */
+function shutter() {
+  try {
+    const pic = document.createElement('canvas');
+    [pic.width, pic.height] = [240, 264];
+    const high = view.height * 0.86;
+    const wide = (high * pic.width) / pic.height;
+    pic.getContext('2d').drawImage(view, (view.width - wide) / 2, view.height * 0.06, wide, high, 0, 0, pic.width, pic.height);
+    const url = pic.toDataURL('image/jpeg', 0.82);
+    app.saves.keepPhoto(url);
+    photo('you', url);
+  } catch (e) {
+    console.warn('The photo did not come out:', e.message);
   }
 }
+function happen(e) {
+  if (e.e === 'sfx') return app.sound.event(e);
+  if (e.e === 'save') return app.keep(e);
+  if (e.e === 'shutter') shutter();
+  app.tell(e);
+}
 
-/** One frame. `dt` in seconds. */
+/** One picture. `dt` in seconds. */
 function tick(dt) {
   const { game } = app;
   pad(dt);
@@ -746,29 +790,26 @@ function tick(dt) {
   if (!app.freeze) {
     game.update(dt);
     game.draw(dt);
-    past.look(view);
+    // Right after the engine has drawn, its picture can still be copied.
+    ui.top?.look?.(view);
+    hud.loud.look(view);
     app.h = JSON.parse(game.hud(innerWidth, innerHeight));
+    app.dress();
     for (const e of JSON.parse(game.events())) happen(e);
   }
   const { h, hints } = app;
-  const open = ui.open;
+  if (app.playing) ui.follow(h);
   if (app.playing && !app.paused && !app.freeze) app.secs += dt;
   if (grip.run && !moving()) loose();
-  if (hands() && free() && moving()) {
-    hints.walked += dt;
-    if (grip.run || touch.running || (performance.now() - grip.since > 350 && [...down].some((c) => doing(c) === 'dodge'))) hints.sprinted += dt;
-  }
+  if (hands() && free() && moving()) hints.walked += dt;
   if (settings.rumble && (padded() || touched())) rumble(padded() && plugged(), app.paused ? 0 : (h.sh ?? 0));
-  if (h.m === 'dead' && app.playing && !open) ui.show('fallen');
-  else if (h.m !== 'dead' && open === 'fallen') ui.close();
-  const quiet = open && open !== 'fallen' && open !== 'console';
+  const quiet = !!ui.open && !ui.top.bare;
   hud.draw(h, dt, quiet);
-  touch.draw(h, hands() && free() && h.close === undefined && !h.ink, dt);
-  if (app.playing) hints.step(h, dt, quiet || !$('again').hidden);
+  touch.draw(h, hands() && free() && !h.close && !h.ink && !h.hush, dt);
+  if (app.playing) hints.step(h, dt, (quiet && !ui.top?.game) || !$('again').hidden || h.hush);
   ui.talk.draw(h);
-  past.step(h, dt);
-  ui.step(dt);
-  sound.frame(h, dt, { paused: app.paused, still: app.freeze });
+  ui.step(dt, h);
+  app.sound.frame(h, dt, { paused: app.paused, still: app.freeze });
 }
 
 let last = 0;
@@ -781,51 +822,49 @@ function loop(now) {
   last = now;
   if (app.resting) return;
   try {
-    if (app.game.lost()) return sorry('The graphics card let go of the game', 'This can happen after a long sleep, or when a driver was updated. The story is saved.', true);
+    if (app.game.lost()) return sorry('The graphics card let go of the game', 'This can happen after a long sleep, or when a driver was updated. The week is saved.', true);
     tick(clamp(real, 0, 0.1));
     broken = 0;
   } catch (e) {
     if (!broken++) console.error(e);
-    if (broken > 20) return sorry('Something broke', `The story is saved. The browser said: <code>${String(e.message ?? e).replace(/</g, '&lt;')}</code>`, true);
+    if (broken > 20) return sorry('Something broke', `The week is saved. The browser said: <code>${attr(e.message ?? e)}</code>`, true);
   }
   pace.step(real);
 }
 
+/** Even that comes on paper. */
 function sorry(title, text, reload) {
   if (sorry.done) return;
   sorry.done = true;
   document.exitPointerLock?.();
-  const b = $('boot');
-  b.classList.remove('gone');
-  b.hidden = false;
-  b.innerHTML = `<div class="sorry"><h1>${title}</h1><p>${text}</p>${reload ? '<p><button class="btn main" onclick="location.reload()">Load it again</button></p>' : ''}</div>`;
+  document.body.append(make('sorry', `<div class="in white"><h1>${title}</h1><p>${text}</p>${reload ? '<p><button class="btn" onclick="location.reload()">Load it again</button></p>' : ''}</div>`));
 }
 
 // ------------------------------------------------------------ Loading
 
-const VERBS = ['Reincarnating', 'Raising mountains', 'Combing the grass', 'Hiding mushrooms', 'Waking the innkeeper', 'Sharpening things', 'Inflating slimes', 'Stopping a clock', 'Rehearsing', 'Hanging the moon', 'Folding steel', 'Teaching wolves', 'Reading the manual'];
+const VERBS = ['Reading the small print', 'Lighting lamps', 'Folding paper', 'Sharpening pencils', 'Shelving oaths', 'Winding the wall clock', 'Pressing seals', 'Filling the printer', 'Feeding the cat', 'Hanging the sky', 'Counting folds'];
 
-/** Loads the game behind a curtain, or gives the one that is running a new picture. False if it did not work. */
+/** Loads the game behind the curtain, or gives the one that is running a new picture. False if it did not work. */
 async function raise(game) {
-  const box = $('boot');
-  const bar = box.querySelector('.track i');
-  bar.style.transform = 'scaleX(0)';
-  box.hidden = false;
-  if (box.classList.contains('gone')) {
-    void box.offsetWidth;
-    box.classList.remove('gone');
-    await new Promise((go) => setTimeout(go, 900));
+  const was = curtain.state;
+  if (was !== 'shut') {
+    curtain.go(0);
+    curtain.to('shut');
+    await new Promise((go) => setTimeout(go, 500));
   }
-  let k = 0;
-  const words = setInterval(() => ($('boot-text').textContent = VERBS[++k % VERBS.length]), 900);
+  let k = Math.floor(Math.random() * VERBS.length);
+  curtain.say(VERBS[k]);
+  const words = setInterval(() => curtain.say(VERBS[++k % VERBS.length]), 1100);
   try {
-    const made = await boot(view, settings.quality, pace.now, (f) => (bar.style.transform = `scaleX(${f})`), game);
+    const made = await boot(view, settings.quality, pace.now, (f) => curtain.go(f), game);
     app.game = made.game;
+    app.looks ??= new Looks(app, made);
     index = Object.fromEntries(made.buttons.map((b, i) => [b, i]));
+    await ui.ready;
   } catch (e) {
     console.error(e);
     if (e instanceof NoWebGPU) sorry('This world needs WebGPU', handheld ? 'Breach draws with WebGPU. On an iPhone or iPad that takes iOS 26 or iPadOS 26, on Android a current Chrome and, for most devices, Android 12 or later.' : 'Breach draws with WebGPU. Current versions of Chrome and Edge have it, and so do Firefox on Windows and Safari 26. If yours is one of those, its graphics acceleration may be switched off in the settings.');
-    else sorry('The other world did not answer', `Something went wrong while loading: <code>${String(e.message ?? e).replace(/</g, '&lt;')}</code>`, true);
+    else sorry('The other world did not answer', `Something went wrong while loading: <code>${attr(e.message ?? e)}</code>`, true);
     return false;
   } finally {
     clearInterval(words);
@@ -834,32 +873,27 @@ async function raise(game) {
   app.game.resize(view.width, view.height);
   app.game.scale(pace.now);
   if (app.playing) app.apply();
-  box.classList.add('gone');
-  setTimeout(() => (box.hidden = box.classList.contains('gone')), 1000);
+  if (was !== 'shut') curtain.to(was);
   return true;
 }
 
 (async () => {
-  document.querySelector('#boot .spinner').innerHTML = spark;
-  const ask = document.createElement('div');
-  ask.id = 'again';
-  ask.hidden = true;
-  ask.innerHTML = '<span>Click to continue</span>';
-  ask.onclick = () => again(false);
-  document.body.append(ask);
+  document.body.insertAdjacentHTML('beforeend', '<div id="again" hidden><span>Click to go on</span></div><div id="turn" hidden></div><div id="fps" hidden></div>');
+  $('again').onclick = () => again(false);
   const turns = !!(document.fullscreenEnabled && screen.orientation?.lock);
-  $('turn').innerHTML = `${icon('phone')}<p>Turn your phone on its side<small>${turns ? 'Or tap here, and it turns by itself.' : 'Or tap here to play upright.'}</small></p>`;
+  $('turn').innerHTML = `${icon('turn')}<p>Turn your phone on its side<small>${turns ? 'Or tap here, and it turns by itself.' : 'Or tap here to play upright.'}</small></p>`;
   $('turn').onclick = () => {
-    const stay = () => {
+    const as = () => {
       stands = true;
       upright();
     };
-    if (!turns) return stay();
+    if (!turns) return as();
     app.full(true);
     // A phone that will not turn is played as it stands.
-    setTimeout(() => innerHeight > innerWidth && stay(), 1500);
+    setTimeout(() => innerHeight > innerWidth && as(), 1500);
   };
   eye();
+  onNames(() => upright());
   // Phones and tablets begin with fingers, everything else at the first touch.
   if (handheld) using('touch');
   $('fps').hidden = !settings.fps;
@@ -867,20 +901,20 @@ async function raise(game) {
   size();
   pace.begin();
   if (!(await raise())) return;
-  sound.prepare();
+  app.sound.prepare();
   app.busy = false;
-  app.command('title 1');
   app.apply();
+  app.title();
   app.game.update(0.016);
   app.game.draw(0.016);
-  ui.show('title');
   last = performance.now();
   requestAnimationFrame(loop);
+  document.documentElement.classList.add('ready');
 })();
 
 // For tests: the parts, and time by hand.
 window.breach = {
-  app, ui, hud, sound, pace, past,
+  app, ui, hud, pace,
   step(sec, dt = 1 / 60) {
     for (let t = 0; t < sec; t += dt) tick(dt);
   },

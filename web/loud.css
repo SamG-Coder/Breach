@@ -1,0 +1,156 @@
+/* What goes right across the picture: see loud.js. */
+#loud { position: fixed; inset: 0; z-index: 24; pointer-events: none; overflow: hidden; }
+#loud.off { visibility: hidden; }
+.lane { position: absolute; }
+.lane.leave { animation: goes 0.42s ease-in both !important; }
+
+/* BREACH. It comes down, stands for the eighth of a second that a blow stands, and then the crack runs through it. */
+.l-breach { inset: 0; color: rgb(var(--stamp)); }
+.l-breach svg { width: 100%; height: 100%; overflow: visible; }
+.l-breach :is(.up, .dn) { fill: rgb(var(--stamp)); stroke: rgb(var(--ink)); stroke-width: 7; paint-order: stroke; stroke-linejoin: miter; animation: slams 0.1s cubic-bezier(0.6, 0, 1, 0.6) both, var(--slip) 1.5s 0.24s cubic-bezier(0.1, 0.9, 0.3, 1) both; transform-origin: 50% 50%; }
+.l-breach .up { --slip: slips-up; }
+.l-breach .dn { --slip: slips-dn; }
+.l-breach polyline { fill: none; stroke-linejoin: bevel; stroke-dasharray: 1; }
+.l-breach .cut { stroke: #fff; stroke-width: 4; animation: runs 0.11s 0.2s linear both; }
+.l-breach .lit { stroke: rgb(var(--cyan)); stroke-width: 16; opacity: 0.4; animation: runs 0.11s 0.2s linear both; }
+.l-breach .twig { stroke: rgb(255 255 255 / 0.8); stroke-width: 2; stroke-dasharray: none; animation: appear 0.08s 0.3s both; }
+.l-breach p { position: absolute; left: 50%; bottom: 12vh; translate: -50% 0; width: max-content; max-width: 60vw; font: 1.75rem/1.3 var(--f-old); font-style: italic; color: #fff; text-align: center; text-shadow: var(--night-edge); animation: comes 0.2s 0.34s both; }
+.l-breach p b { font-style: normal; margin-right: 0.7em; color: #fff; }
+@keyframes slams { from { opacity: 0; transform: scale(1.9); } 40% { opacity: 1; } to { transform: none; } }
+@keyframes slips-up { to { transform: translate(-1.9vw, -1.3vh); } }
+@keyframes slips-dn { to { transform: translate(1.9vw, 1.5vh); } }
+@keyframes runs { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* The other way it can end: a small stamp, and an official one. */
+.l-over { left: 50%; top: 44%; translate: -50% -50%; display: grid; justify-items: center; gap: 0.8rem; --size: 5.4rem; }
+.l-over .stamped { filter: url(#inked) drop-shadow(0 0 0.1rem rgb(var(--ink))); }
+.night .l-over .stamped.loud, .l-over .stamped.loud { fill: rgb(var(--paper)); mix-blend-mode: normal; }
+.night .l-over .stamped.loud rect { stroke: rgb(var(--paper)); }
+.l-over p { font: 500 1.35rem/1.3 var(--f-cond); font-stretch: 80%; color: #fff; text-shadow: var(--night-edge); }
+
+/* A wick on one's palm, and a summons. */
+.l-served { left: 50%; top: 45%; translate: -50% -50%; display: grid; justify-items: center; color: rgb(var(--amber)); --size: 13vh; filter: drop-shadow(0 0 0.15rem rgb(var(--ink))) drop-shadow(0 0.2rem 1rem rgb(var(--ink) / 0.9)); animation: burns 0.5s ease-out both; }
+.l-served .wick svg.i { width: 5.4rem; height: 5.4rem; animation: flickers 1.3s ease-in-out infinite; transform-origin: 50% 90%; color: #fff3da; }
+.l-served p { margin-top: 1.2rem; font: 1.7rem/1.35 var(--f-old); color: #fff; text-align: center; animation: appear 0.6s 0.7s both; }
+@keyframes burns { from { opacity: 0; filter: brightness(4) blur(0.3rem); } }
+@keyframes flickers { 20% { transform: scale(0.94, 1.08) skewX(-2deg); } 45% { transform: scale(1.05, 0.95); } 70% { transform: scale(0.97, 1.05) skewX(3deg); } }
+.l-over2 { left: 50%; top: 42%; translate: -50% -50%; color: rgb(var(--amber)); --size: 17vh; stroke: rgb(var(--ink)); stroke-width: 6; animation: slams 0.12s both; rotate: 3deg; }
+.l-over2 .word { paint-order: stroke; }
+
+/* ------------------------------------------------------------ A name, a case, a finding */
+
+.l-name { left: calc(var(--side) + var(--sl) + 1rem); top: calc(11vh + var(--st)); max-width: 62vw; color: #fff; text-shadow: var(--night-edge); animation: appear 0.35s both; }
+.l-name h1 { font: 3.9rem/1.05 var(--f-old); letter-spacing: 0.005em; }
+.l-name p { font: italic 1.5rem/1.3 var(--f-old); margin-top: 0.4rem; opacity: 0.94; }
+.l-odds { right: calc(var(--side) + var(--sr) + 1rem); bottom: calc(10.6rem + var(--sb)); max-width: 40vw; color: #fff; text-align: right; font: 1.75rem/1.3 var(--f-old); text-shadow: var(--night-edge); animation: appear 0.35s 0.5s both; }
+/* As it stands on the first page of a file: a rule above, a rule below. */
+.l-case { left: calc(var(--side) + var(--sl) + 1rem); top: calc(28vh + var(--st)); padding: 0.45rem 0.2rem 0.5rem; border: solid #fff; border-width: 0.1rem 0; color: #fff; font: 1.9rem/1.2 var(--f-old); text-shadow: var(--night-edge); animation: opens 0.18s ease-out both; }
+.l-case i { padding: 0 0.12em; }
+.l-finding { left: calc(var(--side) + var(--sl) + 1rem); top: calc(26vh + var(--st)); --size: 4.6rem; filter: drop-shadow(0 0 0.12rem rgb(var(--ink))); }
+.l-finding .stamped.green { fill: rgb(126 206 158); }
+.l-finding .stamped.green rect { stroke: rgb(126 206 158); }
+.l-finding .stamped.grey { fill: rgb(var(--paper)); }
+.l-finding .stamped.grey rect { stroke: rgb(var(--paper)); }
+@keyframes opens { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(-1rem -1rem -1rem -1rem); } }
+
+/* ------------------------------------------------------------ Where, and when */
+
+.l-place { left: calc(var(--side) + var(--sl) + 1rem); bottom: calc(15vh + var(--sb)); color: #fff; text-shadow: var(--night-edge); animation: appear 0.5s both; max-width: 60vw; }
+.l-place h2 { font: 3.3rem/1.08 var(--f-old); }
+.l-place p { font: italic 1.45rem/1.3 var(--f-old); margin-top: 0.3rem; }
+.l-place.again h2 { font-size: 2.1rem; }
+.l-black { inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.6rem; font: 2rem/1.35 var(--f-old); color: rgb(var(--ink)); text-align: center; animation: appear 0.4s both; }
+body:has(#fade.black) .l-black { color: rgb(var(--paper)); }
+.l-black small { font: italic 1.3rem/1.4 var(--f-old); }
+/* Nine hundredths of the picture high, four degrees, and gone again. */
+.l-day { left: 7vw; bottom: 16vh; rotate: -4deg; --size: 15vh; }
+.l-day .lands { animation: lands 0.2s 0.6s cubic-bezier(0.55, 0, 0.9, 0.45) both; }
+.l-day .stamped.loud, .night .l-day .stamped.loud { fill: rgb(var(--stamp)); mix-blend-mode: normal; opacity: 0.96; filter: url(#inked) drop-shadow(0 0 0.06rem rgb(var(--paper))); }
+.l-day .stamped.loud rect { stroke: rgb(var(--stamp)); }
+.l-title { left: 50%; top: 40%; translate: -50% -50%; color: rgb(var(--paper)); --size: 24vh; filter: drop-shadow(0 0 0.2rem #000) drop-shadow(0 0.3rem 1.4rem rgb(0 0 0 / 0.8)); animation: slams 0.14s both; }
+.l-sfx { left: 50%; top: 40%; translate: -50% -50%; rotate: 5deg; color: rgb(var(--paper)); --size: 22vh; animation: slams 0.1s both; }
+.l-sfx .word { stroke: rgb(var(--ink)); stroke-width: 14; paint-order: stroke; }
+.l-back { left: 50%; top: 40%; translate: -50% -50%; color: #fff; --size: 6.4rem; filter: drop-shadow(0 0 0.15rem rgb(var(--ink))) drop-shadow(0 0.1rem 0.6rem rgb(var(--ink) / 0.9)); animation: appear 0.7s both; }
+
+/* To everybody. The upper edge of the picture breaks open, and it is light behind it. */
+.l-world { left: 0; right: 0; top: 0; padding: calc(3.2rem + var(--st)) 3rem 4.6rem; display: grid; justify-items: center; gap: 0.6rem; text-align: center; color: rgb(var(--ink)); animation: falls 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.l-world::before { content: ""; position: absolute; inset: -2rem -1rem 2.2rem; background: linear-gradient(#fff6df, rgb(var(--paper)) 55%, #ffe2ae); }
+.l-world .edge { position: absolute; left: 0; bottom: 0.7rem; width: 100%; height: 3rem; overflow: visible; }
+.l-world .edge polyline { fill: #ffe2ae; stroke: rgb(var(--ink)); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.l-world > * { position: relative; }
+.l-world .edge { position: absolute; }
+.l-world small { font: 700 1rem/1.2 var(--f-cond); font-stretch: 75%; letter-spacing: 0.16em; text-transform: uppercase; }
+.l-world h2 { font: 700 2.9rem/1.08 var(--f-old); max-width: 68rem; text-wrap: balance; }
+.l-world p { font: italic 1.5rem/1.3 var(--f-old); }
+.l-world.leave { animation: rises 0.42s ease-in both !important; }
+@keyframes falls { from { transform: translateY(-105%); } }
+@keyframes rises { to { transform: translateY(-105%); } }
+
+/* Strangers, live. */
+.l-posts { position: absolute; right: calc(var(--side) + var(--sr)); top: 24vh; width: 21rem; display: grid; gap: 0.5rem; justify-items: end; }
+.l-posts p { padding: 0.5rem 1rem 0.55rem; background: #fff; color: rgb(var(--ink)); border-radius: 0.9rem 0.9rem 0.2rem 0.9rem; font: 1.12rem/1.32 var(--f-cond); font-stretch: 88%; font-weight: 500; box-shadow: 0 0.15rem 0.5rem rgb(0 0 0 / 0.35); animation: comes 0.18s both; }
+.l-posts b { display: block; font-size: 0.95rem; color: rgb(var(--dry)); }
+.l-posts .leave { animation: goes 0.35s both; }
+
+/* ------------------------------------------------------------ Said while it is done */
+
+.l-art, .l-sentence { right: calc(var(--side) + var(--sr) + 2rem); top: 56%; max-width: 24vw; text-align: right; color: #fff; }
+.l-art { --size: 3.2rem; display: grid; justify-items: end; gap: 0.35rem; animation: slides 0.1s ease-out both; }
+.l-art .word { stroke: rgb(var(--ink)); stroke-width: 13; paint-order: stroke; }
+.l-art p { font: 500 1.24rem/1.3 var(--f-cond); font-stretch: 80%; text-shadow: var(--night-edge); text-wrap: balance; }
+.l-sentence { max-width: 34vw; font: italic 2.1rem/1.2 var(--f-old); text-shadow: var(--night-edge); text-wrap: balance; }
+.l-sentence.end { color: rgb(var(--amber)); }
+
+/* Something is wrong with one. Behind the shoulder it gets a little lighter. */
+.state { position: absolute; inset: 0; }
+.state > i { position: absolute; left: 0; top: 0; bottom: 0; width: 0.5rem; background: linear-gradient(transparent, rgb(var(--stamp)) 25% 75%, transparent); clip-path: polygon(0 0, 100% 12%, 30% 31%, 85% 47%, 20% 60%, 100% 78%, 0 100%); animation: appear 0.09s both; }
+.state .peek { display: none; position: absolute; left: 0; top: 52%; width: 21rem; padding: 0.8rem 1.4rem 0.9rem 2rem; }
+.state.first .peek { display: block; animation: peeks 3.1s both; }
+.state .peek > * { position: relative; }
+.state .peek .slab { position: absolute; }
+.state h3 { font: 700 1.2rem/1.2 var(--f-cond); font-stretch: 75%; letter-spacing: 0.05em; text-transform: uppercase; color: rgb(var(--stamp)); }
+.state p { font: 500 1.2rem/1.32 var(--f-cond); font-stretch: 82%; color: #fff; }
+@keyframes peeks { 0%, 9% { transform: translateX(-100%); } 13%, 25% { transform: translateX(-58%); } 32%, 92% { transform: none; } 100% { transform: translateX(-100%); } }
+
+/* Words that were given. */
+.promises { position: absolute; right: calc(1.6rem + var(--sr)); top: calc(1.4rem + var(--st)); display: flex; gap: 0.2rem; opacity: 0; }
+.promises.on { animation: shows 3.4s both; }
+.promises .one { position: relative; }
+.promises .seal { width: 2.5rem; height: 2.5rem; filter: drop-shadow(0 0.06rem 0.2rem rgb(0 0 0 / 0.6)); }
+.promises .new { animation: lands 0.17s both; }
+.promises .kept::after { content: ""; position: absolute; left: 50%; bottom: -0.45rem; width: 1rem; height: 0.55rem; translate: -50% 0; border: solid rgb(var(--paper)); border-width: 0 0 0.2rem 0.2rem; rotate: -45deg; }
+@keyframes shows { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ------------------------------------------------------------ Eyes: a strip of the page */
+
+.eyes { position: absolute; inset: 0; overflow: hidden; --lean: 0deg; }
+.eyes.foe { --lean: 3deg; }
+.eyes i { position: absolute; left: -8vw; right: -8vw; height: 70vh; background: var(--grain), rgb(var(--paper)); }
+.eyes i:nth-child(1) { bottom: calc(50% + 21vh); border-bottom: 0.5rem solid rgb(var(--ink)); transform: rotate(var(--lean)) translateY(calc((1 - var(--o, 0)) * -34vh)); }
+.eyes i:nth-child(2) { top: calc(50% + 21vh); border-top: 0.5rem solid rgb(var(--ink)); transform: rotate(var(--lean)) translateY(calc((1 - var(--o, 0)) * 34vh)); }
+.eyes h2 { position: absolute; right: 7vw; top: calc(50% + 26vh); --size: 11vh; color: rgb(var(--ink)); transform: rotate(var(--lean)) translateX(calc((1 - var(--n, 0)) * 50vw - var(--k, 0) * 1.2rem)); transform-origin: 100% 0; }
+.eyes.foe h2 { color: rgb(var(--dry)); }
+
+/* ------------------------------------------------------------ Ten seconds */
+
+.dead { position: absolute; inset: 0; background: var(--grain), rgb(var(--paper)); animation: appear 0.5s both; color: rgb(var(--dry)); }
+.dead canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.2; filter: grayscale(1) contrast(2.6) brightness(1.7); mix-blend-mode: multiply; }
+.dead .in { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.5rem; }
+.dead h1 { position: relative; font: italic 700 3.9rem/1.15 var(--f-hand); max-width: 46rem; text-align: center; text-wrap: balance; }
+.dead h1 span { display: block; animation: draws 0.5s 0.35s linear both; }
+.dead h1 svg { position: absolute; left: -2%; bottom: -1.2rem; width: 104%; height: 1.3rem; overflow: visible; fill: none; stroke: rgb(var(--dry)); stroke-width: 4.5; stroke-linecap: round; animation: draws 0.25s 0.85s ease-out both; }
+.dead h1 svg path { vector-effect: non-scaling-stroke; }
+.dead .score svg { width: 15rem; height: 3.8rem; overflow: visible; fill: none; stroke: rgb(var(--ink) / 0.16); stroke-width: 3.4; stroke-linecap: round; margin-top: 1rem; }
+.dead .score .on { stroke: rgb(var(--ink) / 0.85); }
+.dead .go { display: grid; justify-items: center; gap: 1.1rem; font: 1.2rem/1.3 var(--f-book); color: rgb(var(--ink)); }
+.dead .go kbd { background: rgb(var(--ink)); color: rgb(var(--paper)); box-shadow: none; margin: 0 0.2em; }
+.dead .strip { padding: 0.5rem 2rem 0.55rem 1.1rem; background: linear-gradient(45deg, transparent, transparent), #fff; clip-path: polygon(0 0, calc(100% - 1rem) 0, 100% 1rem, 100% 100%, 0 100%); box-shadow: inset 0 0 0 1px rgb(var(--ink) / 0.6); }
+
+@media (prefers-reduced-motion: reduce) {
+  .l-breach :is(.up, .dn), .l-over2, .l-title, .l-sfx, .l-served, .l-world, .l-art { animation: appear 0.12s both !important; }
+  .l-breach polyline { animation: none !important; }
+  .l-served .wick svg.i { animation: none; }
+  .state.first .peek { animation: shows 3.1s both; }
+  .dead h1 span, .dead h1 svg { animation: none; }
+  .eyes { --lean: 0deg !important; }
+}

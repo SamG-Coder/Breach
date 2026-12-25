@@ -1,0 +1,52 @@
+/* The skin of the day: stationery. Paper lies flat and square on whatever is behind it, casts a short soft shadow,
+   and nothing leans. What was written by hand was written by somebody. See day.js. */
+.days { position: absolute; inset: 0; }
+.days section { position: absolute; }
+
+/* One note, stuck to the upper left corner of the day. */
+.todo { isolation: isolate; left: calc(var(--side) + var(--sl)); top: calc(1.5rem + var(--st)); width: 14.5rem; min-height: 8.4rem; padding: 1.55rem 1.15rem 1.1rem; color: rgb(var(--ink)); }
+.todo::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(rgb(110 80 0 / 0.14), transparent 1.2rem), linear-gradient(176deg, transparent 62%, rgb(120 80 0 / 0.13)), rgb(var(--note)); box-shadow: 0.05rem 0.06rem 0.1rem rgb(60 40 0 / 0.3); }
+/* It only sticks at the top, so its lower edge stands away from whatever is behind. */
+.todo::after { content: ""; position: absolute; z-index: -2; left: 5%; right: 5%; bottom: 0.1rem; height: 1.5rem; background: rgb(30 18 0 / 0.5); filter: blur(0.42rem); translate: 0 0.42rem; }
+.todo h3 { font: 700 0.98rem/1.2 var(--f-cond); font-stretch: 75%; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--dry)); }
+.todo p { margin-top: 0.35rem; font: 1.32rem/1.32 var(--f-hand); text-wrap: balance; }
+.todo b { position: absolute; right: 1rem; bottom: 0.5rem; font: 700 1.3rem/1 var(--f-hand); color: rgb(var(--pen)); }
+/* The last one was torn off, and this one was under it. */
+.todo.fresh { animation: torn 0.34s cubic-bezier(0.3, 0, 0.3, 1); transform-origin: 50% 0; }
+@keyframes torn { from { transform: perspective(40rem) rotateX(-58deg); filter: brightness(0.8); } }
+
+/* The clock, where it hangs in every office. */
+.wall { right: calc(var(--side) + var(--sr)); top: calc(1.4rem + var(--st)); width: 6.4rem; height: 6.4rem; }
+.wallclock { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0.12rem 0.22rem 0.3rem rgb(30 20 5 / 0.42)); }
+.wallclock .case { fill: #34373f; }
+.wallclock .dial { fill: #fdfbf5; }
+.wallclock path { stroke: rgb(var(--ink)); fill: none; }
+.wallclock .min { stroke-width: 1; }
+.wallclock .five { stroke-width: 3; }
+.wallclock .hour { stroke-width: 5.5; transform: rotate(calc(var(--h, 0) * 1deg)); }
+.wallclock .minute { stroke-width: 3.8; transform: rotate(calc(var(--m, 0) * 1deg)); }
+.wallclock .second { stroke: rgb(var(--dry)); stroke-width: 1.6; transform: rotate(calc(var(--s, 0) * 1deg)); transition: transform 0.09s cubic-bezier(0.3, 2.4, 0.5, 1); }
+.wallclock .pin { fill: rgb(var(--dry)); }
+.days .tally { color: rgb(var(--ink)); padding: 0.3rem 1.1rem; background: rgb(var(--paper)); text-shadow: none; box-shadow: var(--lies); top: calc(1.6rem + var(--st)); }
+
+/* What is in reach has a label on it, like everything here. */
+.day #use { padding: 0.32rem 1rem 0.36rem 0.45rem; background: color-mix(in srgb, rgb(var(--paper)) 60%, #fff); color: rgb(var(--ink)); box-shadow: inset 0 0 0 1px rgb(var(--ink) / 0.35), var(--lies); font: 1.18rem/1.25 var(--f-book); }
+.day #use kbd { background: rgb(var(--ink)); color: rgb(var(--paper)); box-shadow: none; margin: 0; }
+
+/* Rules of the office come as typed labels. */
+.day .card { width: max-content; max-width: 23rem; animation: laid 0.18s ease-out both; }
+.day .card .slab { display: none; }
+.day .card .in { display: grid; grid-auto-flow: column; justify-content: start; align-items: center; gap: 0.9rem; padding: 0.8rem 1.4rem 0.8rem 1.1rem; color: rgb(var(--ink)); background: color-mix(in srgb, rgb(var(--paper)) 45%, #fff); box-shadow: inset 0 0 0 0.16rem rgb(var(--paper)), inset 0 0 0 0.24rem rgb(var(--ink) / 0.85), var(--lies); font-family: var(--f-type); }
+.day .card h3 { font: 700 1.08rem/1.3 var(--f-type); }
+.day .card p { font: 1rem/1.38 var(--f-type); }
+.day .card .pic svg.i { color: rgb(var(--ink)); }
+.day .k-rule .in, .day .k-level .in { grid-auto-flow: row; gap: 0.25rem; }
+.day .k-level .big { color: rgb(var(--ink)); }
+.day #cards { bottom: calc(2.2rem + var(--sb)); }
+@keyframes laid { from { opacity: 0; transform: translateY(0.7rem); } }
+.day .said { bottom: 3rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .todo.fresh, .day .card { animation: appear 0.12s; }
+  .wallclock .second { display: none; }
+}
