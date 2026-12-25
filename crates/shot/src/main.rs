@@ -189,6 +189,8 @@ fn land(args: &[String]) {
             cut: true,
             ..Default::default()
         };
+        breach_core::marches::air(list.view.pos, &mut list.env);
+        breach_core::marches::stir(&world, &mut list);
         let night = smoothstep(0.12, -0.05, sun_at(hour).y);
         let mut lamps: Vec<_> = world.lamps.iter().filter(|l| night > 0.0 || l.kind != LampKind::Night).collect();
         lamps.sort_by(|a, b| a.pos.distance_squared(list.view.pos).total_cmp(&b.pos.distance_squared(list.view.pos)));

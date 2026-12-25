@@ -160,6 +160,8 @@ pub struct World {
     pub avenue: Vec<Post>,
     /// Which of them stand where: the ones along the road from Tollbridge are his as well.
     pub rows: Rows,
+    /// Whatever never stops moving: see [`marches::stir`].
+    pub drifts: Vec<marches::Drift>,
     grid: HashMap<(i32, i32), Vec<u32>>,
 }
 
@@ -313,6 +315,7 @@ impl World {
             moving: HashMap::new(),
             avenue: vec![],
             rows: Rows::default(),
+            drifts: vec![],
             grid: HashMap::new(),
         }
     }

@@ -3,12 +3,14 @@
 
 use crate::math::*;
 use crate::terrain::{paths, place, AVENUE_HALF, END_R, VERGE_HALF};
+use crate::scene::{DrawList, Env, Inst};
 use crate::wild::Wild;
-use crate::world::Placer;
-use glam::{Vec2, Vec3};
+use crate::world::{Placer, World};
+use glam::{Quat, Vec2, Vec3};
 
 pub mod avenue;
 pub mod ground;
+pub mod paperwood;
 pub mod toll;
 
 /// The pieces the land can be taken apart into: at midnight on Friday they fold away one after the other,
@@ -93,10 +95,61 @@ pub fn along_road(road: usize, metres: f32) -> (Vec2, Vec2) {
 
 /// Everything that stands on the land. What is not furnished yet has at least its named spots.
 pub(crate) fn build(p: &mut Placer, wild: &Wild) {
-    let _ = wild;
     toll::build(p);
     avenue::build(p);
+    paperwood::build(p, wild);
     spots(p);
+}
+
+/// Something that never stops moving and needs nobody to think about it: a piece of sky that floats, the
+/// sails of a mill.
+#[derive(Clone, Copy, Debug)]
+pub struct Drift {
+    pub model: u16,
+    pub at: Vec3,
+    /// How it is turned to begin with, the axis it turns about and how fast.
+    pub rot: Quat,
+    pub axis: Vec3,
+    pub speed: f32,
+    pub scale: f32,
+    /// How far it rises and sinks.
+    pub bob: f32,
+}
+
+/// Draws whatever moves by itself on the Marches. Goes by the clock of `list` and by where it looks from.
+pub fn stir(w: &World, list: &mut DrawList) {
+    if list.view.pos.abs().max_element() > crate::terrain::WORLD * 0.5 {
+        return;
+    }
+    let t = list.time;
+    for (i, d) in w.drifts.iter().enumerate() {
+        let up = d.bob * (t * 0.31 + i as f32 * 1.7).sin();
+        list.props.push((d.model, Inst::posed(d.at + Vec3::Y * up, Quat::from_axis_angle(d.axis, t * d.speed) * d.rot, d.scale)));
+    }
+    paperwood::fall(w, list);
+}
+
+/// The air of the place `eye` looks from: how hazy it is, how much of the light one can see in it, how strong
+/// the colours are. The hour and the weather have already had their say.
+pub fn air(eye: Vec3, e: &mut Env) {
+    let p = xz(eye);
+    if p.abs().max_element() > crate::terrain::WORLD * 0.5 {
+        return;
+    }
+    let mut mix = |k: f32, fog: f32, falloff: f32, base: f32, shafts: f32, colour: f32| {
+        e.fog_density = lerp(e.fog_density, e.fog_density * fog, k);
+        e.fog_falloff = lerp(e.fog_falloff, falloff, k);
+        e.fog_base = lerp(e.fog_base, base, k);
+        e.shafts = lerp(e.shafts, e.shafts * shafts, k);
+        e.saturation = lerp(e.saturation, e.saturation * colour, k);
+    };
+    // Under the crowns hangs the dust of old paper, and the sun draws lines through it.
+    mix(smoothstep(205.0, 130.0, p.distance(place::PAPERWOOD)), 3.2, 0.045, crate::terrain::PAPERWOOD_Y, 2.1, 1.02);
+    // Dry and clear between the red walls.
+    let g = ground::at(p);
+    mix(g.red, 0.55, 0.010, 0.0, 1.5, 1.05);
+    // On the moor the ground breathes.
+    mix(g.ash, 3.4, 0.055, 27.0, 0.6, 0.82);
 }
 
 /// The named spots of the Marches (see `docs/ARCHITECTURE.md`), as long as no builder of a place has a
