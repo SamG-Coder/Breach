@@ -190,7 +190,7 @@ async function open(game, all) {
   game.put(show);
   if (one?.alone) {
     app.title();
-    return ui.show(show, one.arg);
+    return ui.show(one.window ?? show, one.arg);
   }
   app.start(() => (game.title = false));
   one?.before?.(app);

@@ -1,0 +1,14 @@
+/* A slip of paper with a question on it: before something is lost, and for a code to copy. */
+.ask { display: grid; place-items: center; background: rgb(var(--glass) / 0.6); }
+.day .ask { background: rgb(60 48 28 / 0.42); }
+.slip { width: min(35rem, 92vw); padding: 1.9rem 2.2rem 1.7rem; box-shadow: var(--lifted); }
+.slip h3 { font: 700 1.7rem/1.2 var(--f-book); text-wrap: balance; }
+.slip p { margin-top: 0.6rem; font: 1.18rem/1.5 var(--f-book); text-wrap: pretty; }
+.slip .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; margin-top: 1.5rem; }
+.slip textarea { display: block; width: 100%; height: 8.6rem; margin-top: 0.9rem; padding: 0.7rem 0.8rem; resize: none; border: 0; border-radius: 0; background: #fff; box-shadow: inset 0 0 0 0.1rem rgb(var(--ink) / 0.6); font: 0.98rem/1.45 var(--f-mono); word-break: break-all; }
+.slip textarea:focus { box-shadow: inset 0 0 0 0.18rem rgb(var(--ink)); outline: none; }
+.slip .word { min-height: 1.5em; margin-top: 0.5rem; font-style: italic; }
+.low .slip { padding: 1.1rem 1.6rem 1rem; }
+.low .slip textarea { height: 5.4rem; }
+.low .slip .two { margin-top: 0.7rem; }
+.touch .slip .btn { min-height: 40px; }
