@@ -1,0 +1,147 @@
+/* Oona's bindery: see bind.js. On the left who speaks and what it would be, on the right her bench, as wide as 63 rem and
+   as high as the picture; --k makes it fit. */
+.bindery { overflow: hidden; color: rgb(var(--paper)); font-stretch: 78%; background: linear-gradient(90deg, rgb(var(--glass) / 0.93) 24%, rgb(var(--glass) / 0.76) 52%, rgb(var(--glass) / 0.82)); }
+.bindery svg { overflow: visible; }
+.bindery header { position: absolute; left: calc(3.4rem + var(--sl)); top: calc(2rem + var(--st)); }
+.bindery h1 { font: 3.1rem/1.05 var(--f-old); color: #fff; }
+.bindery .speaks { position: absolute; left: calc(3.4rem + var(--sl)); top: calc(7.4rem + var(--st)); width: 30rem; display: flex; align-items: center; gap: 1.6rem; }
+.bindery .speaks .face { width: 6.6rem; height: 7.26rem; }
+.bindery .voice > p { font-size: 1.3rem; padding: 1.15rem 2.4rem 1.25rem; }
+.bindery .who { left: 1.9rem; }
+.bindery .speaks-up { animation: comes 0.16s ease-out both; }
+.bindery .about-it { position: absolute; left: calc(3.4rem + var(--sl)); bottom: calc(2rem + var(--sb)); width: 28rem; display: grid; justify-items: start; gap: 0.75rem; font: 500 1.16rem/1.35 var(--f-cond); font-stretch: 82%; }
+.bindery .about-it h2 { display: flex; align-items: center; gap: 0.8rem; font: 700 2.1rem/1.12 var(--f-cond); font-stretch: 76%; color: #fff; }
+.bindery .about-it h2 svg.i { width: 2.4rem; height: 2.4rem; color: rgb(var(--amber)); }
+.bindery .does { font-size: 1.28rem; line-height: 1.38; text-wrap: pretty; }
+.bindery .instead { opacity: 0.86; }
+.bindery .deal { padding: 0.62rem 2.6rem 0.58rem 1.5rem; background: rgb(var(--stamp)); color: #fff; font: 700 1.5rem/1.2 var(--f-cond); font-stretch: 76%; clip-path: var(--shard); }
+.bindery .deal:focus { background: rgb(var(--paper)); color: rgb(var(--ink)); }
+.bindery .deal.sure { background: rgb(var(--amber)); color: rgb(var(--ink)); }
+.bindery .deal.sure:focus { background: rgb(var(--amber)); box-shadow: inset 0 0 0 0.22rem rgb(var(--ink)); }
+.bindery .shut { position: absolute; right: calc(var(--sr) - 0.3rem); top: calc(var(--st) + 0.2rem); z-index: 9; }
+
+/* ------------------------------------------------------------ Her bench */
+
+/* Everything on it is measured from these: how high the books are, how wide the press and the covers, and where the middle of
+   the press is. The rest is arithmetic, so that a phone only has to say other numbers. */
+.bindery .stage { --wide: 63rem; --high: 54rem; --book: 14.2rem; --iron: 18.4rem; --cover: 13rem; --mid: 31.4rem; --side: 3.6rem; --floor: 5.6rem; position: absolute; right: 0; bottom: 0; width: var(--wide); height: var(--high); transform: scale(var(--k, 1)); transform-origin: 100% 100%; }
+.bindery .stage > * { position: absolute; }
+/* One lamp, and it hangs where the work is. */
+.bindery .stage::before { content: ""; position: absolute; left: calc(var(--mid) - 34rem); top: 0; width: 68rem; height: 100%; background: radial-gradient(closest-side, rgb(255 186 104 / 0.24), rgb(255 160 80 / 0.08) 55%, transparent); }
+.bindery .shelf { left: 1.5rem; right: 3rem; top: 1.4rem; height: calc(var(--book) + 3.4rem); transition: opacity 0.4s; }
+.bindery .shelf .row { position: absolute; left: 1.4rem; right: 0; bottom: 1.9rem; display: flex; align-items: flex-end; gap: 0.32rem; }
+.bindery .plank-of { position: absolute; left: 0; right: 0; bottom: 0; height: 2rem; background: linear-gradient(#c08d5c 0 0.55rem, #8a5f3c 0.55rem); box-shadow: inset 0 0 0 0.18rem rgb(var(--ink)), 0 1rem 1.4rem rgb(0 0 0 / 0.5); }
+.bindery .plank-of::before, .bindery .plank-of::after { content: ""; position: absolute; top: 2rem; width: 1.5rem; height: 2.4rem; background: #6f4a2e; box-shadow: inset 0 0 0 0.18rem rgb(var(--ink)); clip-path: polygon(0 0, 100% 0, 100% 35%, 45% 100%, 0 100%); }
+.bindery .plank-of::before { left: 5rem; }
+.bindery .plank-of::after { right: 5rem; }
+.bindery .book-of { height: var(--book); transition: transform 0.16s cubic-bezier(0.3, 0, 0.3, 1.3); }
+.bindery .spine { display: block; height: 100%; width: calc(var(--book) * var(--w)); filter: drop-shadow(0.16rem 0.1rem 0.1rem rgb(0 0 0 / 0.45)); }
+.bindery .thin .spine { filter: brightness(0.55) saturate(0.6); }
+.bindery .gone-out { opacity: 0; }
+.bindery .book-of:focus { transform: translateY(-1.3rem); }
+.bindery .book-of:focus .spine { filter: drop-shadow(0 0 0.1rem rgb(var(--amber))) drop-shadow(0 0 0.7rem rgb(var(--amber) / 0.75)); }
+.bindery .thin:focus .spine { filter: brightness(0.7) saturate(0.6) drop-shadow(0 0 0.12rem rgb(var(--paper))); }
+/* The new one takes its place among the others. */
+.bindery .joins { animation: laid-on 0.3s 0.1s cubic-bezier(0.3, 0, 0.35, 1.2) both; }
+.bindery .no-no { animation: shakes-head 0.28s linear; }
+.bindery .desk-of { left: -1.5rem; right: -3rem; bottom: -2rem; height: calc(var(--floor) + 9rem); background: linear-gradient(rgb(255 226 178 / 0.28) 0 0.3rem, transparent 0.3rem), repeating-linear-gradient(91deg, rgb(40 20 4 / 0.2) 0 0.16rem, transparent 0.16rem 15rem), repeating-linear-gradient(1.2deg, rgb(40 20 4 / 0.13) 0 0.12rem, transparent 0.12rem 1.3rem), radial-gradient(60% 120% at 50% 0, #b98755, #6d4626); box-shadow: 0 -0.2rem 0 rgb(var(--ink)), 0 -1rem 3rem rgb(0 0 0 / 0.5); clip-path: polygon(5% -4rem, 95% -4rem, 100% 100%, 0 100%); }
+.bindery .tools { left: calc(var(--mid) - 9.6rem); bottom: 0.6rem; width: 20rem; height: 5.8rem; filter: drop-shadow(0.15rem 0.3rem 0.15rem rgb(0 0 0 / 0.4)); }
+.bindery .press-box { left: calc(var(--mid) - var(--iron) / 2); bottom: var(--floor); width: var(--iron); height: calc(var(--iron) * 1.3333); filter: drop-shadow(0.4rem 0.6rem 0.6rem rgb(0 0 0 / 0.45)); }
+.bindery .press { width: 100%; height: 100%; }
+.bindery .ram { transition: transform 0.7s cubic-bezier(0.4, 0, 0.3, 1); }
+.bindery .place { bottom: calc(var(--floor) + 0.9rem); width: var(--cover); height: calc(var(--cover) * 1.2841); transition: transform 0.45s cubic-bezier(0.45, 0, 0.25, 1), opacity 0.2s; transform-origin: 50% 100%; }
+.bindery .place.a { left: var(--side); --to: calc(var(--mid) - var(--side) - var(--cover) / 2); }
+.bindery .place.b { right: var(--side); --to: calc(var(--mid) - var(--wide) + var(--side) + var(--cover) / 2); }
+.bindery .cover { width: 100%; height: 100%; filter: drop-shadow(0.35rem 0.6rem 0.4rem rgb(0 0 0 / 0.45)); cursor: pointer; }
+.bindery .empty-place { position: absolute; inset: 0.6rem 1rem 0.2rem 0.4rem; display: grid; place-items: center; border: 0.16rem dashed rgb(var(--paper) / 0.5); color: rgb(var(--paper) / 0.86); font-size: 2.2rem; text-align: center; }
+.bindery .laid-down { animation: laid-on 0.26s cubic-bezier(0.3, 0, 0.35, 1.2) both; }
+@keyframes laid-on { from { opacity: 0; transform: translateY(-6rem) rotate(-5deg); } }
+
+/* First they come closer, then they are sewn, then they are pressed, and then there is one. */
+.bindery:is(.close-up, .up-again) .shelf { opacity: 0.25; }
+.bindery.close-up .place.a { transform: translateX(calc(var(--to) - var(--cover) * 0.47)); }
+.bindery.close-up .place.b { transform: translateX(calc(var(--to) + var(--cover) * 0.47)); }
+.bindery.sews .place { animation: tugs 0.5s ease-in-out infinite; }
+@keyframes tugs { 50% { translate: 0 -0.14rem; } }
+.bindery .sewing { left: calc(var(--mid) - var(--cover) / 2); bottom: calc(var(--floor) + 0.9rem); width: var(--cover); height: calc(var(--cover) * 1.25); opacity: 0; transition: opacity 0.12s; pointer-events: none; }
+.bindery.sews .sewing { opacity: 1; }
+.bindery .yarn { fill: none; stroke: #c22d1c; stroke-width: 4.4; stroke-linecap: round; stroke-dasharray: 1; filter: drop-shadow(0.04rem 0.08rem 0 rgb(var(--ink) / 0.7)); }
+.bindery.goes-in .place { --up: calc(var(--iron) * -0.115); }
+.bindery.goes-in .place.a { transform: translate(calc(var(--to) - 0.5rem), var(--up)) scale(0.8, 0.4); }
+.bindery.goes-in .place.b { transform: translate(calc(var(--to) + 0.5rem), calc(var(--up) + 0.3rem)) scale(0.8, 0.4); }
+.bindery.down .ram { transform: translateY(92px); transition: transform 0.13s cubic-bezier(0.7, 0, 1, 0.7); }
+.bindery.down .place.a { transform: translate(var(--to), var(--up)) scale(1.02, 0.2); transition: transform 0.1s 0.06s; }
+.bindery.down .place.b { transform: translate(var(--to), var(--up)) scale(1.02, 0.2); transition: transform 0.1s 0.06s; }
+.bindery.jolts .stage { animation: jolts 0.32s linear; }
+@keyframes jolts { 20% { translate: 0 0.9rem; } 45% { translate: 0 -0.5rem; } 70% { translate: 0 0.25rem; } }
+.bindery .scraps { left: var(--mid); bottom: calc(var(--floor) + 5rem); }
+.bindery .scraps b { position: absolute; font: 700 2rem/1 var(--f-type); color: rgb(var(--paper)); text-shadow: 0 0 0.15rem rgb(var(--ink)), 0 0 0.15rem rgb(var(--ink)); opacity: 0; animation: falls-out 1.25s calc(0.04s + var(--d)) cubic-bezier(0.15, 0.7, 0.4, 1) both; }
+@keyframes falls-out { 0% { opacity: 1; transform: none; } 45% { opacity: 1; transform: translate(calc(var(--x) * 0.75), var(--y)) rotate(calc(var(--r) * 0.6)); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); } 100% { opacity: 0; transform: translate(var(--x), 9rem) rotate(var(--r)); } }
+.bindery.up-again .ram { transform: none; transition: transform 0.7s cubic-bezier(0.4, 0, 0.3, 1); }
+.bindery.up-again .place { opacity: 0; transition: none; }
+
+/* The new one. Whoever types moves the book and not the type, because that is how the machine works. */
+.bindery .result { --long: 40rem; left: calc(var(--mid) - var(--long) / 2); bottom: calc(var(--floor) + var(--iron) * 0.142); width: var(--long); height: calc(var(--long) * 0.2375); opacity: 0; transform: scale(0.36, 0.3); transform-origin: 50% 100%; pointer-events: none; }
+.bindery.up-again .result { opacity: 1; }
+.bindery.shows .result { transform: translateY(-4rem) scale(1.18); transition: transform 0.55s cubic-bezier(0.3, 0, 0.2, 1.12); }
+.bindery.shows .press-box, .bindery.shows .tools { filter: brightness(0.4) saturate(0.7); transition: filter 0.4s; }
+.bindery .carriage { position: absolute; inset: 0; --fs: min(2.5rem, (var(--long) * 0.56 - 2.8rem) / var(--of, 10) / 0.602); --ch: calc(var(--fs) * 0.602); translate: calc((var(--of, 0) / 2 - var(--n, 0)) * var(--ch)) 0; transition: translate 0.06s linear; }
+.bindery:not(.shows) .carriage { translate: 0 0; }
+.bindery.home .carriage { transition: translate 0.34s cubic-bezier(0.4, 0, 0.3, 1); }
+.bindery .back { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0.5rem 1rem 0.8rem rgb(0 0 0 / 0.5)); }
+.bindery .label-of { position: absolute; left: 50%; top: 50%; translate: -50% -46%; padding: 0.62rem 1.1rem 0.5rem; background: var(--grain), #fbf7ea; box-shadow: 0 0 0 0.12rem rgb(var(--ink)), 0 0 0 0.3rem #fbf7ea, 0 0 0 0.4rem rgb(var(--ink)); color: rgb(var(--ink)); font: 700 var(--fs)/1.3 var(--f-type); white-space: nowrap; min-width: 13rem; min-height: calc(var(--fs) * 1.3 + 1.12rem); text-align: center; }
+.bindery .label-of i { display: inline-block; width: var(--ch); font-style: normal; opacity: 0; }
+.bindery .label-of .typed { opacity: 1; animation: struck 0.09s ease-out; }
+@keyframes struck { from { transform: scale(1.5) translateY(-0.12em); filter: blur(0.03em); } }
+.bindery .guide { position: absolute; left: 50%; top: 50%; width: 3rem; height: 3rem; margin: 3.1rem -1.5rem 0; opacity: 0; background: linear-gradient(#c9cfdb, #7f8797); clip-path: polygon(0 100%, 0 30%, 34% 0, 40% 0, 50% 26%, 60% 0, 66% 0, 100% 30%, 100% 100%); transition: opacity 0.2s; }
+.bindery.shows:not(.home) .guide { opacity: 1; }
+.bindery .strikes { animation: strikes 0.09s ease-out; }
+@keyframes strikes { 40% { transform: translateY(-1rem); } }
+.bindery .result::before { content: ""; position: absolute; inset: -9rem -4rem; background: radial-gradient(closest-side, rgb(var(--amber) / 0.5), rgb(var(--amber) / 0.12) 60%, transparent); opacity: 0; transition: opacity 0.5s; }
+.bindery.home .result::before { opacity: 1; }
+.bindery[data-stage="done"] .result { animation: rests 5s ease-in-out infinite; }
+@keyframes rests { 50% { translate: 0 -0.5rem; } }
+
+.bindery[data-stage="work"] .about-it { opacity: 0; }
+
+/* ------------------------------------------------------------ A phone on its side */
+
+.low .bindery header { left: var(--sl); top: calc(0.3rem + var(--st)); }
+.low .bindery h1 { font-size: 1.8rem; }
+.low .bindery .speaks { left: var(--sl); top: calc(2.9rem + var(--st)); width: 21.4rem; gap: 1.1rem; }
+.low .bindery .book-of:focus { transform: translateY(-0.7rem); }
+.low .bindery .speaks .face { width: 3.7rem; height: 4.07rem; }
+.low .bindery .voice > p { font-size: 1.06rem; line-height: 1.22; padding: 1.1rem 1.4rem 0.75rem; }
+.low .bindery .who { font-size: 0.92rem; left: 1rem; top: -0.55rem; }
+.low .bindery .about-it { left: var(--sl); bottom: calc(0.5rem + var(--sb)); width: 21rem; gap: 0.4rem; }
+.low .bindery .about-it h2 { font-size: 1.5rem; }
+.low .bindery .about-it h2 svg.i { width: 1.7rem; height: 1.7rem; }
+.low .bindery .does { font-size: 1.08rem; line-height: 1.28; }
+.low .bindery .instead { font-size: 1rem; }
+.low .bindery .deal { min-height: 44px; font-size: 1.3rem; padding: 0 2.1rem 0 1.2rem; }
+.low .bindery .stage { --wide: 44rem; --high: 30.8rem; --book: 11rem; --iron: 10rem; --cover: 8rem; --mid: 21rem; --side: 3rem; --floor: 1.4rem; }
+.low .bindery .shelf { left: 0; right: 0.6rem; top: 1rem; height: calc(var(--book) + 1.4rem); }
+.low .bindery .shelf .row { left: 0.6rem; bottom: 1.15rem; gap: 0.3rem; }
+.low .bindery .plank-of { height: 1.2rem; }
+.low .bindery .plank-of::before, .low .bindery .plank-of::after { display: none; }
+.low .bindery .tools { display: none; }
+.low .bindery .result { --long: 27rem; }
+.low .bindery .guide { width: 2.1rem; height: 2.1rem; margin: 2.15rem -1.05rem 0; }
+.low .bindery .label-of { min-width: 9rem; }
+.low .bindery .empty-place { font-size: 1.5rem; }
+.bindery .shut { color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bindery :is(.speaks-up, .laid-down, .joins, .no-no, .strikes, .typed, .scraps b) { animation: none; }
+  .bindery .scraps { display: none; }
+  .bindery.jolts .stage, .bindery.sews .place, .bindery[data-stage="done"] .result { animation: none; }
+  .bindery :is(.ram, .place, .result, .carriage) { transition: opacity 0.2s !important; }
+  .bindery .carriage { translate: 0 0 !important; }
+  .bindery .guide { display: none; }
+}
+html.still .bindery :is(.speaks-up, .laid-down, .joins, .no-no, .strikes, .typed) { animation: none; }
+html.still .bindery .scraps { display: none; }
+html.still .bindery.jolts .stage, html.still .bindery.sews .place, html.still .bindery[data-stage="done"] .result { animation: none; }
+html.still .bindery :is(.ram, .place, .result, .carriage) { transition: opacity 0.2s !important; }
+html.still .bindery .carriage { translate: 0 0 !important; }
+html.still .bindery .guide { display: none; }
