@@ -1,131 +1,36 @@
-warning: unused import: `*`
-  --> crates/core/src/looks/extras.rs:12:27
-   |
-12 | use crate::rig::{bone::*, *};
-   |                           ^
-   |
-   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
-
-warning: unused variable: `whole`
-   --> crates/core/src/looks/work.rs:274:9
-    |
-274 |     let whole = coat.clone();
-    |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_whole`
-    |
-    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
-
-warning: fields `length` and `coiled` are never read
-  --> crates/core/src/looks/hairs.rs:18:9
-   |
-15 | pub struct Style {
-   |            ----- fields in this struct
-...
-18 |     pub length: u8,
-   |         ^^^^^^
-19 |     /// It grows in coils.
-20 |     pub coiled: bool,
-   |         ^^^^^^
-   |
-   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
-
-warning: function `find` is never used
-  --> crates/core/src/looks/hairs.rs:59:8
-   |
-59 | pub fn find(name: &str) -> u8 {
-   |        ^^^^
-
-warning: constant `BORN` is never used
-  --> crates/core/src/looks/skin.rs:46:11
-   |
-46 | pub const BORN: usize = 12;
-   |           ^^^^
-
-warning: constant `GROWN` is never used
-  --> crates/core/src/looks/skin.rs:91:11
-   |
-91 | pub const GROWN: usize = 10;
-   |           ^^^^^
-
-warning: function `gloves` is never used
-   --> crates/core/src/looks/wear.rs:142:8
-    |
-142 | pub fn gloves(b: &mut Body, m: Mat, up: f32, curl: f32, fingers: bool) {
-    |        ^^^^^^
-
-warning: function `around` is never used
-   --> crates/core/src/looks/wear.rs:158:8
-    |
-158 | pub fn around(from: Vec3, to: Vec3, t: f32, r: f32) -> Vec<Vec3> {
-    |        ^^^^^^
-
-warning: function `guards` is never used
-   --> crates/core/src/looks/wear.rs:165:8
-    |
-165 | pub fn guards(b: &mut Body, bones: ([u8; 2], [u8; 2]), at: (f32, f32), r: (f32, f32), m: Mat, edge: Mat) {
-    |        ^^^^^^
-
-warning: function `mantle` is never used
-   --> crates/core/src/looks/wear.rs:259:8
-    |
-259 | pub fn mantle(b: &mut Body, from: f32, to: f32, len: &dyn Fn(f32) -> f32, out: Mat, inside: Mat, trim: Option<(Mat, f32)>, cords: &...
-    |        ^^^^^^
-
-warning: function `wraps` is never used
-   --> crates/core/src/looks/wear.rs:343:8
-    |
-343 | pub fn wraps(b: &mut Body, on: &Field, from: Vec3, to: Vec3, r: f32, n: usize, w: f32, m: Mat) {
-    |        ^^^^^
-
-warning: function `strap` is never used
-   --> crates/core/src/looks/wear.rs:430:8
-    |
-430 | pub fn strap(b: &mut Body, on: &Field, x: f32, w: f32, m: Mat) {
-    |        ^^^^^
-
-  0 Crop                159 ms  83396 triangles  53 joints  393CCBKC4C0846NE2PBEP82Q0K0R2WA3KMK
-  1 Side part           152 ms  77096 triangles  53 joints  393CCBKC4C084WF3ZASFXCQRZY0ZETA3KMC
-  2 Swept back          152 ms  75116 triangles  53 joints  393CCBKC4C085J8SVZ7H4HCTZ916TRA3KMN
-  3 Curtains            154 ms  79076 triangles  53 joints  393CCBKC4C08682FRKNJBP1WYM1E6PA3KM1
-  4 Tousled             159 ms  90452 triangles  53 joints  393CCBKC4C086XW5N83KJTPYXZ1NJMA3KMM
-  5 Spikes              152 ms  75296 triangles  53 joints  393CCBKC4C087KNVHWHMSZC0XA1WYJA3KM7
-  6 Bob                 153 ms  74072 triangles  53 joints  393CCBKC4C0889FHEGZP1412WN24AGA3KMY
-  7 Shag                157 ms  85016 triangles  53 joints  393CCBKC4C088Z97B5DQ88P4W02BPEA3KM1
-  8 Long, cut straight  153 ms  76412 triangles  68 joints  393CCBKC4C089N2X7SVRFDB6VB2K2CA3KMB
-  9 Long waves          159 ms  89336 triangles  68 joints  393CCBKC4C08AAWK4E9SPJ08TP2TEAA3KM6
- 10 High tail           153 ms  80180 triangles  58 joints  393CCBKC4C08B0P912QTXPNAT131T8A3KMP
- 11 Low tail            153 ms  78920 triangles  58 joints  393CCBKC4C08BPFYXQ5W4VACSC3966A3KMJ
- 12 Two tails           157 ms  84344 triangles  63 joints  393CCBKC4C08CC9MTBKXBZZERQ3GJ4A3KMR
- 13 One braid           155 ms  79448 triangles  58 joints  393CCBKC4C08D23AQ01YK4MGR23QY2A3KME
- 14 Topknot             151 ms  77068 triangles  53 joints  393CCBKC4C08DQX0KMFZT99JQD3ZA0A3KMZ
- 15 Undercut            153 ms  76276 triangles  53 joints  393CCBKC4C08EDPPG8Y11DYMPR46NYA3KMJ
- 16 Bun and pencil      158 ms  81134 triangles  53 joints  393CCBKC4C08F3GCCXC28JKPP34E1WA3KMK
- 17 Shaved              148 ms  67508 triangles  53 joints  393CCBKC4C08FSA29HT3FQ8RNE4NDTA3KMB
- 18 Headscarf           170 ms  74684 triangles  58 joints  393CCBKC4C08GF3R6684PVXTMS4WSRA3KMQ
- 19 Afro                151 ms  74150 triangles  53 joints  393CCBKC4C08H4XE2TP5Y0JWM4545PA3KMR
- 20 Short coils         149 ms  70952 triangles  53 joints  393CCBKC4C08HTQ3ZF47557YKF5BHMA3KMX
- 21 Twists              164 ms 103940 triangles  53 joints  393CCBKC4C08JGGSW3J8C9X0JT5JXJA3KMK
- 22 Locs                165 ms 103818 triangles  81 joints  393CCBKC4C08K6AFRR09KEJ2J55T9GA3KMM
- 23 Cornrows and a puff  154 ms  84840 triangles  53 joints  393CCBKC4C08KW45NCEATK74HG61NEA3KM3
- 24 Two puffs           153 ms  81488 triangles  53 joints  393CCBKC4C08MHXVJ0WC1QW6GV691CA3KMF
- 25 Long braids         172 ms 106864 triangles  81 joints  393CCBKC4C08N7QHENAD8WH8G66GDAA3KMQ
- 26 Ringlets            168 ms 107522 triangles  81 joints  393CCBKC4C08NXH7B9REG16AFH6QS8A3KMT
- 27 Paper crown         159 ms  92560 triangles  53 joints  393CE0FDBFZSHH9YZHCSH4XAANPZE0A3KMX
- 28 Welding mask        170 ms  94056 triangles  53 joints  393CFNBEJKZC0Y2PMAC1HAN0KYRQE0A3KMD
- 29 Tea cosy            167 ms 102448 triangles  53 joints  393CHA7FSQYYGAVE93B9HGCPX7TFE0A3KMK
- 30 Lampshade           160 ms  96688 triangles  53 joints  393CJZ3H0VYGZQM5XWAHHP4D6GW7E0A3KM1
- 31 Diving helmet       170 ms 102560 triangles  53 joints  393CMKZJ7ZY3F4CXJN9SHVW3FSXZE0A3KM0
- 32 Wreath of wheat     168 ms 103162 triangles  53 joints  393CP8VKF3XNYH5N7E91J1KSS2ZQE0A3KMD
- 33 Traffic cone        160 ms  91604 triangles  53 joints  393CQXQMP7X8DXYCW789J7BG2C1FE0A3KMY
- 34 Fur hat             180 ms 101598 triangles  53 joints  393CSJKNXBWTXAQ4H07HJD36BN37E0A3KMX
- 35 Pointed             149 ms  74324 triangles  53 joints  393CCBKDQY4PG5ZQDKDYPYMC1Q4N24A3KM8
- 36 Long                149 ms  74324 triangles  53 joints  393CCBKFBG95ZK1K9QAEB7D80QMHE4A3KMY
- 37 Drooping            149 ms  74364 triangles  53 joints  393CCBKGZ2DNF03F5V6XZG63ZR4DT4A3KMC
- 38 Cat                 150 ms  74544 triangles  53 joints  393CCBKJJMJ4YD5B1Z3DKRYZYRMA64A3KM4
- 39 Goat                150 ms  74364 triangles  53 joints  393CCBKM66PMDT76Y2ZX81QVXS46J4A3KMA
- 40 Fins                151 ms  74604 triangles  53 joints  393CCBKNSRV3X792T6WCWAGQWSM2Y4A3KM6
- 41 Moth feelers        151 ms  77372 triangles  53 joints  393CCBKQDAZKCMAYPARWGK9KVT3ZA4A3KM7
-slowest: Fur hat with 180 ms
+Person(Regards) 250.392628ms: 109626 triangles, 75 joints
+Gear(Pen) 1.198704ms: 2234 triangles, 1 joints
+Person(RegardsBare) 252.172691ms: 110674 triangles, 75 joints
+Person(Wick) 205.410018ms: 139140 triangles, 170 joints
+Gear(Candlestaff) 2.536266ms: 4702 triangles, 1 joints
+Person(Vantage) 234.298223ms: 125900 triangles, 115 joints
+Gear(Vantage) 2.714176ms: 5886 triangles, 1 joints
+Gear(CraneBody) 94.502µs: 140 triangles, 1 joints
+Gear(CraneWing) 132.44µs: 176 triangles, 1 joints
+Gear(CraneNeck) 140.542µs: 244 triangles, 1 joints
+Gear(CraneTail) 64.158µs: 112 triangles, 1 joints
+Gear(CraneWingLeft) 124.238µs: 178 triangles, 1 joints
+Gear(CrookedWing) 119.731µs: 170 triangles, 1 joints
+Gear(Quarter0) 327.486µs: 572 triangles, 1 joints
+Gear(Quarter1) 261.776µs: 490 triangles, 1 joints
+Gear(Quarter2) 441.668µs: 694 triangles, 1 joints
+Gear(Quarter3) 309.628µs: 572 triangles, 1 joints
+Gear(Scar0) 20.922µs: 32 triangles, 1 joints
+Gear(Scar1) 37.667µs: 64 triangles, 1 joints
+Gear(Scar2) 27.892µs: 48 triangles, 1 joints
+Gear(Scar3) 103.506µs: 192 triangles, 1 joints
+Gear(StampMark) 163.727µs: 240 triangles, 1 joints
+Gear(Kite) 811.187µs: 1340 triangles, 1 joints
+Gear(PaperShield) 1.510515ms: 2596 triangles, 1 joints
+Gear(PaperLantern) 986.222µs: 1682 triangles, 1 joints
+Gear(SmallCrane) 52.66µs: 52 triangles, 1 joints
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/b0.png
-wrote .work/out/b1.png
-wrote .work/out/b2.png
+wrote .work/out/n00.png
+wrote .work/out/n01.png
+wrote .work/out/n02.png
+wrote .work/out/n03.png
+wrote .work/out/n04.png
+wrote .work/out/n05.png
+wrote .work/out/n06.png
+wrote .work/out/n07.png
+wrote .work/out/n08.png
