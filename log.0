@@ -1,22 +1,15 @@
-built   8.366853ms: 124 models, 2 placed
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-2 lights, 472 moving
-wrote .work/out/ante0.png
-2 lights, 120 moving
-wrote .work/out/ante1.png
-2 lights, 120 moving
-wrote .work/out/ante2.png
-2 lights, 120 moving
-wrote .work/out/ante3.png
-2 lights, 120 moving
-wrote .work/out/ante4.png
-2 lights, 120 moving
-wrote .work/out/ante5.png
-2 lights, 110 moving
-wrote .work/out/ante6.png
-2 lights, 130 moving
-wrote .work/out/ante7.png
-4 lights, 130 moving
-wrote .work/out/ante8.png
-2 lights, 438 moving
-wrote .work/out/ante9.png
+
+running 12 tests
+............
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.04s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
