@@ -254,23 +254,18 @@ fn cut(px: vec2f, fade: f32) -> bool {
 
   if (mdl == 5u) {
     // Boulders: from three sides, so nothing stretches and all of them have the same grain.
-    // With the layer for gravel it is a cliff, cut like a cake: `strata` knows its colours, and the
-    // coordinates say how red it is and how much of it is slate.
-    let cake = layer == 4;
-    let grain = select(layer, 3, cake);
     let q = v.wpos * 0.115;
     var w = max(abs(n) - 0.30, vec3f(0.0));
     w *= w;
     w /= w.x + w.y + w.z;
-    let a = lay_grad(grain, q.zy, gx.zy, gy.zy);
-    let b = lay_grad(grain, q.xz + 0.37, gx.xz, gy.xz);
-    let c = lay_grad(grain, q.xy + 0.71, gx.xy, gy.xy);
+    let a = lay_grad(layer, q.zy, gx.zy, gy.zy);
+    let b = lay_grad(layer, q.xz + 0.37, gx.xz, gy.xz);
+    let c = lay_grad(layer, q.xy + 0.71, gx.xy, gy.xy);
     t.alb = a.alb * w.x + b.alb * w.y + c.alb * w.z;
     t.r = a.r * w.x + b.r * w.y + c.r * w.z;
     t.ao = a.ao * w.x + b.ao * w.y + c.ao * w.z;
     // Planes first, grain second.
     if (layer == 3) { t.alb = mix(t.alb, vec3f(0.400, 0.380, 0.410), 0.45); }
-    if (cake) { t.alb = strata(v.wpos, v.uv.x, v.uv.y) * mix(vec3f(1.0), t.alb / 0.42, 0.55 * smoothstep(420.0, 60.0, distance(v.wpos, frame.cam.xyz))); }
     nt = normalize(n + vec3f(0.0, a.n.yx) * w.x + vec3f(b.n.x, 0.0, b.n.y) * w.y + vec3f(c.n, 0.0) * w.z);
     if (metal > 0.0) {
       // Moss: on top, and in tongues down the sides. What counts is how deep below the top it is.

@@ -1,1 +1,1 @@
-shot props .work/out/m%.png 'what=paper birch a,paper birch c,fallen birch,pages,sealcap,drift' yaw=0.0 pitch=-0.05 hour=10 size=700,700 fast=1 warm=4
+shot office .work/out/of_f%.png what=last,evening,storm,outage,exit,rows,lastdesk,gold fast=1 warm=4
