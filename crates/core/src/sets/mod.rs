@@ -14,6 +14,7 @@ pub mod archive;
 pub mod flat;
 pub mod office;
 pub mod roof;
+pub mod spots;
 pub mod street;
 pub mod tram;
 
@@ -34,6 +35,10 @@ impl Zone {
     /// One of the places by day, where nobody fights.
     pub fn real(self) -> bool {
         matches!(self, Zone::Tram | Zone::Street | Zone::Office | Zone::Roof | Zone::Flat)
+    }
+    /// What scripts and tools call it.
+    pub fn key(self) -> &'static str {
+        ZONES.iter().find(|z| z.0 == self).map_or("marches", |z| z.1)
     }
 }
 
@@ -67,6 +72,11 @@ pub const ZONES: [(Zone, &str, Vec3); 7] = [
 
 pub fn zone(p: Vec3) -> Zone {
     ZONES.iter().find(|z| Vec2::new(p.x - z.2.x, p.z - z.2.z).length() < 1200.0).map_or(Zone::Marches, |z| z.0)
+}
+
+/// One of the places off the map.
+pub fn inside(p: Vec3) -> bool {
+    zone(p) != Zone::Marches
 }
 
 /// Height of the floor there. Nothing on the Marches, which have their own.
