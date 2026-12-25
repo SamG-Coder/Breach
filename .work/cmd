@@ -1,1 +1,1 @@
-shot place .work/out/d%.png at=archive 'eye=0,9.2,32.0;2.6,2.6,12.4;-3.0,2.5,9.6;0.9,2.3,2.2;0,2.6,-61.5' 'look=0,4.6,0;-5.4,2.4,2.0;10.5,1.6,4.4;0,3.6,-30;0,3.9,-79' fast=1 warm=4
+shot folk .work/out/things3.png things=mug,tray,torch,note,broom,chopsticks,officestamp,lantern,visor,headphones,crutch,keyring,coat,ladder tile=300,300 fast=1 warm=4
