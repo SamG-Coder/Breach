@@ -45,8 +45,6 @@ impl Elem {
 
 pub const EMBER: Vec3 = Vec3::new(3.4, 1.72, 0.34);
 pub const SYSTEM: Vec3 = Vec3::new(0.35, 1.5, 3.4);
-/// The red of a stamp that has just come down.
-pub const STAMP: Vec3 = Vec3::new(3.6, 0.52, 0.16);
 
 /// One particle on its way.
 #[derive(Clone, Copy)]
