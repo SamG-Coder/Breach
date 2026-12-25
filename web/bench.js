@@ -102,7 +102,19 @@ class Cardboard {
       this.painted ??= scene(this.pic, w, h);
       this.g.drawImage(this.painted, 0, 0);
     }
-    if (this.still !== undefined) ink(this.g, w, h, this.still);
+    if (this.still === undefined) return;
+    // Drawn anew in ink, once for each of them.
+    if (this.inked?.n !== this.still) {
+      const c = document.createElement('canvas');
+      [c.width, c.height] = [w, h];
+      const one = this.what?.answers?.page?.panels?.find((p) => p.i === this.still);
+      const g = c.getContext('2d', { willReadFrequently: true });
+      if (one?.pair) scene('nobody', w, h, g);
+      else g.drawImage(this.canvas, 0, 0);
+      ink(g, w, h, one?.ink);
+      this.inked = { n: this.still, c };
+    }
+    this.g.drawImage(this.inked.c, 0, 0);
   }
   hud(w, h) {
     if (this.title) return JSON.stringify({ m: 'title', mood: 'title', hum: {}, relieved: +(q.get('relieved') ?? 0), ...parse(q.get('h')) });
@@ -137,7 +149,8 @@ class Cardboard {
     const words = line.split(' ');
     for (let n = words.length; n > 0; n--) {
       const key = words.slice(0, n).join(' ');
-      if (!(key in book)) continue;
+      // `desk done` puts the desk away; it does not ask what is on it.
+      if (!(key in book) || (n === 1 && words[1] === 'done')) continue;
       const x = book[key];
       const r = typeof x === 'function' ? x(line, this) : x;
       if (r === undefined) break;
@@ -211,22 +224,30 @@ function list(all) {
 
 // ------------------------------------------------------------ Something flat to stand behind it
 
-/** What the real engine does with ink and paper, roughly. */
-function ink(g, w, h, seed) {
-  g.save();
-  g.globalCompositeOperation = 'saturation';
-  g.fillStyle = '#888';
-  g.fillRect(0, 0, w, h);
-  g.globalCompositeOperation = 'hard-light';
-  g.fillStyle = seed % 2 ? '#e9e2d4' : '#6d675f';
-  g.fillRect(0, 0, w, h);
-  g.restore();
+/** What the real engine does with ink and paper, roughly: black, dots, and paper. A memory is only lines. */
+function ink(g, w, h, how = 'now') {
+  const d = g.getImageData(0, 0, w, h);
+  const px = d.data;
+  const light = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) light[i] = (px[i * 4] * 0.35 + px[i * 4 + 1] * 0.45 + px[i * 4 + 2] * 0.2) / 255;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const l = light[i];
+      const edge = x > 0 && y > 0 && Math.abs(l - light[i - 1]) + Math.abs(l - light[i - w]) > 0.05;
+      const [u, v] = [(x + y) % 7, (x - y + 7000) % 7];
+      const dots = (u - 3) ** 2 + (v - 3) ** 2 < 15 * Math.max(0, 0.5 - l) * 1.9;
+      const on = how === 'memory' ? edge : l < 0.17 || edge || (l < 0.5 && dots);
+      const [a, b, c] = on ? [20, 21, 31] : [253, 250, 243];
+      [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]] = [a, b, c];
+    }
+  g.putImageData(d, 0, 0);
 }
 
-function scene(name, w, h) {
-  const c = document.createElement('canvas');
-  [c.width, c.height] = [w, h];
-  const g = c.getContext('2d');
+function scene(name, w, h, on = null) {
+  const c = on?.canvas ?? document.createElement('canvas');
+  if (!on) [c.width, c.height] = [w, h];
+  const g = on ?? c.getContext('2d');
   const die = luck(9);
   const wash = (stops, y0 = 0, y1 = h) => {
     const l = g.createLinearGradient(0, y0, 0, y1);
@@ -272,7 +293,11 @@ function scene(name, w, h) {
     g.ellipse(X, Y - 0.93 * k, 0.078 * k, 0.066 * k, 0, 0, 7);
     g.fill();
   };
-  if (name === 'white') wash([[0, '#ffffff'], [1, '#e8eef2']]);
+  if (name === 'nobody') {
+    // Somebody standing before nothing at all, for the cut-out.
+    wash([[0, '#fdfaf3'], [1, '#fdfaf3']]);
+    body(0.5, 0.99, 0.97, '#4c6f86', { hair: '#17161f', skin: '#b98a68', legs: '#2c3140' });
+  } else if (name === 'white') wash([[0, '#ffffff'], [1, '#e8eef2']]);
   else if (name === 'dark') wash([[0, '#05060c'], [1, '#0d0f1a']]);
   else if (name === 'chart') {
     wash([[0, '#e9d9b4'], [1, '#dcc695']]);

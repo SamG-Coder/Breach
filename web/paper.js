@@ -128,8 +128,9 @@ export function signature(name) {
  * numbers in the margin, and the same keys: whoever has read one by day can read the other by night.
  *
  * `kind`: `contract` or `oath`. `clauses`: `[{n, t, s, why}]` as the core sends them; `s` only means
- * something on an oath, `why` (it was stamped, and bounced off) on both. With `pick` the clauses are
- * buttons with `data-clause`.
+ * something on an oath, `why` (it was stamped, and bounced off) on both, and `case` is the number of the case
+ * that taught it, which goes into the margin in one's own hand. With `pick` the clauses are buttons with
+ * `data-clause`.
  */
 export function deed({ kind = 'contract', no = '', title = '', sub = '', clauses = [], foot = '', pick = false }) {
   const oath = kind === 'oath';
@@ -139,7 +140,7 @@ export function deed({ kind = 'contract', no = '', title = '', sub = '', clauses
     // What nobody has read yet is blacked out, as long as a sentence usually is.
     const words = hidden ? `<span class="black" aria-label="${s === 'torn' ? 'Torn off' : 'Not known yet'}">${[38, 27, 33].map((w, i) => `<i style="width:${w + ((c.n * 7 + i * 5) % 9)}%"></i>`).join('')}</span>` : lean(c.t);
     const tag = pick ? 'button' : 'div';
-    return `<li class="is-${s}${hidden ? ' hidden' : ''}" data-n="${c.n}"><${tag} class="clause" ${pick ? `data-clause="${c.n}"` : ''}><span class="no">${oath ? seal(c.n, s) : c.n}</span><span class="words">${words}</span></${tag}>${c.why ? `<p class="why">${lean(c.why)}</p>` : ''}</li>`;
+    return `<li class="is-${s}${hidden ? ' hidden' : ''}" data-n="${c.n}"><${tag} class="clause" ${pick ? `data-clause="${c.n}"` : ''}><span class="no">${oath ? seal(c.n, s) : c.n}</span><span class="words">${words}</span></${tag}>${c.case ? `<p class="taught">${hand(`case ${c.case}`)}</p>` : ''}${c.why ? `<p class="why">${lean(c.why)}</p>` : ''}</li>`;
   };
   const el = make(`deed ${kind}`, `<div class="leafs"><div class="sheet"><header>${no ? `<small>${esc(no)}</small>` : ''}<h2>${esc(title)}</h2>${sub ? `<p>${lean(sub)}</p>` : ''}</header><ol>${clauses.map(row).join('')}</ol>${foot ? `<footer>${foot}</footer>` : ''}</div></div>`, 'article');
   if (oath) el.querySelector('.sheet').style.clipPath = ragged(clauses.length * 17 + title.length, 0.3, clauses.at(-1)?.s === 'torn' ? 'trl' : 'trbl');

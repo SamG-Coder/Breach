@@ -110,7 +110,11 @@ const HANDS = {
   nell: { lean: 0.02, wide: 1.02, calm: 0.8, pen: 1.55, hop: 0.3, caps: 0.74 },
   tam: { lean: -0.05, wide: 1.1, calm: 0.2, pen: 2.5, hop: 1.1 },
   halvard: { lean: 0.32, wide: 0.94, calm: 0.72, pen: 1.35, hop: 0.24 },
+  dom: { lean: 0.44, wide: 0.93, calm: 0.62, pen: 1.55, hop: 0.34, tall: 0.88 },
   sol: { lean: 0.12, wide: 0.96, calm: 0.4, pen: 2.2, hop: 0.7 },
+  gwen: { lean: -0.09, wide: 1.13, calm: 0.92, pen: 1.8, hop: 0.12, tall: 0.94 },
+  osman: { lean: 0.08, wide: 1.06, calm: 0.25, pen: 2.05, hop: 0.95 },
+  bea: { lean: 0.17, wide: 0.98, calm: 0.88, pen: 1.45, hop: 0.2 },
 };
 const EM = 22;
 const NUM = /-?(?:\d+\.?\d*|\.\d+)/g;
@@ -140,7 +144,7 @@ function lay(word, who, seed) {
     const k = small ? h.caps : 1;
     // Every letter comes out a little different, and the line under them is a memory of a line.
     const kx = k * h.wide * (1 + (die() - 0.5) * 0.16 * (0.4 + wild));
-    const ky = k * (1 + (die() - 0.5) * 0.15 * (0.4 + wild));
+    const ky = k * (h.tall ?? 1) * (1 + (die() - 0.5) * 0.15 * (0.4 + wild));
     base = base * 0.6 + (die() - 0.5) * 2 * h.hop;
     out.push({ d: place(parse(d), x, base, kx, ky, h.lean, 0.42 * (0.35 + wild), die), at: x, y: base, w: h.pen * (0.9 + 0.22 * die()), c });
     x += w * kx + 0.9 * h.wide + (die() - 0.5) * 0.7 * wild;

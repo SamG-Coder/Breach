@@ -1,0 +1,30 @@
+/* The page between two days, and how it turns: see page.js. */
+#screens > .w-page { animation: none; z-index: 46; overflow: hidden; perspective: 210vw; perspective-origin: 30% 50%; }
+.leaf-page .sheet { position: absolute; inset: 0; background: var(--grain), rgb(253 250 243); color: rgb(var(--ink)); transform-origin: 0 50%; }
+.leaf-page canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.leaf-page .feet { position: absolute; right: 48.5%; bottom: 1.2rem; font: 1rem/1.2 var(--f-book); color: rgb(var(--ink) / 0.75); }
+.leaf-page kbd { background: rgb(var(--ink)); color: rgb(var(--paper)); box-shadow: none; margin: 0; }
+/* It turns like any page: over its left edge, and one sees its back for a moment. */
+#screens > .w-page.leave { animation: none; }
+.w-page.leave .sheet { animation: turns-over 0.36s cubic-bezier(0.5, 0.05, 0.75, 0.6) both; box-shadow: 1.5rem 0 4rem rgb(0 0 0 / 0.5); }
+.w-page.leave .sheet::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(20 12 4 / 0.5), transparent 26%, rgb(20 12 4 / 0.18)); animation: appear 0.3s both; }
+@keyframes turns-over { to { transform: rotateY(-102deg); } }
+
+/* The credits */
+.roll .feet { right: 1.6rem; }
+.roll .list { position: absolute; left: 64%; right: 4%; top: 0; bottom: 0; overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 12% 88%, transparent); mask: linear-gradient(transparent, #000 12% 88%, transparent); }
+.roll ul { will-change: transform; }
+.roll li { padding: 0.95rem 0; }
+.roll li span { display: block; font: italic 1.12rem/1.3 var(--f-book); color: rgb(var(--ink) / 0.72); }
+.roll li b { display: block; font: 700 1.6rem/1.25 var(--f-book); text-wrap: balance; }
+.roll li .one { padding: 1.6rem 0 0.4rem; font: 700 2rem/1.2 var(--f-book); color: rgb(var(--dry)); }
+.touch .leaf-page .feet { display: none; }
+@media (orientation: portrait) {
+  .roll .list { left: 8%; top: 46%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .w-page.leave .sheet { animation: goes 0.12s both; }
+  .w-page.leave .sheet::after { display: none; }
+}
+html.still .w-page.leave .sheet { animation: goes 0.12s both; }
+html.still .w-page.leave .sheet::after { display: none; }
