@@ -183,8 +183,6 @@ fn figure(who: u32, v: SIn, s0: Skinned, push: vec3f) -> VOut {
   // Below no flash at all they go out, down to -1.
   let lit = 1.0 + min(a.root.w, 0.0);
   o.color = vec4f(v.color.rgb * v.color.rgb * select(a.tint.rgb, vec3f(mix(0.10, 1.0, lit)), v.mat.w > 45u), v.color.a);
-  // Less than no Echo: then whatever burns on the body burns blue, amber's red and blue changing places.
-  if (v.mat.w > 45u) { o.color = vec4f(mix(o.color.rgb, o.color.bgr, sat(-a.tint.w)), o.color.a); }
   o.mat = v.mat;
   o.cur = frame.view_proj_clean * vec4f(s.p, 1.0);
   o.prev = frame.prev_view_proj * vec4f(pr.p, 1.0);

@@ -1,1 +1,1 @@
-shot hal .work/out/a-%.png act=stand,ready cam=face,first man=0,-10.5 size=640,640 n=1 fast=1 warm=4
+shot giants .work/out/r3.png who=registrar 'do=idle@2;work@1.0;notice@1.05;notice@1.7;hush@0.8;slam@1.0;slam@1.3;mark@1.1;mark@1.6;shelf@0.8;shelf@1.12;cards@0.85;cards@1.02;stagger@0.5;breach@1.5;wreck@1' at=0.4,14,1.8,3.2 size=440,440 cols=4 man=-3.0,3.6 fast=1 warm=4
