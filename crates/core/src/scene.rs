@@ -230,8 +230,7 @@ pub struct Actor {
     /// Range in [`DrawList::joints`].
     pub joints: (u32, u32),
     pub tint: Vec3,
-    /// 1 turns the body into an Echo, black with lines of light; 2 into a flat afterimage. Below 0
-    /// whatever burns on it burns blue.
+    /// 1 turns the body into an Echo, black with lines of light; 2 into a flat afterimage.
     pub spectral: f32,
     /// 0 whole, 1 gone.
     pub dissolve: f32,

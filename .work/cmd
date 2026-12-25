@@ -1,1 +1,1 @@
-cg test hal
+shot giants .work/out/r1.png who=registrar do=idle@2 'at=0.0,14,1.8,3.4;0.75,14,1.8,3.4;3.6,14,1.8,3.4;0.2,4.5,5.6,5.9;0.0,5.5,2.4,3.6;1.57,14,1.8,3.4' size=560,560 cols=3 man=-2.8,3.0 fast=1 warm=4
