@@ -1,8 +1,9 @@
 # 05. The office games: the desk and the meeting
 
-The day half of Breach, ready to build. A working day is three cases at the desk and one meeting, about
-three minutes in all. The desk trains the eye (which promise was broken?), the meeting trains the hand
-(when do I press?). At night the same two questions decide the raid.
+The day half of Breach, ready to build. The desk trains the eye (which promise was broken?), the meeting trains
+the hand (when do I press?). At night the same two questions decide the raid.
+
+Names, nights and story beats follow [`docs/DESIGN.md`](../DESIGN.md). Where the two disagree, that file wins.
 
 Marks: **[1]** is the one article that could be read for this, see Sources. **(own)** is my own knowledge
 or judgement and was not looked up.
@@ -21,8 +22,7 @@ or judgement and was not looked up.
 - **Feedback within half a second, with a reason.** Stamp, thud, and the deciding words light up. A wrong
   stamp says why *that* clause was kept. *Obra Dinn* confirms fates in threes to discourage guessing (own);
   at 40 seconds a case, instant truth teaches more.
-- **Fair means printed.** One defensible answer, every clause accounted for, and the trap disproved by the
-  papers themselves.
+- **Fair means printed.** One defensible answer, every clause accounted for, the trap disproved in print.
 - **The paper keeps a straight face.** *Severance* and *The Stanley Parable* work because the institution
   never winks (own). So a contract never jokes, and a letter doesn't know that it does. Lines that explain
   little leave the player something to do [1]. "Offices are awful" is worn out as a joke (own view): almost
@@ -30,8 +30,8 @@ or judgement and was not looked up.
 
 ## 2. The desk game
 
-**On the desk.** Contract left, letter right, a red BREACH stamp. A mug of tea is the clock: steaming for 30
-seconds, warm until 50, then cold. Nothing ever times out.
+**On the desk.** Contract left, letter right, a red BREACH stamp. A mug of Dom's terrible coffee is the clock:
+steaming for 30 seconds, warm until 50, then cold. Nothing ever times out.
 
 **One verb.** Stamp the clause that was broken, or, from Tuesday, stamp the whole contract KEPT.
 
@@ -45,51 +45,67 @@ seconds, warm until 50, then cold. Nothing ever times out.
 **Won.** The stamp lands like a heavy blow: 60 ms of stillness, red ink, the proof lights up, a colleague
 has a view.
 
-**Lost.** The first wrong stamp bounces off, that clause says why it was kept, and the tea cools a step.
-After the second, Ms. Moriyama solves it aloud, and the case returns another day as a reworded "second
-notice". After 60 seconds Ines slides a ruler under the deciding sentence. There is no game over.
+**Lost.** The first wrong stamp bounces off, that clause says why it was kept, and the coffee cools a step.
+After the second, Dom solves it aloud. That costs a little pay, and the case returns in free play, reworded. After 60
+seconds Nell slides a ruler under the deciding sentence. There is no game over.
 
-**Three seals per case:** right first time, tea still steaming, proof underlined before stamping.
+**Three seals per case:** right first time, coffee still steaming, proof underlined before stamping.
 
 | Day | New on the desk | The question | The same trick at night |
 |---|---|---|---|
-| Mon | three clauses | What was promised? | "I strike no one who kneels." Kneel. |
-| Tue | numbers, green stamp | How many, by when? | "Three blows, then I rest." Bait the fourth. |
-| Wed | exceptions, marker | What does the word mean here? | "No blade can wound me." A door is not a blade. |
-| Thu | clauses that overrule others | Who is bound, and is it in force? | "While the bell rings, no oath holds me." Silence the bell. |
-| Fri | five clauses, omissions | What is missing? | "What I take, I give back." It still has your shield. |
+| Mon | three clauses | What was promised? | The Toll Keeper "shall strike no one before the bell". Make him. |
+| Tue | numbers, green stamp | How many, by when? | Dogear*: "Three folds, then I lie flat." Bait the fourth. |
+| Wed | exceptions, marker | What does the word mean here? | The Lamplighter spares "one who carries a light". What counts as a light? |
+| Thu | clauses that overrule others | Who is bound, and is it in force? | The Registrar*: "In opening hours I lose nothing." Ring the closing bell. |
+| Fri | five clauses, omissions | What is missing? | "This oath ends when", and there the page is torn. |
+
+\* These two oaths are proposals.
 
 **For the night.** Knowledge, not power: a bad day must never lose a raid. Right clause: one harmless clause
-of tonight's oath is greyed out. Proof: the boss's tell glows once. Steaming tea: pay, for snacks and
-furniture. From the second morning Ines can cover for you: no seals, no penalty. The oath hangs in the raid
-in the same layout, called with the same button. Only the stamp is ten metres wide.
+of tonight's oath is greyed out. Proof: the boss's tell glows once. Steaming coffee: pay. From Tuesday Nell
+covers for you if you ask, without seals or penalty. In the raid the oath hangs in the same layout and is called
+with the same button. Only the stamp is ten metres wide.
 
-**Making more.** A case is a handful of fields. Blanks can be filled at random from the rules in force, and
-a test can try thousands of them, as *Papers, Please* did with its travellers [1].
+**Making more.** A case is a handful of fields. Blanks can be filled at random from the rules in force and
+tested by the thousand, as *Papers, Please* did with its travellers [1].
 
 ## 3. Sixteen cases
 
 ### How to read them
 
-Every case has the same fields in the same order, so a small parser can read this file as it is.
+Every case has the same fields in the same order, so a small parser can read this file as it is. Only 4b is a scene and
+has its own.
 
 - **Proof** and **Decoy** stand in the letter word for word. The proof lights up when the case is solved, and
-  Ines puts her ruler under it. Where two proofs are given, underlining either sentence counts.
+  Nell puts her ruler under it. Where two proofs are given, underlining either sentence counts.
 - **Wrong** is what the player reads when the stamp bounces off. It never names the answer.
 - The mottos are printed on the tear-off calendar. They are the whole tutorial.
-- All names are placeholders. The people of the office are in the next table.
 
-### The fourteenth floor
+### Who comments
 
-| Name | Who | Voice |
+| Name | Who | On a case |
 |---|---|---|
-| Ms. Moriyama | head of Breach Notices | Deadpan and exact, kinder than she lets on. Has never used an exclamation mark. |
-| Ines | the next desk | Usually eating. Says what everybody thinks. |
-| Kaito | the trainee | Takes everything literally and is often right by accident. |
-| Tobias | post room, forty years | Knows every door in the city. |
-| Wendell | Facilities | Worries about water, weight and ladders. |
-| Priya | Compliance, twelfth floor | Reads small print for pleasure. |
-| Mr. Falk | director of Alignment | Loves his charts. Only seen in meetings, see section 4. |
+| Dom | team lead | Tired and decent. Apologises with paperwork. |
+| Nell | the next desk | Doesn't say it, sticks it on. Her lines arrive as sticky notes and read like telegrams. |
+| Tam | intern, snack trolley | Fast. The next sentence starts before the last one has ended. |
+| Halvard | evening caretaker | Says little and means it. |
+| Gwen | Accounts | Loves her charts. Holds the meeting in section 4. |
+| Osman | Claims | Rings everybody. Worries about water. |
+| Bea | Legal | Reads small print for pleasure. |
+
+The first four are from `DESIGN.md`. Gwen, Osman and Bea already have bodies in `people/office.rs`; their voices are my
+proposal.
+
+### Where the cases go
+
+| Stretch | Cases | |
+|---|---|---|
+| `mon_day` | 1, 2, 3 | |
+| `tue_day` | 4, 5, 6 | |
+| `wed_day` | 8, 9, then 4b | A museum at night suits the torch, a dripping umbrella suits the storm, and 4b is the notice that comes back |
+| `thu_day` | 12, 10 | In this order, so that KEPT doesn't come twice running after 4b |
+| `fri_day` | 13, 14, 15 | Then *Lindqvist v. Tallowgate*, which belongs to the story and is not written here |
+| `free` | 16, then 7, 11 | and whatever was missed, reworded |
 
 ### Monday: what was promised?
 
@@ -117,7 +133,7 @@ On the desk: the red stamp, and nothing else.
 - **Decoy:** `grew a second chin`
 - **Wrong 1:** They had water every day. Ask the plants.
 - **Wrong 2:** Two meals a day, as agreed. The chin is his own work.
-- **Reaction:** Ms. Moriyama: "Breach. And tell the cat that his signature isn't binding."
+- **Reaction:** Dom: "Breach, I'm afraid. And tell the cat that his signature isn't binding."
 
 #### 2. The Scarecrow Who Listened
 
@@ -140,7 +156,7 @@ On the desk: the red stamp, and nothing else.
 - **Decoy:** `now I have forty more of them`
 - **Wrong 1:** Sunrise to sunset, every day. Nobody has ever stood better.
 - **Wrong 3:** He wore the hat he was given. It suits him, apparently.
-- **Reaction:** Ines: "Forty crows isn't a breach. Forty crows is a book club."
+- **Reaction:** Nell: "Forty crows: not a breach. Forty crows: a book club."
 
 #### 3. Good Evening, Reception
 
@@ -163,12 +179,12 @@ On the desk: the red stamp, and nothing else.
 - **Decoy:** `One toast, extra butter`
 - **Wrong 2:** The room was warm. If it hadn't been, he would say so.
 - **Wrong 3:** Fruit, seeds, fruit, seeds. Talking about toast isn't eating it.
-- **Reaction:** Tobias: "I've rung that parrot. He put me on hold."
+- **Reaction:** Osman: "I've rung that parrot. He put me on hold."
 
 ### Tuesday: how many, by when?
 
 Calendar: *Count again. Then ask what is being counted.*
-On the desk: the green stamp, KEPT, with a note from Wendell: "Found behind the radiator. Hardly used."
+On the desk: the green stamp, KEPT, with a note from Halvard: "Behind the radiator. Hardly used."
 
 #### 4. Thirteen on the Ferry
 
@@ -192,7 +208,7 @@ On the desk: the green stamp, KEPT, with a note from Wendell: "Found behind the 
 - **Wrong 1:** Twelve passengers. The captain isn't one of them. He works there.
 - **Wrong 3:** The cap was on. The passenger noticed it specially.
 - **Wrong KEPT:** Something was broken here, however nicely. Read it again with a watch in your hand.
-- **Reaction:** Ms. Moriyama: "Breach, by four minutes. Add a note that we would have raised our hands too."
+- **Reaction:** Dom: "Breach, by four minutes. Add a note that we would have raised our hands too."
 
 #### 5. One Spare Arm
 
@@ -218,7 +234,7 @@ On the desk: the green stamp, KEPT, with a note from Wendell: "Found behind the 
 - **Wrong 2:** Two metres ten on delivery. What the sun did later isn't in the contract.
 - **Wrong 3:** Hat and carrot, both there. The hat outlived him.
 - **Wrong KEPT:** Count him again, from the top down.
-- **Reaction:** Kaito: "A spare arm is a breach? I'd have charged extra."
+- **Reaction:** Gwen: "A spare arm is a breach? I'd have charged extra."
 
 #### 6. The Ninth Voice
 
@@ -244,12 +260,13 @@ On the desk: the green stamp, KEPT, with a note from Wendell: "Found behind the 
 - **Wrong 2:** 20:58, both times. That leaves two minutes for coats.
 - **Wrong 3:** Count the members, not the voices. Where was the ninth one sitting?
 - **Wrong 4:** The windows were shut. It comes through the ceiling.
-- **Reaction:** Ms. Moriyama: "No breach. The choir had a vacancy, and it seems to be filled."
+- **Reaction:** Nell: "No breach. Choir had a vacancy. Filled."
 
 ### Wednesday: what does the word mean here?
 
 Calendar: *A clause that only explains a word can't be broken.*
-On the desk: a yellow marker, with a note from Priya: "Show me where."
+On the desk: a torch, and a yellow marker with a note from Bea: "Show me where." The power is out and the coffee was
+cold to begin with, so there is no clock today and no seal for speed.
 
 #### 7. The Duck Is for Morale
 
@@ -275,7 +292,7 @@ On the desk: a yellow marker, with a note from Priya: "Show me where."
 - **Wrong 3:** The rent is always there on the first.
 - **Wrong 4:** The walls are still white. Damp, probably, but white.
 - **Wrong KEPT:** Go through that bath again, one guest at a time.
-- **Reaction:** Wendell: "Eleven carp and a duck, on the second floor. Has anybody warned the first?"
+- **Reaction:** Osman: "Eleven carp and a duck, on the second floor. Has anybody warned the first?"
 
 #### 8. The Guard Reports Himself
 
@@ -301,7 +318,7 @@ On the desk: a yellow marker, with a note from Priya: "Show me where."
 - **Wrong 2:** He was awake. People who are asleep rarely file reports.
 - **Wrong 4:** Clause 4 only gives permission. Permission can't be broken.
 - **Wrong KEPT:** He reported himself for a reason. Look for the dot.
-- **Reaction:** Ms. Moriyama: "Breach. Send him the form, and a sheet of blue dots."
+- **Reaction:** Dom: "Breach, sorry to say. Send him the form, and a sheet of blue dots."
 
 #### 9. Ten Days, Two of Them Wet
 
@@ -327,12 +344,37 @@ On the desk: a yellow marker, with a note from Priya: "Show me where."
 - **Wrong 2:** Clause 2 only explains how to count. Nobody can break it.
 - **Wrong 3:** He lent it to nobody, though people asked.
 - **Wrong KEPT:** Would you put that umbrella back on the shelf as it is?
-- **Reaction:** Ines: "He got soaked protecting an umbrella from the rain. I want to meet him."
+- **Reaction:** Tam: "He got soaked so the umbrella wouldn't, which it did, and honestly? I want to meet him."
+
+#### 4b. Page Two
+
+The notice that comes back, for `wed_day`: you stamped it, it was right by everything you had been given, and somebody
+is paying for it.
+
+*Harbour licence, page two. The town and Captain Moss.*
+
+4. The ferry may wait up to five minutes for anybody who is running.
+5. A breach costs the captain a week's pay.
+
+> You weren't wrong. You had page one. Page two was stuck to the envelope, with jam, I'm afraid. I'm home for a week
+> without pay, and I've already painted the railing. Twice. The cake was for a six-year-old, by the way. Could somebody
+> look at clause 4? I miss the boat.
+>
+> *Captain Moss*
+
+- **Answer:** KEPT
+- **Why:** The man on the pier was running, and 14:04 is only four minutes.
+- **By hand:** Both pages and yesterday's letter lie side by side. Draw the pen through your own red stamp, one long stroke,
+  then set KEPT beside it. No seals, no coffee, no comment until it is done.
+- **Reaction:** Dom: "You read everything they gave you. Next time, ask what they didn't."
+
+That sentence is the hinge of the week. On Thursday the oath of the Avenue turns up with a torn edge, and on Friday the
+missing page decides everything. The cake on Friday's desk is the captain's answer.
 
 ### Thursday: who is bound, and is it in force?
 
 Calendar: *One clause can send another home. And ask who promised.*
-On the desk: nothing new. A biscuit from Ines, with a bite in it.
+On the desk: nothing new. A biscuit from Tam's trolley, with a bite in it.
 
 #### 10. An Apology to a Cow
 
@@ -358,7 +400,7 @@ On the desk: nothing new. A biscuit from Ines, with a bite in it.
 - **Wrong 2:** Read the clause below it, then look out of the window.
 - **Wrong 3:** Every ten minutes, exactly as written.
 - **Wrong 4:** No ship went by, so there was nothing to write down.
-- **Reaction:** Ms. Moriyama: "No breach. But somebody should write to the cow."
+- **Reaction:** Dom: "No breach. Somebody should write to the cow, though. I'll do it."
 
 #### 11. Jonah's Pudding
 
@@ -384,7 +426,7 @@ On the desk: nothing new. A biscuit from Ines, with a bite in it.
 - **Wrong 3:** Whose pudding was it on Wednesday? Look at the date.
 - **Wrong 4:** Clause 4 isn't being broken here. It's being enjoyed.
 - **Wrong KEPT:** Somebody who says "I know my clauses" hasn't said "all of them".
-- **Reaction:** Ines: "Why is everyone looking at me? This one had no name on it."
+- **Reaction:** Tam: "Why is everyone looking at me? This one had no name on it."
 
 #### 12. He Does That With Brides
 
@@ -410,12 +452,13 @@ On the desk: nothing new. A biscuit from Ines, with a bite in it.
 - **Wrong 3:** One biscuit, as agreed.
 - **Wrong 4:** No thunder. At most an organ.
 - **Wrong KEPT:** Finn kept all his promises. He wasn't the only one who made any.
-- **Reaction:** Ms. Moriyama: "Remember this one. The person who says sorry isn't always the one who owes it."
+- **Reaction:** Dom: "Remember this one. The person who says sorry isn't always the one who owes it."
 
 ### Friday: what is missing?
 
 Calendar: *Look for what isn't there.*
-On the desk: a slice of birthday cake, with the compliments of Captain Moss.
+On the desk: a slice of birthday cake, with the compliments of Captain Moss. The clock on the wall says 17:05, and it
+only moves when you stamp: 17:20, 17:35, 17:50. It looks like a race and can't be lost.
 
 #### 13. He Borrowed Three Things
 
@@ -427,7 +470,7 @@ On the desk: a slice of birthday cake, with the compliments of Captain Moss.
 4. The host provides a small table.
 5. Whatever the magician borrows, he returns before he leaves.
 
-> A full hour, my little table, not one secret, and the rabbit was only a glove. For the finale he borrowed a
+> A full hour, my little table, not one secret, and the dove was only a glove. For the finale he borrowed a
 > watch, a ring and my husband. How we gasped! Then he gave back the watch and the ring, bowed and drove away.
 > Lovely evening. If you see my husband, dinner's at seven.
 >
@@ -435,15 +478,15 @@ On the desk: a slice of birthday cake, with the compliments of Captain Moss.
 
 - **Answer:** clause 5
 - **Why:** Three things borrowed, two returned. The husband is still out.
-- **Trap:** The rabbit. It was a glove, and gloves aren't alive.
+- **Trap:** The dove. It was a glove, and gloves aren't alive.
 - **Proof:** `he gave back the watch and the ring` or `a watch, a ring and my husband`
-- **Decoy:** `the rabbit was only a glove`
+- **Decoy:** `the dove was only a glove`
 - **Wrong 1:** A full hour, and worth every minute.
-- **Wrong 2:** No live animals. The rabbit was a glove.
+- **Wrong 2:** No live animals. The dove was a glove.
 - **Wrong 3:** Not one secret got out. We would rather like to know one.
 - **Wrong 4:** The little table was there.
 - **Wrong KEPT:** Make two lists: what he took, and what came back.
-- **Reaction:** Kaito: "Has anyone looked inside the glove?"
+- **Reaction:** Nell: "Check the glove."
 
 #### 14. The Last Night of May
 
@@ -471,7 +514,7 @@ On the desk: a slice of birthday cake, with the compliments of Captain Moss.
 - **Wrong 3:** Forty is more than two. Now look at the date.
 - **Wrong 4:** The pigeons were fed. Ask them when.
 - **Wrong 5:** Every Sunday. The fern has never been better.
-- **Reaction:** Priya: "He read clause 1 and planned the party around it. I'm having this framed."
+- **Reaction:** Bea: "He read clause 1 and planned the party around it. I'm having this framed."
 
 #### 15. Private, for Edith
 
@@ -499,13 +542,13 @@ On the desk: a slice of birthday cake, with the compliments of Captain Moss.
 - **Wrong 3:** He read every letter. If anything, he was too thorough.
 - **Wrong 5:** The rest is in the museum, shopping list included.
 - **Wrong KEPT:** A whole square heard something that was meant for one person.
-- **Reaction:** Ms. Moriyama: "Breach. I'll sign the notice. And then the card."
+- **Reaction:** Dom: "Breach. I'll sign the notice. And then the card."
 
-### Friday evening: the special
+### After the story: the special
 
 Calendar: a blank page.
-On the desk: the floor is empty except for Tobias, who already has his coat on. One envelope, no stamp, still
-warm. The steam over the mug stands still, so there is no clock for this one.
+On the desk: evening, next Monday. Everybody has gone home except Halvard. One envelope, no stamp, still warm. The
+steam over the mug stands still, so there is no clock for this one either.
 
 #### 16. Are You There?
 
@@ -533,13 +576,15 @@ warm. The steam over the mug stands still, so there is no clock for this one.
 - **Wrong 4:** Count the knocks.
 - **Wrong 5:** Clause 5 only says what a breach costs. And something did snap.
 - **Wrong KEPT:** Then why did the buckle snap?
-- **Reaction:** Tobias: "That one wasn't on my trolley."
+- **Reaction:** Halvard: "That one wasn't there when I did the lights."
 
-What it is for: this is the first paper that comes from the other side. Whichever raid boss gets this oath, the
-player who solved the case already knows that a question is the weapon. The Keeper learns, so "Are you there?"
-works only once. But it never says anything except yes or no, and for that there is a question that always works:
-**"Will you answer this with no?"** Yes would be a lie, no would be a lie, and silence breaks the clause as well. One
-buckle for each.
+What it is for: `DESIGN.md` has six Signatories, and one of them nobody has met. This is the first trace of that one, a
+paper from the other side about somebody who says they aren't there. If the special is wanted inside the week, it can lie
+on the desk on Thursday evening, before the Archive.
+
+It also hands the raid a weapon: a question. The Keeper learns, so "Are you there?" works only once. But it never says
+anything except yes or no, and for that there is a question that always works: **"Will you answer this with no?"** Yes
+would be a lie, no would be a lie, and silence breaks the clause as well. One buckle for each.
 
 ### Three ideas the cases hand to the raid
 
@@ -547,8 +592,8 @@ buckle for each.
   A call on one of them bounces off like the stamp does.
 - **The one who apologises isn't always the one who owes** (case 12). In a raid with two bosses, ask which of
   them swore.
-- **KEPT is a real answer** (cases 6, 10, 14). One boss should be honest. The right call is KEPT, and it
-  deserves a bow, a fair duel and the better reward.
+- **KEPT is a real answer** (cases 6, 10, 14, and 4b). One boss should be honest, the Weigher for instance. The right
+  call is KEPT, and it deserves a bow, a fair duel and the better reward.
 
 ### Answer key
 
@@ -574,33 +619,37 @@ Words are contract and letter together, without title and signature. Reading tim
 | 16 | Special | Are You There? | 5 | 98 | 28 s | 3 | a condition that wasn't met |
 
 Answers: clause 1 three times, clause 2 three times, clause 3 three times, clause 4 three times, clause 5
-once, KEPT three times. No answer comes twice in a row, and KEPT is once the last, once the first and once the
-middle case of its day.
+once, KEPT three times. No answer comes twice in a row, neither in this order nor in the story's, and KEPT is
+once the last, once the first and once the middle case of its day.
 
 ## 4. The meeting: "The Nod"
 
-Everything here is my own design, except the numbers from Otherwake's code in 4.2.
+Everything here is my own design, except the numbers from the code in 4.2.
 
 ### 4.1 The idea
 
-Once a day Mr. Falk presents, and everybody nods. You have one button. Nod so that your chin goes down as his
-pointer hits the board, and never nod at an offer, because in this building a nod counts as a signature. It
-takes 45 to 60 seconds.
+Gwen from Accounts presents, and everybody nods. You have one button. Nod so that your chin goes down as her pointer
+hits the board, and never nod at an offer, because in this building a nod counts as a signature. It takes 45 to 60
+seconds.
 
-The camera stands where it stands in a raid when you have locked on: Falk in the middle, the back of your own
-head at the edge of the picture. Picture, sound and finger are the same as at night. Only the sword is a pen.
+The story has one meeting, on Tuesday. Its running order is the first one in 4.8. The five days in 4.5 are the full
+course, for free play, or for a version in which there is a meeting every day.
 
-The button is the raid's guard: right mouse, LT, the shield on a phone. Space, A and a tap anywhere do it too,
-but the prompt shows the guard.
+The camera stands where it stands in a raid when you have locked on: Gwen in the middle, the back of your own head at
+the edge of the picture. Picture, sound and finger are the same as at night. Only the sword is a pointer.
 
-What it borrows (own knowledge): from *Rhythm Heaven*, a cue one could follow with closed eyes, and a miss that is
-as funny as a hit. From *WarioWare*, a rule that fits into one word. From the *Yakuza* games, that everybody in the
-room means it.
+The button is the raid's guard: right mouse, LT, the shield on a phone. Space, A and a tap anywhere do it too, but the
+prompt shows the guard.
 
-### 4.2 What the reference game gives us
+What it borrows (own knowledge): from *Rhythm Heaven*, a cue one could follow with closed eyes, and a miss that is as
+funny as a hit. From *WarioWare*, a rule that fits into one word. From the *Yakuza* games, that everybody in the room
+means it.
 
-Read from Otherwake's code, which is the model for the fights. If Breach settles on other numbers, both games
-must still take them from one place.
+### 4.2 What the fights give us
+
+Read from the code that Breach has taken over from Otherwake. The parry stands there as a bare number. Make it a
+constant first, so that both games take it from one place. If a discipline has a wider parry, the meeting still uses
+the plain one.
 
 | In the fight | Value | Where |
 |---|---|---|
@@ -616,7 +665,7 @@ T is the moment when the pointer hits the board.
 
 | When | You see | You hear |
 |---|---|---|
-| 3 to 4 s before T | the whole sentence at once. A highlight runs along it as he speaks | Falk's mumble, one soft blip per syllable. No words, so nothing to record or translate |
+| 3 to 4 s before T | the whole sentence at once. A highlight runs along it as she speaks | Gwen's mumble, one soft blip per syllable. No words, so nothing to record or translate |
 | the backswing | the pointer goes back and then stands still, on the same curve as a sword | only the wall clock |
 | T - 0.27 s | a glint at the tip | the raid's glint, quietly |
 | T | it hits the board on the last word | *tock*, together with a tick of the clock |
@@ -640,8 +689,10 @@ Seconds before (-) and after (+) the tap.
 
 - **The middle never changes. It is the parry.** Only the forgiveness around it shrinks. On Friday the arm is as
   fast as a boss's, and a nod only counts once the tip has flashed.
-- **Early is always kinder than late**, because at night early is a block and late is a hit. The week teaches the
-  hand to come in a little sooner, without a word of tutorial.
+- **Early is always kinder than late**, because at night early is a block and late is a hit. So the meeting raises people
+  who press early, and the story lives on that. "You nod early," says Dom on Tuesday, and he is right even about a
+  perfect nod. That night Kind Regards says it about your parry and holds his blow. On Thursday at dawn he teaches you to
+  wait for the glint.
 - **Two ways lead to a good nod:** feel the beat, or answer the flash. People need about 0.2 to 0.25 s to answer
   something they see (own), and counted from the glint that ends just inside the window. Both have to work, because
   players differ.
@@ -668,21 +719,22 @@ fn judge(d: f32, offer: bool, early: f32, late: f32) -> Nod {
 }
 ```
 
-### 4.5 The week
+### 4.5 The full course
 
-Each day teaches one thing a swordsman does, and the crutches go one after the other.
+Each day teaches one thing a swordsman does, and the crutches go one after the other. In the Tuesday meeting of the story
+the first four steps follow each other within a minute.
 
-| Day | Agenda | New | What still helps | His pointer | At night |
+| Day | Agenda | New | What still helps | Her pointer | At night |
 |---|---|---|---|---|---|
 | Mon | The Quarter | single taps | a ring that closes round the tip and turns gold in the last 0.19 s, a glowing tip, the wall clock | a pen | one slow blow |
 | Tue | The Budget | offers: don't nod | the tip glows, a gold star for a nod, a red cross for an offer. The wall clock | a ruler | a blow that can't be parried |
 | Wed | The Workshop | two taps, 0.6 s apart: nod twice | the same | a telescopic pointer | a two-hit chain |
-| Thu | The Vision | the held breath: the arm goes back up to 0.6 s too soon, and waits | only the glint, now white. The wall clock has stopped | a window pole | a delayed blow. The arm lies, the glint doesn't |
-| Fri | The Outlook | the projector dies, the room is dark, everything comes mixed | the white glint, and the words glow. Wendell has fixed the clock | a curtain rail | the boss in the dark |
+| Thu | The Vision | the held breath: the arm goes back up to 0.6 s too soon, and waits | only the glint, now white. The wall clock has stopped | a window pole | a held blow, as Kind Regards strikes it. The arm lies, the glint doesn't |
+| Fri | The Outlook | the projector dies, the room is dark, everything comes mixed | the white glint, and the words glow. Halvard has wound the clock | a curtain rail | the Lamplighter's second phase, in the dark |
 
 **The glint never lies, it only says less.** Until Wednesday the tip glows for the whole backswing and says
 *whether*, and the glint says *when*. From Thursday the glow is gone: *when* is still in the glint, but *whether* is
-only in the words. The rule for the words stays the same all week and is printed on Tuesday's agenda: *A nod counts
+only in the words. The rule for the words is always the same and is printed on the agenda: *A nod counts
 as a signature. If it would promise something, don't.*
 
 Until Wednesday every offer ends in a question mark. From Thursday that no longer works: some offers are
@@ -723,11 +775,11 @@ The tap falls on the words in bold. "..." is a held breath.
 
 | Id | Line | Dressed as | First day | If you nod |
 |---|---|---|---|---|
-| X1 | Who would like to come in on **Saturday**? | question | Tue | A sticky note: "Saturday: you." The lights up here switch off when nobody moves. You spend it waving. |
-| X2 | Shall I start again from the **beginning**? | question | Tue | He does, twice as fast. Two of Monday's lines come again, for no points. The whole table sighs, on the beat. |
-| X3 | Could anyone do something about the **printer**? | question | Tue | A sticky note: "Printer: you." Through the wall it makes a small, hopeful noise. |
-| X4 | Shall I sing the next **slide**? | question | Wed | He sings it. The worst part is that it's rather good. |
-| X5 | You have all read the handbook, haven't **you**? | question | Wed | "Wonderful! Your favourite chapter?" You hear yourself say: "The index." He writes it down. |
+| X1 | So you'll take the weekend **shift**? | question | Tue | "Signed." On Saturday, when you come in for the roof anyway, your name is on the rota. |
+| X2 | Shall I start again from the **beginning**? | question | Tue | She does, twice as fast: five seconds more, the first two lines again, for no points. The whole table sighs, on the beat. |
+| X3 | Could anyone do something about the **printer**? | question | Tue | From now on Bartleby no longer says WOULD PREFER NOT TO. He says WOULD PREFER, and then your name. |
+| X4 | Shall I sing the next **slide**? | question | Wed | She sings it. The worst part is that it's rather good. |
+| X5 | You have all read the handbook, haven't **you**? | question | Wed | "Wonderful! Your favourite chapter?" You hear yourself say: "The index." She writes it down. |
 | X6 | Would seven in the morning suit **everyone**? | question | Wed | Tomorrow's office scene begins in the dark, and your hair isn't in yet. |
 | X7 | The mascot costume still needs a **person**. | statement | Thu | It's a badger. For the first case tomorrow the stamp is held by a paw. |
 | X8 | Somebody will surely take the **minutes**. | statement | Thu | You get a pen. The minutes will read: "Everybody: yes." |
@@ -744,16 +796,20 @@ to 0.6 s early, and the glint and the tap come when they always do. New lines ge
 ones four, or five after a double. Repeats are deliberate: a phrase that comes back is quicker to read and funnier
 to hear.
 
+- **The story's meeting, 60 s:** 5 N1, 10 N2, 15 N9, 20 X1, 25 N14, 30 N17, 36 N20, 41 X3, 46 N19, 51 N24, 56 X2.
+  Tuesday's windows. The ring helps for the first three lines and comes back after two misses. The tip glows until the
+  end.
 - **Mon, 47 s:** 6 N1, 11 N2, 16 N3, 21 N4, 26 N5, 31 N6, 36 N7, 41 N8
 - **Tue, 53 s:** 5 N9, 10 N10, 14 N2, 19 X1, 24 N11, 29 N12, 34 X3, 38 N5, 43 N13, 48 X2
 - **Wed, 59 s:** 5 N14, 10 N11, 15 X4, 20 N15, 25 N16, 30 X6, 35 N17, 40 N10, 45 X5, 49 N7, 54 N18
 - **Thu, 56 s:** 5 N19, 9 N8, 14 N20, 18 X3, 23 N17, 28 X7, 33 N22, 37 N13, 42 X8, 46 N5, 51 N21
 - **Fri, 58 s:** 5 N23, 9 N22, 14 X9, 18 N16, 23 N21, 27 X1, 31 N2, 35 N17, 40 N20, 44 N10, 49 X10, 54 N24
 
-Some of the order is the joke. On Tuesday the last line asks whether he should start again. On Thursday the
-printer is named the heart of the company, and the next line asks who will repair it. On Friday, in total
-darkness, he asks whether that isn't a lovely chart, and it is safe to nod: nobody can prove otherwise. The week
-ends with the one nod everybody gets right.
+Some of the order is the joke. In the story's meeting the printer is named the heart of the company, and the next line
+asks who will do something about it. Then she wishes everybody a good weekend, everybody nods, and Dom says quietly:
+"It's Tuesday." And when it is over at last, she asks whether she should start again. In the full course the best moment is
+Friday's second line: in total darkness she asks whether that isn't a lovely chart. It is safe to nod. Nobody can prove
+otherwise.
 
 ### 4.9 What comes back
 
@@ -765,10 +821,10 @@ ends with the one nod everybody gets right.
 | missed | "You were with the plant." / "You were elsewhere." |
 | an offer left alone | "Well sat." / "Nobody saw you." / for X1 only: "Not your Saturday." |
 | an offer nodded at | "Signed." and the sticky note lands on your forehead |
-| five in a row | Ines pushes a biscuit across the table |
-| ten in a row | Falk: "This one understands charts." |
-| three fidgets | Falk: "A question at the back? No? Wonderful." |
-| four misses in a row | You fall asleep. Your forehead hits the table exactly on the beat. Falk: "Thank you! That's the spirit." The meeting ends early |
+| five in a row | Tam rolls a biscuit across the table |
+| ten in a row | Gwen: "You understand charts." |
+| three fidgets | Gwen: "A question at the back? No? Wonderful." |
+| four misses in a row | You fall asleep. Your forehead hits the table exactly on the beat. Gwen: "Thank you! That's the spirit." The meeting ends early |
 
 **The minutes**, one line at the end:
 
@@ -778,42 +834,47 @@ ends with the one nod everybody gets right.
 - less: "Decisions reached: none. You were there in spirit."
 - asleep: "Decisions reached: one. You agreed to it with your forehead."
 
-**Things that go on meanwhile:**
+After the minutes, whatever they say, Dom: "You nod early."
 
-- Falk's pointer grows every day, from a pen to a curtain rail. On Friday he needs both hands and holds it like a
-  greatsword, in the raid's own guard pose. Nothing else on this list ever gets in front of it.
-- Colin, the cost column, is one bar on the chart. He is taller every day. By Thursday he has left the paper.
-- Ines builds a tower of sugar cubes, one for every good nod. It falls when you miss.
-- Kaito takes notes. If the camera ever passes his pad, it is a very good drawing of the pointer.
-- On Friday Wendell stands on the table with a light bulb and nods along, half a beat late.
+**Things that go on meanwhile.** The first two are clues, and nobody ever points at them:
+
+- **Dom nods too, always exactly on the dot, without looking up from his mail.** Whoever notices can learn the beat from
+  him. It is the timing of the most feared duellist in BREACH, in plain sight, half a day before one meets him.
+- **Nell takes notes.** If the camera ever passes her pad, it shows a knight whose shield is a door.
+- Gwen's pointer is telescopic, and with every slide she pulls it out a little further. In the end it is as long as a
+  spear and she holds it in the raid's own guard pose. In the full course it grows from day to day, from a pen to a
+  curtain rail.
+- Colin, the cost column, is one bar on the chart. He is taller every time, and in the end he leaves the paper.
+- Tam builds a tower of sugar cubes, one for every good nod. It falls when you miss.
+- In the dark meeting of the full course Halvard comes in with a bulb, sees everybody nodding at nothing, and nods too.
 
 ### 4.10 Points and the night
 
 On the dot 2, polite 1, a touch late 1, an offer left alone 2, everything else 0. A double counts as two nods. An offer
 is only left alone if the button wasn't touched, so fidgeting through it earns nothing.
 
-The share of what was possible gives **steady hands** for tonight: one at 60 %, two at 80 %, three at 95 %. A steady
+The share of what was possible gives **steady hands** for the night: one at 60 %, two at 80 %, three at 95 %. A steady
 hand widens one parry from 0.19 to 0.25 s, and is only used up when it was needed, so it is never wasted on a
 parry that would have worked anyway. The raid has to be winnable without any.
 
-I set these steps by feel and then checked them with a simulation of the five running orders, 4,000 meetings for every
-number. The players in it are assumptions, not people: except for the good hand and the hammering one, they fall for 5 %
-of the offers on Tuesday and Wednesday, 15 % on Thursday and 25 % on Friday. So this shows that the rules hold
-together, and no more than that. Share of the points, in per cent:
+I set these steps by feel and then checked them with a simulation of the running orders, 4,000 meetings for every
+number. The players in it are assumptions, not people: except for the good hand and the hammering one, they fall for
+10 % of the offers in the story's meeting, and in the full course for 5 % on Tuesday and Wednesday, 15 % on Thursday and
+25 % on Friday. So this shows that the rules hold together, and no more than that. Share of the points, in per cent:
 
-| Simulated player | Mon | Tue | Wed | Thu | Fri |
-|---|---|---|---|---|---|
-| hammers the button, every 0.35 to 0.8 s | 0 to 3 | 0 to 6 | 7 to 20 | 1 to 13 | 1 to 20 |
-| beginner, presses scatter by 0.13 s | 71 | 77 | 72 | 70 | 64 |
-| average, presses scatter by 0.08 s | 85 | 88 | 86 | 83 | 79 |
-| average, but always a little late | 61 | 69 | 62 | 59 | 52 |
-| watches the arm and not the glint | 88 | 90 | 89 | 64 | 71 |
-| good hand, presses scatter by 0.05 s | 94 | 96 | 95 | 95 | 94 |
+| Simulated player | Story | Mon | Tue | Wed | Thu | Fri |
+|---|---|---|---|---|---|---|
+| hammers the button, every 0.35 to 0.8 s | 4 to 11 | 0 to 3 | 0 to 7 | 7 to 20 | 1 to 13 | 1 to 20 |
+| beginner, presses scatter by 0.13 s | 74 | 71 | 77 | 72 | 69 | 64 |
+| average, presses scatter by 0.08 s | 86 | 86 | 88 | 86 | 83 | 80 |
+| average, but always a little late | 66 | 61 | 69 | 62 | 59 | 52 |
+| watches the arm and not the glint | 76 | 88 | 90 | 89 | 64 | 71 |
+| good hand, presses scatter by 0.05 s | 95 | 94 | 96 | 95 | 95 | 94 |
 
 Two rows show the teaching at work: whoever is always late runs out of forgiveness by Thursday, and whoever watches
 the arm is caught out on the day when the arm lies.
 
-After the first week the running orders are shuffled, the glint stays white, and Ines can cover here as well.
+In free play the running orders are shuffled after the first week, the glint stays white, and Nell can cover here as well.
 
 ### 4.11 Fair and comfortable
 
@@ -849,10 +910,11 @@ My own targets, to be corrected by the first ten testers.
 - [1] Leigh Alexander, "Designing the bleak genius of Papers, Please", Game Developer, 2013, with Lucas Pope.
   https://www.gamedeveloper.com/design/designing-the-bleak-genius-of-i-papers-please-i-
 
-**From the user's own repository**, for the numbers in 4.2:
+**From the project itself**, for the numbers in 4.2, the names and the story:
 
-- Otherwake, `crates/core/src/game/hero.rs`, `crates/core/src/game/foe.rs`, `crates/core/src/game/data.rs`,
-  `crates/core/src/anim.rs`. https://github.com/SamG-Coder/otherwake
+- `docs/DESIGN.md` and `crates/core/src/people/office.rs` in this repository.
+- Otherwake, `hero.rs`, `foe.rs` and `data.rs` in `crates/core/src/game`, and `crates/core/src/anim.rs`.
+  https://github.com/SamG-Coder/otherwake
 
 **Found by search but not opened.** The search showed titles only, so nothing above rests on these pages. Where it
 showed no proper title, the one given here is read off the address. Worth reading if somebody goes on from here:
