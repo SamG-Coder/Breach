@@ -1,27 +1,42 @@
+warning: function `arm_lamp` is never used
+   --> crates/core/src/sets/office_bits.rs:753:15
+    |
+753 | pub(super) fn arm_lamp(b: &mut Builder, at: Vec3, yaw: f32, c: u32) -> Vec3 {
+    |               ^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
-running 5 tests
-sets::archive::parts::tests::every_sign_can_be_written --- FAILED
-. 2/5
-sets::archive::tests::every_spot_can_be_walked_to --- FAILED
-..
+warning: function `bulb` is never used
+   --> crates/core/src/sets/office_desks.rs:172:4
+    |
+172 | fn bulb(lit: &mut Builder, xf: Mat4, at: Vec3, yaw: f32) {
+    |    ^^^^
+
+warning: function `bulb` is never used
+   --> crates/core/src/sets/office_desks.rs:172:4
+    |
+172 | fn bulb(lit: &mut Builder, xf: Mat4, at: Vec3, yaw: f32) {
+    |    ^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 4 tests
+... 3/4
+sets::office::tests::one_can_walk_everywhere --- FAILED
+
 failures:
 
----- sets::archive::parts::tests::every_sign_can_be_written stdout ----
+---- sets::office::tests::one_can_walk_everywhere stdout ----
 
-thread 'sets::archive::parts::tests::every_sign_can_be_written' (2419) panicked at crates/core/src/sets/archive/parts.rs:271:17:
-no letter for Q in QUIET PLEASE
+thread 'sets::office::tests::one_can_walk_everywhere' (2368) panicked at crates/core/src/sets/office.rs:738:13:
+meeting you is 2.08 m from the nearest place with room
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
----- sets::archive::tests::every_spot_can_be_walked_to stdout ----
-
-thread 'sets::archive::tests::every_spot_can_be_walked_to' (2420) panicked at crates/core/src/sets/archive.rs:728:13:
-archive bell is inside of something: 0.082934536
-
 
 failures:
-    sets::archive::parts::tests::every_sign_can_be_written
-    sets::archive::tests::every_spot_can_be_walked_to
+    sets::office::tests::one_can_walk_everywhere
 
-test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.08s
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.07s
 
 error: test failed, to rerun pass `-p breach-core --lib`
