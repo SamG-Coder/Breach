@@ -127,7 +127,10 @@ fn cel(f: Figure, pos: vec3f, vdir: vec3f, uv: vec2f, px: vec2f, z: f32) -> vec3
   c += sky * max(f.rim - 0.03, 0.0) * border(1.0 - max(dot(f.n, vdir), 0.0), 0.62, 0.08) * 0.35 / PI;
 
   // ---- Windows by day: a light side, a dark side, and a border between them like the sun's
-  for (var i = 0; i < i32(frame.room.y); i++) {
+  let out = beyond(pos);
+  let street = lum(out) > 0.0;
+  if (street) { c += f.alb * out * mix(0.55, 0.95, border(f.n.y + dot(f.n, right) * -0.3, 0.10, 0.06) * open); }
+  for (var i = 0; i < i32(frame.room.y) && !street; i++) {
     let w = pane(i);
     let arrow = daylight(w, pos);
     let share = length(arrow);

@@ -162,8 +162,11 @@ fn scan_glow(pos: vec3f) -> vec3f {
     c += sp * env_brdf(f0, rough, nv) * shiny * ao;
   }
 
-  // ---- Windows by day
-  for (var i = 0; i < i32(frame.room.y); i++) {
+  // ---- Windows by day. Out in the street it is the sky itself.
+  let open = beyond(pos);
+  let street = lum(open) > 0.0;
+  if (street) { c += diff * open * (0.62 + 0.38 * n.y) * mix(ao3, vec3f(1.0), 0.35); }
+  for (var i = 0; i < i32(frame.room.y) && !street; i++) {
     let w = pane(i);
     let e = facing(daylight(w, pos), n);
     c += diff * w.col * e * mix(ao3, vec3f(1.0), 0.35);
