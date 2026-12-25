@@ -106,3 +106,17 @@
   .lands { animation: appear 0.15s both; }
   .trembles { animation: breathe 0.8s infinite; }
 }
+
+/* The desk by day, the air by night: the sheet lies left of the middle, and whatever speaks about it stands on the
+   right. Desk and oath share this, to the pixel. */
+.table { position: absolute; inset: 0; display: grid; grid-template-columns: 35rem 27rem; column-gap: 4rem; justify-content: center; align-content: center; align-items: center; }
+.low .table { grid-template-columns: 31rem 24rem; column-gap: 1.6rem; }
+.low .deed { width: 31rem; font-size: 1.14rem; line-height: 1.3; }
+.low .deed .sheet { padding: 0.9rem 1.4rem 1rem 0.7rem; }
+.low .deed header { padding: 0 0 0.35rem 3.2rem; }
+.low .deed h2 { font-size: 1.4rem; }
+.low .deed header p { font-size: 1rem; margin-top: 0.05rem; }
+.low .deed .clause { min-height: 2.9rem; padding: 0.2rem 0; grid-template-columns: 3.2rem 1fr; }
+.low .oath .no svg { width: 2.4rem; height: 2.4rem; }
+.stub { display: grid; place-items: center; }
+.stub > div { display: grid; justify-items: center; gap: 0.8rem; padding: 2rem 3.4rem; font: 1.2rem/1.4 var(--f-book); box-shadow: var(--lifted); }

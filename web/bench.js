@@ -14,7 +14,7 @@
 //   &still=1            less motion
 //   &boot=0.6           stays in the middle of loading
 //
-// Whoever builds a window puts an example beside the others: `bench/<name>.js`, see bench/README in this file:
+// Whoever builds a window puts an example beside the others, `bench/<name>.js`:
 //
 //   export default {
 //     skin: 'day',                                 // where it belongs
@@ -193,6 +193,7 @@ async function open(game, all) {
     return ui.show(show, one.arg);
   }
   app.start(() => (game.title = false));
+  one?.before?.(app);
   if (!one?.up && !one?.hud && !one?.events && !one?.mode) ui.show(show, one?.arg);
   else if (one.window) ui.show(one.window, one.arg);
 }
