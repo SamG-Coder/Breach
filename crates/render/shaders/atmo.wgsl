@@ -16,6 +16,8 @@ struct Atmo {
   light_col: vec4f,
   indoor: vec4f,  // flat ambient, w = 1 indoors
   bounce: vec4f,  // what comes back up from the floor, w = 1 if there is any
+  rift: vec4f,    // light from the crack in the sky, as it is at night
+  dawn: vec4f,    // how much of a sunrise there is, how far it has got (1 grey, 2 rose, 3 gold), what 1 on the screen is worth
 };
 struct Env { sh: array<vec4f, 9>, exposure: vec4f };
 
@@ -123,6 +125,33 @@ fn sun_vis(r: f32, mu: f32) -> vec3f {
   textureStore(out_tex, id.xy, vec4f(l2 / (1.0 - fms), 1.0));
 }
 
+// Sunrise is painted by hand: three times six pots of paint from the horizon to overhead, once towards
+// the sun and once away from it. The colours are what they are to be on the screen.
+const GLOW: array<vec3f, 18> = array<vec3f, 18>(
+  vec3f(0.400, 0.430, 0.460), vec3f(0.335, 0.385, 0.435), vec3f(0.205, 0.260, 0.340), vec3f(0.102, 0.142, 0.222), vec3f(0.045, 0.070, 0.135), vec3f(0.022, 0.036, 0.088),
+  vec3f(1.080, 0.520, 0.250), vec3f(0.940, 0.420, 0.275), vec3f(0.600, 0.310, 0.350), vec3f(0.290, 0.245, 0.400), vec3f(0.120, 0.165, 0.340), vec3f(0.055, 0.095, 0.240),
+  vec3f(1.280, 0.880, 0.410), vec3f(1.150, 0.730, 0.345), vec3f(0.960, 0.620, 0.430), vec3f(0.600, 0.560, 0.550), vec3f(0.265, 0.450, 0.600), vec3f(0.100, 0.260, 0.500));
+const AWAY: array<vec3f, 18> = array<vec3f, 18>(
+  vec3f(0.200, 0.235, 0.300), vec3f(0.185, 0.220, 0.295), vec3f(0.135, 0.175, 0.260), vec3f(0.080, 0.115, 0.195), vec3f(0.040, 0.062, 0.125), vec3f(0.022, 0.036, 0.088),
+  vec3f(0.200, 0.220, 0.360), vec3f(0.300, 0.240, 0.370), vec3f(0.400, 0.290, 0.400), vec3f(0.230, 0.240, 0.420), vec3f(0.110, 0.160, 0.335), vec3f(0.055, 0.095, 0.240),
+  vec3f(0.420, 0.440, 0.560), vec3f(0.550, 0.480, 0.540), vec3f(0.550, 0.560, 0.620), vec3f(0.360, 0.500, 0.630), vec3f(0.210, 0.410, 0.600), vec3f(0.100, 0.260, 0.500));
+fn pot(stage: i32, k: i32, sunward: f32) -> vec3f {
+  let i = stage * 6 + clamp(k, 0, 5);
+  return mix(AWAY[i], GLOW[i], sunward);
+}
+/// One time of the morning, blended without a step from pot to pot.
+fn slope(stage: i32, up: f32, sunward: f32) -> vec3f {
+  let u = 5.0 * pow(up, 0.45);
+  let k = i32(floor(u));
+  let f = u - floor(u);
+  let g = 1.0 - f;
+  let w0 = g * g * g;
+  let w1 = 3.0 * f * f * f - 6.0 * f * f + 4.0;
+  let w2 = 3.0 * g * g * g - 6.0 * g * g + 4.0;
+  let w3 = f * f * f;
+  return (pot(stage, k - 1, sunward) * w0 + pot(stage, k, sunward) * w1 + pot(stage, k + 1, sunward) * w2 + pot(stage, k + 2, sunward) * w3) / 6.0;
+}
+
 @compute @workgroup_size(8, 8) fn cs_sky(@builtin(global_invocation_id) id: vec3u) {
   let dim = vec2f(textureDimensions(out_tex));
   if (any(vec2f(id.xy) >= dim)) { return; }
@@ -173,6 +202,13 @@ fn sun_vis(r: f32, mu: f32) -> vec3f {
   let up = max(dir.y, 0.0);
   // Night is blue, not black: teal along the hills, indigo overhead.
   l += atmo.night.r * mix(vec3f(0.0058, 0.0480, 0.1080), vec3f(0.0046, 0.0066, 0.0290), smoothstep(0.05, 0.80, sqrt(up)));
+  if (atmo.dawn.x > 0.0) {
+    let sunward = pow(0.5 + 0.5 * cos(lon), 1.6);
+    let s = clamp(atmo.dawn.y - 1.0, 0.0, 1.999);
+    let i = i32(s);
+    let light = mix(slope(i, up, sunward), slope(i + 1, up, sunward), smoothstep(0.0, 1.0, fract(s)));
+    l = mix(l, light * atmo.dawn.z * mix(1.0, 0.72, smoothstep(0.0, -0.25, dir.y)), atmo.dawn.x);
+  }
   textureStore(out_tex, id.xy, vec4f(l, 1.0));
 }
 
@@ -203,6 +239,8 @@ fn sky(dir: vec3f) -> vec3f {
     }
     // Eyes get used to the dark. This fills shade at night and leaves the sky itself black.
     l += atmo.night.r * vec3f(0.0200, 0.0520, 0.1050) * (0.8 + 0.2 * d.y);
+    // The crack is a lamp over the east, if a faint one.
+    l += atmo.rift.rgb * smoothstep(0.55, 0.95, dot(d, vec3f(0.84685, 0.52505, 0.08469)));
     let room = mix(atmo.indoor.rgb * (0.8 + 0.4 * d.y), mix(atmo.bounce.rgb, atmo.indoor.rgb, 0.5 + 0.5 * d.y), atmo.bounce.w);
     l = mix(l, room, atmo.indoor.w);
     c[0] += l;
@@ -215,7 +253,8 @@ fn sky(dir: vec3f) -> vec3f {
     c[7] += l * d.x * d.z;
     c[8] += l * (d.x * d.x - d.y * d.y);
   }
-  let k = 4.0 * PI / n;
+  // At sunrise the land lies dark and violet under a burning sky.
+  let k = 4.0 * PI / n * mix(vec3f(1.0), vec3f(0.60, 0.56, 0.80), atmo.dawn.x * smoothstep(1.1, 2.4, atmo.dawn.y));
   let a0 = PI * 0.282095 * 0.282095 * k;
   let a1 = 2.0 * PI / 3.0 * 0.488603 * 0.488603 * k;
   let a2 = PI / 4.0 * k;

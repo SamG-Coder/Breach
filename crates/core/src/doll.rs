@@ -128,11 +128,15 @@ pub struct Look {
     pub rim: f32,
     /// Colour and strength of the power that pours off the body.
     pub aura: Vec4,
+    /// Cracks of light: their colour, and how far they have got. See [`Actor::cracks`].
+    pub cracks: Vec4,
+    /// 1 for whoever is folded out of paper.
+    pub paper: f32,
 }
 
 impl Default for Look {
     fn default() -> Self {
-        Look { tint: Vec3::ONE, spectral: 0.0, dissolve: 0.0, flash: 0.0, glow: Vec3::ONE, rim: 0.0, aura: Vec4::ZERO }
+        Look { tint: Vec3::ONE, spectral: 0.0, dissolve: 0.0, flash: 0.0, glow: Vec3::ONE, rim: 0.0, aura: Vec4::ZERO, cracks: Vec4::ZERO, paper: 0.0 }
     }
 }
 
@@ -193,6 +197,8 @@ impl Look {
             glow: self.glow,
             rim: self.rim,
             aura: self.aura,
+            cracks: self.cracks,
+            paper: self.paper,
             center,
             radius,
             face: Expression::default(),

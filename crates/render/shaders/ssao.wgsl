@@ -18,7 +18,8 @@ fn vpos(uv: vec2f) -> vec3f {
   let nw = oct_dec(textureLoad(g_normal, vec2i(v.uv * frame.size.xy), 0).xy);
   let n = normalize((frame.view * vec4f(nw, 0.0)).xyz);
   let view = normalize(-p);
-  let radius = 0.55 + z * 0.018;
+  // The light of a window comes from so wide a place that even the shade under a table is broad.
+  let radius = select(0.55, 1.20, frame.room.y > 0.5) + z * 0.018;
   let rs = min(radius / (z * frame.cam_up.w) * 0.5, 0.16);
   let noise = ign(v.pos.xy);
   let noise2 = fract(noise * 7.31 + 0.37);

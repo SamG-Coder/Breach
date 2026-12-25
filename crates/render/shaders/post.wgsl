@@ -161,56 +161,6 @@ fn srgb(c: vec3f) -> vec3f {
   return select(1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, c * 12.92, c <= vec3f(0.0031308));
 }
 
-// The instant a heavy blow lands, as two drawings: white on black with strokes rushing at the
-// spot, then ink on paper with the colour of the blow. `around` is how bright it is nearby.
-// The other kind is one black frame that fills with cuts: white in the middle, its colour on both
-// lips, and what was bright a moment ago as a ghost behind them.
-fn cuts(y: f32, around: f32, uv: vec2f) -> vec3f {
-  let go = frame.impact.z - 3.0;
-  let wide = frame.size.x / frame.size.y;
-  let p = (uv - vec2f(mix(0.5, frame.impact.x, 0.35), 0.5)) * vec2f(wide, 1.0);
-  let hue = frame.impact_col.rgb;
-  var c = vec3f(0.0025, 0.0025, 0.0070) + hue * 0.010 * smoothstep(0.75, 0.95, y / max(around, 1e-3)) * smoothstep(0.02, 0.10, y);
-  for (var i = 0; i < 7; i++) {
-    let h = hash22(vec2f(f32(i) * 3.7 + 1.0, 8.0));
-    let k = hash22(vec2f(f32(i) * 5.3 + 2.0, 21.0));
-    // One after the other, the first straight through the middle.
-    let born = f32(i) * 0.075;
-    if (go < born) { continue; }
-    let a = select(-0.10, (h.x - 0.5) * 2.3, i > 0) + select(0.0, PI * 0.5, i == 4);
-    let d = vec2f(cos(a), sin(a));
-    let o = select(vec2f(0.0), (k - 0.5) * vec2f(0.9 * wide, 0.55), i > 0);
-    let q = p - o;
-    let along = dot(q, d);
-    let off = abs(dot(q, vec2f(-d.y, d.x)));
-    let len = select(mix(0.35, 0.95, h.y), 1.6, i == 0);
-    let t = sat((go - born) / 0.10);
-    let w = pow(sat(1.0 - abs(along) / len), 0.7) * select(mix(0.004, 0.010, k.x), 0.016, i == 0) * (1.0 - 0.75 * sat((go - born) * 1.6)) * step(along, mix(-len, len, t));
-    let e = 1.0 / frame.size.y;
-    c = mix(c, hue * 0.85, sat((w * 1.9 - off) / e));
-    c = mix(c, vec3f(0.94), sat((w - off) / e));
-  }
-  return c;
-}
-fn blow(y: f32, around: f32, uv: vec2f) -> vec3f {
-  if (frame.impact.z > 2.5) { return cuts(y, around, uv); }
-  let d = (uv - frame.impact.xy) * vec2f(frame.size.x / frame.size.y, 1.0);
-  let r = length(d);
-  let turn = atan2(d.y, d.x) / 6.2831853 + 0.5;
-  var stroke = 0.0;
-  for (var i = 0; i < 2; i++) {
-    let s = turn * select(38.0, 67.0, i == 1);
-    let id = vec2f(floor(s), f32(i) * 5.0 + frame.impact.z);
-    let w = (r - mix(0.20, 0.80, hash12(id + 3.1))) * mix(0.25, 0.85, hash12(id + 17.7));
-    stroke = max(stroke, step(abs(fract(s) - 0.5), w));
-  }
-  let ink = 1.0 - smoothstep(0.62, 0.70, y / max(around, 1e-3));
-  if (frame.impact.z < 1.5) { return vec3f(0.90 * max(ink, stroke)); }
-  let half = 1.0 - smoothstep(0.88, 0.94, y / max(around, 1e-3));
-  var c = mix(vec3f(0.92), frame.impact_col.rgb, max(half, stroke));
-  return mix(c, vec3f(0.004, 0.003, 0.010), ink);
-}
-
 /// How bright a place looks, for the pen.
 fn seen(uv: vec2f) -> f32 {
   return sqrt(lum(tonemap(textureSampleLevel(t0, samp_clamp, uv, 0.0).rgb * env.exposure.x * frame.fog_col.w)));
@@ -294,8 +244,10 @@ fn page(c: vec3f, uv: vec2f) -> vec3f {
   // Hurt: red closes in.
   let hurt = max(frame.mood.y, frame.mood.z * (0.55 + 0.25 * sin(frame.cam.w * 5.0)));
   c = mix(c, vec3f(0.42, 0.015, 0.02) * (0.4 + y), smoothstep(0.08, 0.60, r2) * hurt * 0.85);
+  if (frame.folded.z > 0.5) { c = rubbed(c, v.uv); }
   if (frame.impact.w > 0.0) { c = mix(c, page(c, v.uv), frame.impact.w); }
-  if (frame.impact.z > 0.5) { c = blow(lum(c), lum(halo), v.uv); }
+  if (frame.blow.w > 0.0) { c = mix(c, remembered(v.uv), sat(frame.blow.w)); }
+  if (frame.impact.z > 0.5) { c = blow(c, lum(halo), v.uv); }
   c = pow(sat3(c), vec3f(1.0 / max(frame.impact_col.w, 0.2)));
   c = srgb(c);
   // A whisper of noise against banding.
