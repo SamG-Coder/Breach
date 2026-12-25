@@ -1,8 +1,6 @@
 //! Dev tool: draws maps and frames of the game to PNG files.
 #![cfg(not(target_arch = "wasm32"))]
 
-mod hal;
-
 use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 use breach_core::beast::{self, Quad, GELS};
 use breach_core::doll::{Mood, Stage};
@@ -13,6 +11,8 @@ use breach_core::scene::{joint, Actor, DrawList, Env, Expression, Inst, Library,
 use breach_core::world::{crypt, crypt_env, Clock, LampKind, World};
 use breach_core::{anim, body, cast, gesture, math::*, sets, terrain::*};
 use breach_render::{Gpu, Quality, Renderer};
+
+mod monsters;
 
 fn save(path: &str, w: u32, h: u32, rgba: &[u8]) {
     let f = std::io::BufWriter::new(std::fs::File::create(path).expect("create png"));
@@ -843,7 +843,7 @@ fn main() {
         Some("props") => props(&args),
         Some("place") => set(&args),
         Some("play") => play(&args),
-        Some("hal") => hal::hal(&args),
+        Some("beasts") => monsters::beasts(&args),
         _ => println!("usage: shot map out.png [span]\n       shot land out%.png view=x,z,yaw,pitch[,up];... hour=9.5 size=1600,900"),
     }
 }

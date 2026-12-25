@@ -1,1 +1,1 @@
-shot hal .work/out/m-%.png act=kerb,wait,excuse,excuse2,caught,notch cam=player,side man=0,-5 size=260,260 n=9 fast=1 warm=4
+cg test monsters
