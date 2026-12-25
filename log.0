@@ -1,3 +1,12 @@
-built   36.392003ms: 86 models, 27 placed, 0 lamps
+Person(Hal) 227.979573ms: 147104 triangles
+Person(Avatar) 93.238796ms: 55960 triangles
+Gear(Lamppole) 3.515531ms: 9000 triangles
+Gear(Long0) 702.025µs: 1656 triangles
+Gear(Lantern) 596.422µs: 1142 triangles
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/tr_hi0.png
+wrote .work/out/m-kerb.png
+wrote .work/out/m-wait.png
+wrote .work/out/m-excuse.png
+wrote .work/out/m-excuse2.png
+wrote .work/out/m-caught.png
+wrote .work/out/m-notch.png
