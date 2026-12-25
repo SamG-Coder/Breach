@@ -12,6 +12,7 @@ use breach_core::world::{crypt, crypt_env, Clock, LampKind, World};
 use breach_core::{anim, body, cast, gesture, math::*, sets, terrain::*};
 use breach_render::{Gpu, Quality, Renderer};
 
+mod fx;
 mod views;
 
 fn save(path: &str, w: u32, h: u32, rgba: &[u8]) {
@@ -850,6 +851,7 @@ fn main() {
         Some("place") => set(&args),
         Some("views") => views::views(&args),
         Some("play") => play(&args),
+        Some("fx") => fx::run(&args),
         _ => println!("usage: shot map out.png [span]\n       shot land out%.png view=x,z,yaw,pitch[,up];... hour=9.5 size=1600,900"),
     }
 }
