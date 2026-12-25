@@ -1,19 +1,41 @@
+warning: method `moving` is never used
+   --> crates/core/src/world.rs:261:12
+    |
+249 | impl Placer<'_> {
+    | --------------- method in this implementation
+...
+261 |     pub fn moving(&mut self, name: &'static str, m: Mesh, far: f32) -> u16 {
+    |            ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
-running 1 test
-game::pace::the_week_can_be_played --- FAILED
 
-failures:
-
----- game::pace::the_week_can_be_played stdout ----
-
-thread 'game::pace::the_week_can_be_played' (2582) panicked at crates/core/src/game/pace.rs:231:9:
-stuck in wed_night at walk: Walk with him (at Some(Vec3(330.0, 1.6, 75.4)), we are at [280.2, 1.6, 66.4] in Free, 0 foes, up None, talk None)
+running 10 tests
+.
+thread 'foliage::tests::trees_are_a_sensible_size' (2606) panicked at crates/core/src/foliage.rs:1499:13:
+paper birch b: 2644 triangles far
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+ 1/10
+foliage::tests::trees_are_a_sensible_size --- FAILED
 
+thread 'foliage::tests::leaves_cover_part_of_their_card' (2605) panicked at crates/core/src/foliage.rs:1485:17:
+layer 9 mip 0 covers 0.11584473
+foliage::tests::leaves_cover_part_of_their_card --- FAILED
+....made in 2.340653512s
+
+thread 'terrain::tests::the_lie_of_the_land' (2611) panicked at crates/core/src/terrain.rs:1063:17:
+the toll is not level at [-167.0685, 235.20403]: 3.471285 instead of 3
+ 7/10
+terrain::tests::the_lie_of_the_land --- FAILED
+.155 models, 421248 triangles, 6333 posts, 60 walls, 104 lamps
+.
+failures:
 
 failures:
-    game::pace::the_week_can_be_played
+    foliage::tests::leaves_cover_part_of_their_card
+    foliage::tests::trees_are_a_sensible_size
+    terrain::tests::the_lie_of_the_land
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 51 filtered out; finished in 2.35s
+test result: FAILED. 7 passed; 3 failed; 0 ignored; 0 measured; 95 filtered out; finished in 2.79s
 
 error: test failed, to rerun pass `-p breach-core --lib`
