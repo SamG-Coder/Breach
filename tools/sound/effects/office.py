@@ -453,3 +453,13 @@ def trolley(d, k):
     add(x, tin(0.4, d, 300, 0.09, 1.0, 22), 2.33, 0.6)
     out = np.stack([x * np.sqrt(np.linspace(0.8, 0.35, n)), x * np.sqrt(np.linspace(0.2, 0.65, n))])
     return ends(within(out, office(), -13, tail=0.2), 0.02, 0.15)
+
+
+@fx('step_carpet', -36.0, 6, 'a step in the office')
+def step_carpet(d, k):
+    """A shoe on grey carpet, over a floor that is hollow"""
+    n = secs(0.3)
+    x = tone(air(n, d), {80: -4, 200: 0, 600: -7, 1800: -13, 5000: -20, 11000: -34}) * bump(n, 0.018, 0.009, 3.0)
+    x += 0.35 * tone(air(n, d), {120: -10, 400: 0, 1500: -6, 5000: -14, 12000: -30}) * bump(n, 0.10 + 0.01 * (k % 3), 0.016, 2.0)
+    x += struck(0.3, [96 + 4 * (k % 3), 164, 243], [0.5, 0.35, 0.2], [0.07, 0.05, 0.035], 4.0, d, 0.3) * 0.5
+    return ends(within(x, office(), -18, tail=0.1), 0.001, 0.05)

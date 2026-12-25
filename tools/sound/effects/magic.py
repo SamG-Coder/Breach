@@ -262,3 +262,86 @@ def crack_sky(d, k):
         f = note(key)
         add(x, pan((np.sin(TAU * f * t) + 0.7 * np.sin(TAU * f * 1.004 * t)) * line(n, [(0, 0), (0.9, 0.6), (1.4, 1), (sec, 0)]), p), 0, 0.35 * g)
     return ends(within(x, land(), -13, tail=0.4), 0.004, 0.7)
+
+
+# ---------------------------------------------------------------- Beasts of paper, and what gives a blow away
+
+
+@fx('growl', -20.0, 3, 'a Crease, or Dogear, means it')
+def growl(d, k):
+    """The edges of two hundred pages run off a thumb, slowly enough to be a throat"""
+    sec = [1.1, 0.9, 1.3][k]
+    n = secs(sec)
+    t = np.arange(n) / SR
+    rate = line(n, [(0, 34), (sec * 0.4, 52 - 4 * k), (sec, 30)]) * (1 + 0.08 * np.sin(TAU * 5.3 * t))
+    ph = np.cumsum(rate) / SR
+    at = np.flatnonzero(np.diff(np.floor(ph)) > 0) / SR
+    e = line(n, [(0, 0), (0.12, 0.8), (sec * 0.5, 1), (sec - 0.1, 0.4), (sec, 0)])
+    x = np.zeros(n)
+    for a in at:
+        y = struck(0.05, *spread(d, 14, 240, 4200, -2.2, 0.024, 0.004), 0.35, d, 0.4)
+        add(x, y, a + d.normal(0, 0.0012), np.interp(a, t[::100], e[::100]) * d.uniform(0.7, 1.1))
+    x += tone(air(n, d), SHEET) * e * (0.5 + 0.5 * np.sin(TAU * ph)) ** 2 * 0.16
+    x = peak(peak(x, 420, 6, 1.5), 1150, 5, 1.8)
+    return ends(within(warm(x * 2), land(), -20, tail=0.15), 0.005, 0.08)
+
+
+@fx('snarl', -18.0, 2, 'Dogear leaps')
+def snarl(d, k):
+    """The same pages, all at once"""
+    sec = 0.75
+    n = secs(sec)
+    ph = np.cumsum(line(n, [(0, 58), (0.22, 104), (sec, 46)])) / SR
+    at = np.flatnonzero(np.diff(np.floor(ph)) > 0) / SR
+    x = np.zeros(n)
+    for a in at:
+        add(x, struck(0.04, *spread(d, 14, 330, 6200, -1.4, 0.016, 0.004), 0.22, d, 0.4), a + d.normal(0, 0.001), np.interp(a, [0, 0.06, 0.3, sec], [0.3, 1, 0.8, 0.05]) * d.uniform(0.7, 1.1))
+    x = peak(peak(x, 640, 6, 1.4), 1700, 5, 1.6)
+    add(x, flap(0.3, d, 1.5, 1.2), 0.03, 1.1)
+    return ends(within(warm(x * 2), land(), -20, tail=0.15), 0.002, 0.08)
+
+
+@fx('tell_dodge', -25.0, 2, 'a red edge: this blow must be dodged')
+def tell_dodge(d, k):
+    """A rasp, low and dry: iron over a whetstone, once"""
+    n = secs(0.34)
+    v = line(n, [(0, 0), (0.05, 0.8), (0.24, 1.0), (0.34, 0)])
+    x = moving(air(n, d), line(n, [(0, 700), (0.34, 1500 + 200 * k)], 'exp'), 3.0, 'band') * v * (0.4 + 1.2 * low(np.abs(air(n, d)), 90) * 3.2)
+    x += ring(n, [311, 330], 0.10, 0.25) * v
+    return ends(within(x, land(), -21, tail=0.1), 0.004, 0.05)
+
+
+@fx('tell_area', -25.0, 2, 'a mark on the ground: do not stand there')
+def tell_area(d, k):
+    """The ground hums before it is hit"""
+    n = secs(0.6)
+    t = np.arange(n) / SR
+    f = 92 * (1 + 0.5 * (t / 0.6) ** 2)
+    ph = TAU * np.cumsum(f) / SR
+    x = warm((np.sin(ph) + 0.6 * np.sin(2.01 * ph) + 0.4 * np.sin(3.02 * ph)) * (0.7 + 0.3 * np.sin(TAU * (9 + 14 * t) * t)) * 1.8) * line(n, [(0, 0), (0.1, 0.7), (0.52, 1), (0.6, 0)])
+    x += high(crackle(0.6, d, lambda s: 500 * s, 0.06, 500, 3000, 0.002, 0.01), 300)
+    return ends(within(wide(x, d, 0.5, 150), land(), -20, tail=0.1), 0.01, 0.05)
+
+
+@fx('tell_grab', -25.0, 2, 'a hand held out: nobody should take it')
+def tell_grab(d, k):
+    """Leather opens, and somebody breathes in"""
+    n = secs(0.5)
+    m = np.cumsum(np.geomspace(0.012, 0.022, 14))
+    x = pings(n, m, d.normal(520 + 60 * k, 30, 14), 0.22, 0.022) + pings(n, m, d.normal(1180, 60, 14), 0.10, 0.012)
+    x += moving(air(n, d), line(n, [(0, 500), (0.45, 1700), (0.5, 1200)]), 1.6, 'band') * line(n, [(0, 0), (0.1, 0.1), (0.42, 1), (0.47, 0), (0.5, 0)]) * 0.7
+    return ends(within(x, land(), -21, tail=0.1), 0.004, 0.04)
+
+
+@fx('notch', -19.0, 1, 'Monday: his hook cuts a notch into one\'s weapon, and it stays')
+def notch(d, k):
+    """Steel gives up a crumb of itself"""
+    from .answers import A
+    from matter import blade
+
+    x = np.zeros(secs(1.3))
+    bite = high(rub(0.16, d, line(secs(0.16), [(0, 0.2), (0.12, 1.2), (0.16, 0)]), 2000, 12000, 180, 0.95), 1500)
+    add(x, peak(bite, 3100, 6, 2.0), 0, 1.2)
+    add(x, blade(1.1, d, [(A * 4, 0.3, 0.8), (A * 4 * 1.06, 0.22, 0.6)], 0.7, 40, 2600, 13000, -1.0, 0.08), 0.14, 0.7)
+    add(x, struck(0.12, *spread(d, 16, 2600, 9000, -1, 0.02, 0.008), 0.08, d) * 2, 0.55, 0.35)
+    return ends(within(wide(x, d, 0.3, 900), land(), -18, tail=0.2), 0, 0.2)

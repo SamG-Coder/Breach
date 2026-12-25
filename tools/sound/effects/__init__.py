@@ -5,7 +5,7 @@
 import importlib
 
 ALL = {}
-FILES = ('answers', 'bells', 'oaths', 'paper', 'pencil', 'office', 'street', 'hal', 'folk', 'magic', 'page')
+FILES = ('answers', 'bells', 'oaths', 'paper', 'pencil', 'office', 'street', 'hal', 'folk', 'magic', 'page', 'comb')
 
 
 class Effect:

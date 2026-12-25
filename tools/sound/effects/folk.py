@@ -288,3 +288,88 @@ def unmade(d, k):
     for i, at in enumerate((2.1, 3.35, 4.65, 5.9)):
         add(x, pan(tone(air(secs(0.3), d), {60: 0, 170: 0, 600: -14}) * bump(secs(0.3), 0.06, 0.03, 2.0), [-0.8, -0.25, 0.3, 0.8][i]), at, 1.1)
     return ends(within(x, halls(), -13, tail=0.5), 0.05, 0.4)
+
+
+# ---------------------------------------------------------------- Many
+
+_talk = {}
+
+
+def talkers(sec, count, far, busy, seed, whisper=0.0):
+    """People who talk, from the same drawer as those of the beds."""
+    from beds import people
+
+    key = (sec, count, far, busy, seed)
+    if key not in _talk:
+        _talk[key] = people(sec, dice(seed), count, far, busy, 4.6)
+    return _talk[key].copy()
+
+
+@fx('crowd_far', -27.0, 2, 'Friday: they are coming; a long way off, along the whole Avenue')
+def crowd_far(d, k):
+    """Many voices that are still only one noise, and it is getting nearer"""
+    sec = 4.2
+    n = secs(sec)
+    x = low(talkers(sec, 26, (18, 60), 0.85, f'far {k}'), 1300, 2) * line(n, [(0, 0), (1.6, 0.7), (2.8, 1), (sec, 0)])
+    feet = np.zeros((2, n))
+    for at in scatter(d, 22, sec - 0.2):
+        add(feet, pan(thump(0.15, 120, 70, 0.05, 0.02, 0.9, d), d.uniform(-1, 1)), at, 0.10 * d.random() * np.sin(np.pi * at / sec))
+    return ends(within(x + feet * 2, land(), -8, -5, tail=0.3), 0.2, 0.8)
+
+
+@fx('crowd', -20.0, 2, 'Friday: hundreds of lanterns; a crowd that has come to help')
+def crowd(d, k):
+    """A wave of voices goes through them, from left to right"""
+    sec = 3.6
+    n = secs(sec)
+    x = talkers(sec, 30, (4, 26), 0.95, f'near {k}')
+    p = np.linspace(-0.6, 0.6, n)
+    x = np.stack([x[0] * np.sqrt(0.5 - p / 2), x[1] * np.sqrt(0.5 + p / 2)]) * 1.41 * line(n, [(0, 0), (0.7, 1), (1.6, 0.85), (sec, 0)])
+    breath = tone(air(n, d), {200: -18, 700: -2, 1500: 0, 3200: -5, 9000: -22}) * bump(n, 0.9, 0.35, 1.8)
+    x += wide(breath, d, 0.8, 300) * 0.35 * np.abs(x).max()
+    return ends(within(x, land(), -13, tail=0.3), 0.05, 0.6)
+
+
+@fx('cheer', -19.0, 1, 'Friday, the dark: the believers of the third theory are right, for four seconds')
+def cheer(d, k):
+    """They cheer; it goes up; and then one after another they notice"""
+    from kit import throat
+
+    sec = 4.4
+    n = secs(sec)
+    x = np.zeros((2, n))
+    rows = n // 32 + 2
+    for i in range(34):
+        her = d.random() < 0.5
+        base = d.uniform(300, 430) if her else d.uniform(175, 260)
+        at, stop = abs(d.normal(0.10, 0.10)), d.uniform(1.8, 3.9)
+        t = np.arange(n) / SR
+        f = base * (1 + 0.20 * np.exp(-((t - at - 0.35) / 0.5) ** 2) - 0.22 * np.clip((t - stop + 0.7) / 0.9, 0, 1))
+        e = line(n, [(0, 0), (at, 0), (at + 0.12, 1), (max(at + 0.2, stop - 0.8), 0.8), (stop, 0), (sec + 0.1, 0)]) if stop > at + 0.5 else np.zeros(n)
+        form = np.zeros((rows, 16))
+        v = [(760, 1230, 2560), (560, 1700, 2480), (520, 920, 2480)][int(d.integers(3))]
+        form[:, :5] = [*np.array(v) / (0.86 if her else 1), 3500, 4400]
+        form[:, 5:10] = [110, 130, 190, 280, 360]
+        form[:, 10:15] = [1, 0.8, 0.5, 0.3, 0.15]
+        form[:, 15] = 0.25
+        y = throat(n, f, e, form, 0.55, int(d.integers(1, 1 << 30)))
+        r = np.exp(d.uniform(np.log(5), np.log(26)))
+        add(x, pan(low(y / (np.sqrt((y ** 2).mean()) + 1e-9), 6500 / (1 + r / 14), 1), d.uniform(-1, 1)), 0, 1 / (1 + r))
+    return ends(within(x, land(), -10, tail=0.4), 0, 0.4)
+
+
+@fx('crowd_hush', -22.0, 1, 'a crowd that falls silent')
+def crowd_hush(d, k):
+    """It takes about as long as it takes to turn a head; the last one is a cough, and he is sorry"""
+    from .office import cough
+
+    sec = 3.4
+    n = secs(sec)
+    x = talkers(sec, 26, (4, 24), 0.98, 'hushed')
+    # Every voice stops at its own time, the near ones last.
+    x = x * line(n, [(0, 1), (0.25, 0.9), (0.7, 0.35), (1.15, 0.07), (1.5, 0.0), (sec, 0)])
+    sh = tone(air(n, d), {700: -20, 2200: -4, 4200: 0, 7500: -5, 14000: -20}) * bump(n, 0.62, 0.16, 1.4)
+    x += pan(sh, -0.4) * 0.13 * np.abs(x).max()
+    y = np.zeros((2, n))
+    add(y, pan(cough(d, 1).mean(0), 0.6), 2.15, 0.07 * np.abs(x).max() / 0.05 * 0.2)
+    return ends(within(x + y, land(), -12, tail=0.4), 0, 0.2)

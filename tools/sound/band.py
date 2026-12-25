@@ -48,7 +48,7 @@ class Player:
     long = 9.0
 
     def __init__(self):
-        self.kept, self.turn = {}, 0
+        self.kept, self.turn, self.span = {}, 0, self.long
 
     def whole(self, m, v, k):
         """The note until it has died away."""
@@ -60,7 +60,10 @@ class Player:
     def note(self, m, sec, vel):
         v = max(1, round(vel * self.steps)) / self.steps
         self.turn = (self.turn + 1) % self.turns
-        key = (m, v, self.turn)
+        r = self.release(m)
+        # Only as much of it as will be heard has to be worked out.
+        self.span = min([q for q in (0.8, 1.6, 3.2, 6.4) if r is not None and q >= sec + r * 1.4 + 0.05] + [self.long])
+        key = (m, v, self.turn, self.span)
         if key not in self.kept:
             x = np.asarray(self.whole(m, v, self.turn), np.float32)
             # What nobody would hear any more need not be remembered.
@@ -68,7 +71,6 @@ class Player:
             x = x[..., :64 * int(np.flatnonzero(e > e.max() * 2e-4)[-1] + 1)]
             self.kept[key] = np.ascontiguousarray(ends(x, 0, 0.02), np.float32)
         x = self.kept[key]
-        r = self.release(m)
         if r is not None:
             i, k = secs(sec), secs(r * 1.4)
             if i < x.shape[-1]:
@@ -108,7 +110,7 @@ class Felt(Player):
         strings = 1 if m < 34 else 2 if m < 47 else 3
         off = own.normal(0, 0.55, strings)
         off -= off.mean()
-        size = secs(min(self.long, t0 * 0.95))
+        size = secs(min(self.span, t0 * 0.95))
         x = np.zeros(size)
         for s in range(strings):
             # At first the strings push the board together and tire quickly; what is left sings on across it.
@@ -147,7 +149,7 @@ class Nylon(Player):
         a = np.maximum(np.abs(np.sin(np.pi * n * at)), 0.05) / n ** 0.95 * np.exp(-n / (5.5 + 9 * v))
         t0 = np.interp(m, [40, 52, 64, 76, 88], [3.9, 3.2, 2.3, 1.4, 0.8])
         t = 1 / (1 / t0 + (f / 1000) ** 1.25 / 1.15)
-        size = secs(min(self.long, t0 * 1.1))
+        size = secs(min(self.span, t0 * 1.1))
         x = ring(size, f, a * 0.62, t * 0.42) + ring(size, f * cents(0.7), a * 0.38, t, 0.4)
         x /= np.abs(x[:secs(0.1)]).max() + 1e-9
         flesh = band(air(secs(0.03), d), 500, 4200, 1) * bump(secs(0.03), 0.004, 0.0022, 2.0) * 0.30
@@ -177,7 +179,7 @@ class Bass(Player):
         a[0] *= np.interp(m, [28, 36, 43], [0.55, 0.8, 1.0])
         t0 = np.interp(m, [28, 36, 45, 55], [3.0, 2.5, 1.9, 1.3])
         t = 1 / (1 / t0 + (f / 1000) ** 1.1 / 0.8)
-        size = secs(self.long)
+        size = secs(self.span)
         s = np.arange(size) / SR
         # Pulled aside a string is tighter, so the note begins a shade too high; and it growls while it is wide.
         x = ring(size, f, a, t * [0.9, 1.0][k], 0.0, cents((9 + 15 * v) * np.exp(-s / 0.045)))
@@ -211,14 +213,14 @@ class Bars(Player):
     def __init__(self, kind='marimba', soft=1.0, motor=5.1):
         super().__init__()
         self.kind, self.soft, self.motor = kind, soft, motor
-        self.long = 6.5 if kind != 'marimba' else 2.4
+        self.long = self.span = 6.5 if kind != 'marimba' else 2.4
 
     def whole(self, m, v, k):
         d = dice(f'{self.kind} {m} {k}')
         r, a, u, times = self.KINDS[self.kind]
         f0 = note(m) * cents(dice(f'{self.kind} bar {m}').normal(0, 1.0))
         t = np.interp(m, *zip(*times)) * u
-        size = secs(min(self.long, t[0] * 1.05 + 0.1))
+        size = secs(min(self.span, t[0] * 1.05 + 0.1))
         a = a * np.array([1, 0.45 + 1.1 * v, 0.2 + 1.8 * v, 0.1 + 2 * v]) / self.soft ** np.arange(4)
         f = f0 * r * np.concatenate([[1], d.normal(1, 0.004, 3)])
         x = ring(size, f, a, t) + 0.30 * ring(size, f * cents(1.6), a, t * 1.1, 0.7)

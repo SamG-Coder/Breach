@@ -15,7 +15,7 @@ AUDIO = os.path.join(HERE, '../../web/audio/')
 def made(name, k=0):
     e = effects.ALL[name]
     x = np.atleast_2d(e.make(dice(f'{name} {k}'), k))
-    return x * db(e.level - ear.loudest(x))
+    return x if e.level is None else x * db(e.level - ear.loudest(x))
 
 
 def old(name, k=0):

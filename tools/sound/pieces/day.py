@@ -43,8 +43,8 @@ def tram():
     walk2 = 'f2:1 c2 a1 c2 | d2:1 eb2 f#2 a2 | g2:1 bb2 d3 bb2 | c3:1 bb2 g2 e2 | a2:1 c3 b2 e2 | d2:1 a2 f#2 d2 | g2:1 d2 c2 bb1 | f1:1 a1 c2 c#2'
     over = 'bb1:2 f2:1 d2:1 | eb2:2 bb1:1 g1:1 | a1:2 e2:1 c2:1 | d2:2 a1:1 c2:1 | g1:2 d2:1 b1:1 | g1:1 a1:1 b1:1 d2:1 | g1:2 bb1:1 d2:1 | c2:1 g1:1 bb1:1 c2:1'
     comp = 'r:1.5 <e3 a3 c4>:.5 r:2 | <f#3 a3 c4 eb4>:1.5 <f#3 a3 c4>:.5 r:2 | r:1.5 <f3 a3 bb3 d4>:.5 r:1 <f3 a3 d4>:1 | <e3 a3 bb3 d4>:1.5 <e3 bb3 d4>:.5 r:2 | r:1.5 <g3 b3 c4 e4>:.5 r:2 | <f#3 c4 eb4>:1.5 <f#3 c4 eb4>:.5 r:2 | <f3 bb3 d4>:1 r:.5 <e3 bb3 d4>:.5 r:2 | <a3 c4 d4>:2 r:1.5 <bb3 d4 e4>:.5'
-    comp2 = '<e3 a3 c4>:1 r:1.5 <e3 a3 c4>:.5 r:1 | r:.5 <f#3 a3 c4 eb4>:1 r:.5 r:2 | <f3 a3 bb3 d4>:1.5 <f3 a3 bb3 d4>:.5 r:2 | r:1 <e3 a3 bb3 d4>:1 r:1.5 <e3 g3 bb3 d4>:.5 | <g3 b3 c4 e4>:1.5 r:.5 r:2 | r:1.5 <f#3 c4 eb4>:.5 r:1 <f#3 a3 eb4>:1 | <f3 bb3 d4>:1.5 <e3 bb3 d4>:.5 r:2 | <a3 c4 d4 g4>:1.5 r:.5 r:2'
-    compb = '<a3 c4 d4 f4>:1.5 <a3 d4 f4>:.5 r:2 | <g3 bb3 db4 f4>:1.5 <g3 db4 f4>:.5 r:2 | <g3 b3 c4 e4>:1.5 <g3 c4 e4>:.5 r:2 | <f3 a3 c4 e4>:2 r:2 | <f3 a3 b3 e4>:1.5 <f3 b3 e4>:.5 r:2 | <f3 a3 b3 d4>:2 r:2 | <f3 a3 bb3 d4>:1.5 <f3 bb3 d4>:.5 r:2 | <e3 bb3 d4>:1 <e3 a3 bb3>:1 <e3 bb3 d4>:2'
+    comp2 = '<e3 a3 c4>:1 r:1.5 <e3 a3 c4>:.5 r:1 | r:.5 <f#3 a3 c4 eb4>:1 r:.5 r:2 | <f3 bb3 d4>:1.5 <f3 bb3 d4>:.5 r:2 | r:1 <e3 a3 bb3 d4>:1 r:1.5 <e3 g3 bb3 d4>:.5 | <g3 b3 c4 e4>:1.5 r:.5 r:2 | r:1.5 <f#3 c4 eb4>:.5 r:1 <f#3 a3 eb4>:1 | <f3 bb3 d4>:1.5 <e3 bb3 d4>:.5 r:2 | <a3 c4 d4 g4>:1.5 r:.5 r:2'
+    compb = '<a3 c4 d4 f4>:1.5 <a3 d4 f4>:.5 r:2 | <g3 bb3 db4 f4>:1.5 <g3 db4 f4>:.5 r:2 | <g3 c4 e4>:1.5 <g3 c4 e4>:.5 r:2 | <f3 a3 c4>:2 r:2 | <f3 a3 b3 e4>:1.5 <f3 b3 e4>:.5 r:2 | <f3 a3 b3 d4>:2 r:2 | <f3 bb3 d4>:1.5 <f3 bb3 d4>:.5 r:2 | <e3 bb3 d4>:1 <e3 a3 bb3>:1 <e3 bb3 d4>:2'
     a1 = 'r:.5 c5:.5 d5:.5 f5:.5 a5:1.5 g5:.5 | f#5:1 a5:.5 f#5:.5 d5:2 | bb5:1.5 a5:.5 g5:1 d5:1 | e5:1 g5:.5 e5:.5 c5:2 | r:.5 a4:.5 c5:.5 e5:.5 g5:1 e5:1 | f#5:1.5 eb5:.5 d5:1 c5:1 | bb4:1 d5:.5 f5:.5 e5:1 d5:.5 c5:.5 | a4:2 r:2'
     a2 = 'r:.5 c5:.5 d5:.5 f5:.5 a5:1.5 g5:.5 | f#5:1 a5:.5 f#5:.5 d5:2 | bb5:1.5 a5:.5 g5:1 d5:1 | e5:1 g5:.5 e5:.5 c5:2 | r:.5 a4:.5 c5:.5 e5:.5 g5:1 e5:1 | f#5:1.5 eb5:.5 d5:1 c5:1 | bb4:1 d5:.5 f5:.5 a5:1 g5:1 | {e5}f5:3 r:1'
     b = 'd5:1.5 f5:.5 a5:2 | db5:1.5 f5:.5 g5:2 | c5:1.5 e5:.5 g5:2 | f5:1 e5:1 d5:1 a4:1 | b4:1.5 d5:.5 f5:2 | e5:1 d5:1 b4:1 g4:1 | bb4:1 c5:.5 d5:.5 f5:1 bb5:1 | a5:1 g5:1 e5:1 c5:1'
@@ -59,7 +59,7 @@ def tram():
         bass.play(bar, low_, 0.62, legato=0.93)
         left.play(bar, chords, 0.34, legato=0.75, roll=0.005)
     vibes.play(21, 'r:4 | r:2 bb4:2 | r:4 | r:2 c5:2 | r:4 | r:2 a4:2 | r:2 d5:2 | r:4', 0.34, legato=1.0)
-    vibes.play(29, 'r:4 | r:2.5 c5:.5 eb5:1 | r:4 | r:2.5 bb4:.5 d5:1 | r:4 | r:2 a4:.5 c5:.5 eb5:1 | r:4 | r:1 a4:.5 c5:.5 d5:2', 0.36, legato=1.0)
+    vibes.play(29, 'r:4 | r:2.5 a4:.5 c5:1 | r:4 | r:2.5 bb4:.5 d5:1 | r:4 | r:2 a4:.5 c5:.5 eb5:1 | r:4 | r:1 a4:.5 c5:.5 d5:2', 0.36, legato=1.0)
     # 37: the vibraphone has slept badly and thinks aloud.
     vibes.play(37, 'r:.5 c5:.5 e5 g5 a5 g5 e5 c5 | eb5:.5 d5 c5 a4 f#4:1 r:1 | r:.5 g4:.5 bb4 d5 f5:1 d5:.5 bb4:.5 | a4:.5 bb4 c5 d5 e5:1 r:1 | r:1 g5:.5 e5 c5 a4 e5:1 | eb5:1 c5:.5 a4 f#4 a4 c5 eb5 | d5:1 bb4:.5 g4 e4 g4 bb4 d5 | {b4}c5:2 r:2',
                0.50, legato=0.97)

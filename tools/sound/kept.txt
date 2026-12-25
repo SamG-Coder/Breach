@@ -1,0 +1,87 @@
+# What was there before and still serves. These were made for the previous game and are packed as they are; nothing here makes
+# them again. Name | what one hears | what it is for now
+anvil|a hammer on hot iron, a bright ring|Joss at work
+armour|a step in plate armour|Ushers, hollow knights
+blink|a tiny implosion of air|Afterimage, Out of Office
+blip|a small wet bubble|Blots
+block|a blow on a guard, a solid clunk|a guard that is simply up
+boom|a large round explosion, debris|Hard Deadline
+boss|an enormous dark hit with a long tail|the card of a great enemy, after its silence
+boss_down|a giant collapses, wind and light|a great enemy has fallen
+breath|something large breathes out|whoever is large
+brew|a small cauldron, a bottle is filled|draughts at Mother Quince's
+cackle|a small mischievous laugh|Wicklings
+cast|a soft pop of power|arts, in general
+cast_earth|ground cracks, stone rises|the Registrar's shelves
+cast_fire|a flame takes and rushes away|Wickfire
+cast_ice|frost, sharp crystals|`free`
+cast_light|warm light swells|lanterns, Long Weekend
+cast_shade|a dark hollow rush|the Snuffer
+cast_storm|a sharp electric crack|`free`
+cast_water|a surge and a splash|the Tidewright, one day
+cast_wind|a curved gust|Crescent
+catch|leather and a short buzz of steel|a blade changes hands
+charge|power gathers, soft and rising|a heavy blow is being held
+chest|a chest is unlatched|chests
+clank|plate is struck|hollow knights
+coin|a few coins into a pouch|the money of the night
+collapse|boulders fall into each other|the Toll Keeper falls
+counter|an air snap and a hard hit|the counter after a late dodge
+croak|a hoarse croak|Wicklings
+crumble|stone crumbles|giants
+cut|a quick cut through cloth and hide|a light blow lands
+dawn|light swells, first birds|the sun, before the music
+death|a heartbeat that fades, everything goes far away|ten seconds
+dissolve|something falls apart into sparks|the beaten
+dodge|cloth and a swift rush|a plain dodge
+door|an old wooden door|doors in Threshold
+draw|a blade leaves its sheath|a fight begins
+drink|a cork, two gulps|a draught
+gate|a colossal stone gate|the mouth of the Archive
+glare|a low braam with a tense swell|a great enemy looks at one person
+glint|a cold sting of light|this blow can be parried
+grunt|a small creature makes an effort|Wicklings
+heal|soft bells, airy glow|healing
+hop|something soft hops|Blots
+hurt|a body blow through a coat|one is hit
+impact|a hard hit, thud and steel|a heavy blow lands
+jump|cloth and boots|a jump
+leaf|dry leaves blown past|Paperwood
+leap|a rush of air|a Crease leaps
+light|a soft lamp comes on|a lantern is taken up
+meow|one small polite cat|Memo
+nightfall|a low solemn swell|night falls over the Marches
+pop|a small wet bubble bursts|Blots
+quest|a parchment and one warm bell|a named fight, a new goal
+ready|a small bright ping|the heavy blow is ready
+rift|a tear in space|the crack
+rumble|rocks grind deep inside|giants
+rush|wind in the ears|the fall out of the crack
+scan|a beam sweeps, airy glass|Addie looks for the way
+sever|one impossibly fast cut|Dash Cut
+sever_hit|the delayed cut lands|Full Stop
+sever_in|air is sucked in|before both
+sheathe|a blade into leather|a fight is over
+slowmo|a long downward rush|time slows for a late dodge
+snap|jaws shut|a Crease bites
+splat|a wet burst|a Blot is no more
+squish|something soft is squeezed|a Blot is hit
+stagger|a deep hit, a groan of metal|composure is gone, small enemies
+step_dirt|a boot on packed earth|steps
+step_grass|a boot on grass|steps
+step_stone|a boot on stone|steps
+step_water|a step in shallow water|steps
+step_wood|a boot on boards|steps
+stomp|a giant foot|giants
+stone|a block knocks on a block|stone is hit
+summon|a smoky rush and a deep thump|somebody joins the fight
+swing|a light blade through air|a light blow
+thud|one soft deep thud|bodies fall
+travel|swirling light, a sudden landing|from place to place, in `free`
+unleash|a deep boom, a wave of light|the wave of Crescent and Carbon Copy
+ward|a glass dome closes|Addie as a shield
+ward_break|the dome shatters|the same, broken
+ward_hit|a blow bounces off it|the same, hit
+weakpoint|a hard punch, then glass|a blow into the weak side
+whoosh|something passes by|the camera, a card
+yap|a small angry bark|Wicklings

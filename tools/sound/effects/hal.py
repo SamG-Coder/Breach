@@ -270,3 +270,67 @@ def cart(d, k):
     x = moving(x, 500 + 6500 * near, 0.7, 'low') * near
     p = np.linspace(-0.95, 0.95, n)
     return ends(within(np.stack([x * np.sqrt(0.5 - p / 2), x * np.sqrt(0.5 + p / 2)]), land(), -14, tail=0.3), 0.4, 0.8)
+
+
+# ---------------------------------------------------------------- What he hums
+
+
+def humming(d, text, bpm=78, up=-24):
+    """An old man hums with his mouth shut while his hands are busy. He knows every note but one."""
+    from kit import throat
+    from score import read
+
+    notes, beats = read(text.replace('H', 'r'), 3)
+    sec = beats * 60 / bpm + 1.2
+    n = secs(sec)
+    t = np.arange(n) / SR
+    f, e = np.zeros(n), np.zeros(n)
+    was = None
+    for at, long, keys, _, _ in notes:
+        a, b = 0.45 + at * 60 / bpm + d.normal(0, 0.012), 0.45 + (at + long - (0.55 if long >= 3 else 0)) * 60 / bpm
+        hz = float(note(keys[0] + up)) * 2 ** (d.normal(-4, 6) / 1200)
+        i, j = secs(a), min(n, secs(b))
+        slide = secs(0.085)
+        f[i:j] = hz
+        if was:
+            f[i:i + slide] = was + (hz - was) * (0.5 - 0.5 * np.cos(np.pi * np.arange(slide) / slide))
+        q = np.arange(j - i) / SR
+        length = (j - i) / SR
+        e[i:j] = (0.30 + 0.70 * np.minimum(1, q / 0.09) ** 0.7) * (1 - 0.35 * q / length) * np.minimum(1, (length - q) / 0.05) ** 0.5 * (0.9 if long < 1 else 1)
+        was = hz
+    last = np.flatnonzero(f)
+    f = np.interp(np.arange(n), last, f[last])
+    # Age: a little shake that comes when a note has to be held.
+    held = low(np.abs(np.gradient(f)) < 1e-4, 2.0)
+    f = f * (1 + 0.0065 * held * np.sin(TAU * np.cumsum(5.1 + 0.4 * np.sin(TAU * 0.3 * t)) / SR)) * (1 + 0.0009 * low(air(n, d), 6, 1) * 40)
+    e = low(e, 14, 1)
+    form = np.zeros((n // 32 + 2, 16))
+    form[:, :5] = [255, 1020, 2150, 3100, 4000]
+    form[:, 5:10] = [75, 210, 300, 400, 500]
+    form[:, 10:15] = [1, 0.10, 0.045, 0.02, 0.01]
+    form[:, 15] = 0.30
+    x = throat(n, f, e, form, 0.72, 5)
+    # He breathes through his nose between the lines, and where the last note should be there is only that.
+    ends_ = [0.45 + (at + long - (0.55 if long >= 3 else 0)) * 60 / bpm for at, long, *_ in notes]
+    begins = [0.45 + at * 60 / bpm for at, *_ in notes][1:] + [sec]
+    for a, b in zip(ends_, begins):
+        if b - a > 0.35:
+            m = secs(0.7)
+            add(x, tone(air(m, d), {150: -16, 600: -3, 1300: 0, 2600: -4, 5000: -12, 11000: -28}) * bump(m, 0.22, 0.09, 2.0) * np.abs(x).max() * 0.35, a + 0.05)
+    return x
+
+
+@fx('hal_hum', -24.0, 1, 'Wednesday: he hums while he lights them; the first half of the tune')
+def hal_hum(d, k):
+    """An old man hums a waltz with his mouth shut, eighteen seconds"""
+    from pieces.waltz import A1
+
+    return ends(within(humming(d, A1), land(), -17, tail=0.3), 0.05, 0.4)
+
+
+@fx('hal_hum2', -24.0, 1, 'the second half; it climbs five steps and stops, and he breathes out and walks on')
+def hal_hum2(d, k):
+    """The same, and the last note is missing"""
+    from pieces.waltz import A2
+
+    return ends(within(humming(d, A2), land(), -17, tail=0.3), 0.05, 0.4)
