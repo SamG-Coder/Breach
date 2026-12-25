@@ -1,16 +1,14 @@
-Mug          1120 triangles
-Tray         7714 triangles
-Torch        1066 triangles
-Note         704 triangles
-Broom        1320 triangles
-Chopsticks   252 triangles
-OfficeStamp  892 triangles
-Lantern      1408 triangles
-Visor        5164 triangles
-Headphones   2994 triangles
-Crutch       1308 triangles
-Keyring      586 triangles
-Coat         8368 triangles
-Ladder       780 triangles
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/things3.png
+error[E0592]: duplicate definitions with name `hunt`
+   --> crates/core/src/game/foe.rs:733:5
+    |
+733 |     fn hunt(&mut self, f: &mut Foe, to: Vec3, dist: f32, gap: f32, busy: &mut usize, want: &mut Vec3) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ duplicate definitions for `hunt`
+    |
+   ::: crates/core/src/game/staging.rs:179:5
+    |
+179 |     pub fn hunt(&self, goal: Goal) -> Goal {
+    |     -------------------------------------- other definition for `hunt`
+
+For more information about this error, try `rustc --explain E0592`.
+error: could not compile `breach-core` (lib) due to 1 previous error
+error: could not compile `breach-core` (lib test) due to 1 previous error
