@@ -1,13 +1,3 @@
-Person(Vantage) 282.672179ms: 133840 triangles, 121 joints
-Gear(Vantage) 3.277919ms: 5886 triangles, 1 joints
-Person(Regards) 311.955955ms: 110562 triangles, 75 joints
-Gear(Pen) 1.373814ms: 2234 triangles, 1 joints
-Person(RegardsBare) 313.77804ms: 111610 triangles, 75 joints
+built   55.945548ms: 64749 triangles, 44 joints
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/v00.png
-wrote .work/out/v01.png
-wrote .work/out/v02.png
-wrote .work/out/v03.png
-wrote .work/out/v04.png
-wrote .work/out/v05.png
-wrote .work/out/v06.png
+wrote .work/out/k4.png
