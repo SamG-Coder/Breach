@@ -1,6 +1,6 @@
-//! The map, drawn with ink on paper. Aldovic keeps it.
+//! The map, drawn with ink on paper.
 
-use super::command::SHEET;
+use super::hud::SHEET;
 use crate::math::*;
 use crate::terrain::{paths, place};
 use crate::world::World;

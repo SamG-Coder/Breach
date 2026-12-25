@@ -3,7 +3,7 @@
 use super::Game;
 use crate::math::*;
 use crate::scene::View;
-use crate::world::in_crypt;
+use crate::sets::{self, Zone};
 use glam::{Quat, Vec3, Vec4};
 
 /// Where a scene puts the camera.
@@ -123,14 +123,14 @@ impl Cam {
 impl Game {
     /// Moves the view. Runs on real time, whatever the world is doing.
     pub fn camera(&mut self, dt: f32) {
-        let want = self.cam.film.or_else(|| self.stand());
+        let want = self.cam.film.or_else(|| self.scene_view());
         let lens = self.lens(want.as_ref());
         let turn = self.input.look;
         let target = self.hero.lock.and_then(|id| self.foes.iter().find(|f| f.id == id));
         let big = target.map_or(0.0, |f| f.radius());
         let tall = target.map_or(0.0, |f| f.height());
         let at = target.map(|f| f.pos + Vec3::Y * (f.lift * 0.5 + f.height() * 0.55));
-        // Who is after him. Whoever is about to strike belongs in the picture.
+        // Who is after us. Whoever is about to strike belongs in the picture.
         let me = self.hero.pos;
         let near: Vec<(Vec3, bool)> = if self.quiet() {
             vec![]
@@ -152,7 +152,7 @@ impl Game {
             c.room = damp(c.room, far, rate * 0.8, dt);
             let to = if near.is_empty() || target.is_some() { Vec3::ZERO } else { flat(near.iter().map(|f| f.0 - me).sum::<Vec3>() / near.len() as f32) * 0.22 };
             c.lean = c.lean.lerp(to.clamp_length_max(1.0), 1.0 - (-2.0 * dt).exp());
-            // Over the shoulder on their side, so that he does not hide them.
+            // Over the shoulder on their side, so that we do not hide them.
             let r = Quat::from_rotation_y(c.yaw) * Vec3::X;
             let x = first.map_or(1.0, |f| flat(f.0 - me).normalize_or_zero().dot(r));
             if first.is_none() || x.abs() > 0.22 {
@@ -169,7 +169,7 @@ impl Game {
                         c.yaw = wrap_angle(c.yaw + off.signum() * (0.9 * dt).min(over));
                     }
                 }
-                // Somebody right behind him, as seen from here: a step to the side.
+                // Somebody right behind the hero, as seen from here: a step to the side.
                 if let (Some(f), true) = (first, c.still > 0.5) {
                     let (a, b) = (flat(f.0 - c.view.pos), flat(me - c.view.pos));
                     let sep = wrap_angle(dir_yaw(a) - dir_yaw(b));
@@ -187,16 +187,16 @@ impl Game {
         c.still = if turn.length_squared() > 1e-8 { 0.0 } else { c.still + dt };
         // Follow the hero, softly in height so that steps do not shake the view.
         let low = matches!(self.hero.act, super::hero::Act::Down | super::hero::Act::Dead);
-        // Somebody half as tall is looked at from half as high, and from nearer by.
-        let short = if self.story.past.is_some() { 1.0 } else { self.hero.body.size.min(1.0) };
-        let goal = me + Vec3::Y * if low { 0.9 } else { 1.52 } * lerp(short, 1.0, 0.15);
+        // Between walls one looks from nearer by.
+        let indoors = matches!(sets::zone(me), Zone::Tram | Zone::Office | Zone::Flat);
+        let goal = me + Vec3::Y * if low { 0.9 } else { 1.52 };
         let goal = goal + c.lean * self.world.clear(goal, goal + c.lean, 0.3);
         let d = goal - c.focus;
         if d.length() > 9.0 {
             c.focus = goal;
             c.cut = true;
         } else {
-            // He gets a little ahead of it, so that speed can be felt, but not far.
+            // One gets a little ahead of it, so that speed can be felt, but not far.
             let k = 1.0 - (-(9.0 + 17.0 * smoothstep(0.35, 1.2, flat(d).length())) * dt).exp();
             c.focus += Vec3::new(d.x * k, d.y * (1.0 - (-9.0 * dt).exp()), d.z * k);
         }
@@ -217,11 +217,11 @@ impl Game {
         let shoulder = lerp(lerp(0.52, 0.25, smoothstep(4.0, 9.0, c.dist)), 0.75, if target.is_some() { 0.0 } else { c.fight }) * c.side;
         let side = right * shoulder * self.world.clear(c.focus, c.focus + right * shoulder, 0.2);
         let pivot = c.focus + side;
-        let len = c.dist * lerp(short, 1.0, 0.45) + c.room + big * 1.1 + if self.hero.sprint { 0.35 } else { 0.0 };
+        let len = c.dist * if indoors { 0.62 } else { 1.0 } + c.room + big * 1.1 + if self.hero.sprint { 0.35 } else { 0.0 };
         let mut back = -dir * len;
-        if in_crypt(pivot) {
-            // Keep the head under the vault.
-            let top = self.world.floor(pivot) + if self.hall() { 6.7 } else { 4.2 };
+        if indoors {
+            // Keep the lens under the ceiling.
+            let top = self.world.floor(pivot) + 2.35;
             if pivot.y + back.y > top {
                 back.y = top - pivot.y;
             }
@@ -235,11 +235,9 @@ impl Game {
         let tight = smoothstep(2.4, 0.9, c.now);
         eye.y += 0.50 * tight;
         let rot = rot * Quat::from_rotation_x(-0.16 * tight);
-        let ground = self.world.floor(eye).max(if in_crypt(eye) { -99.0 } else { 0.0 });
+        let ground = self.world.floor(eye).max(if sets::inside(eye) { -99.0 } else { 0.0 });
         eye.y = eye.y.max(ground + 0.28);
-        let fov = if self.hero.thinking {
-            0.90
-        } else if self.hero.sprint && self.hero.speed > 7.0 {
+        let fov = if self.hero.sprint && self.hero.speed > 7.0 {
             1.10
         } else {
             lerp(1.0, 1.05, c.fight)

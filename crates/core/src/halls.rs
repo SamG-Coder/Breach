@@ -1936,7 +1936,7 @@ mod tests {
             ("guards", guard_shell(), v3(0.0, 1.7, -16.0), 16.0, WALLS[2]),
             ("hall", hall_shell(), v3(0.0, 1.7, -28.0), 24.0, WALLS[4]),
         ] {
-            let tris: Vec<[Vec3; 3]> = m.idx.chunks_exact(3).map(|t| [0, 1, 2].map(|k| Vec3::from(m.verts[t[k] as usize].pos))).collect();
+            let tris: Vec<[Vec3; 3]> = m.idx.as_chunks::<3>().0.iter().map(|t| [0, 1, 2].map(|k| Vec3::from(m.verts[t[k] as usize].pos))).collect();
             let mut open = 0;
             for i in 0..400 {
                 let y = (i as f32 + 0.5) / 400.0;
