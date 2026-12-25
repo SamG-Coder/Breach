@@ -22,6 +22,7 @@ use shaders as src;
 use grass::Grass;
 use ground::Ground;
 use breach_core::foliage::LeafAtlas;
+use breach_core::mesh::{Features, SkinMesh};
 use breach_core::scene::{DrawList, Library, Light};
 use breach_core::terrain::Terrain;
 use props::Props;
@@ -398,6 +399,11 @@ impl Renderer {
             self.resize(self.out);
         }
     }
+
+    /// Gives body `slot`, 0 or 1, another shape: whoever sits before the mirror.
+    pub fn reshape(&mut self, _slot: usize, _mesh: SkinMesh) {}
+    /// Only the face, which is drawn and not modelled.
+    pub fn reface(&mut self, _slot: usize, _f: Features) {}
 
     /// Visible instances and shadow-casting instances in the last frame.
     pub fn stats(&self) -> (usize, usize) {

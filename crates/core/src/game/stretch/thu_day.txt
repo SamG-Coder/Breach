@@ -1,0 +1,58 @@
+# Thursday, by day.
+
+= thu_day dom late
+dom (tired): Morning. Kind regards.
+you: You're four minutes late.
+dom (sweat): So are you. Did your... meeting run over?
+? My parry was late, too. -> thu_day dom knows
+? After you. -> thu_day dom knows
+
+= thu_day dom knows
+dom (touched): Ah. Well. Good. It's meant to be.
+! flag knows regards
+dom: Not a word to anybody. I have a reputation. Two, in fact.
+! cue work
+
+= thu_day dom
+dom: There's a number in the index for that old folder. There's no folder in the cabinet.
+! thread folder
+
+= thu_day nell roof
+nell (happy): Everybody writes down what they bring. I bring the door.
+tam (awe): I bring the wiki. All of it. Open. To EVERYBODY.
+dom: The other glove. Please don't ask.
+? What he said to me. -> thu_day plan
+
+= thu_day tam roof
+-> thu_day nell roof
+
+= thu_day dom roof
+-> thu_day nell roof
+
+= thu_day plan
+nell: And there's Addie, on the box. With nothing next to it.
+tam: So he falls if the lamps are out. All the lamps. At ONCE. Nobody's ever tried.
+! thread theory
+! flag the plan
+! name the plan
+dom: Friday, then. Somebody should bring napkins.
+! cue plan
+
+= thu_day nell
+nell: *A note: Tonight we go down. Wear something you don't mind reading in.*
+
+= thu_day tam
+tam (puzzled): It's filed under L. It isn't under L. Who takes ONE folder?
+
+= thu_day help nell
+nell (glad): It was a real door. Number fourteen. Nobody answered it, so I took it with me.
+! perk beat
+
+= thu_day help tam
+tam: See? They all stop HERE. Nobody has ever seen him take one step further.
+! thread kerb
+! perk wiki
+
+= thu_day help dom
+dom (soft): Left is for work. Right is for when it matters.
+! perk edge
