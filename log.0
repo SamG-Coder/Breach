@@ -1,4 +1,7 @@
-Wolf(3): 15113 triangles, 10.887162ms
-Wolf(4): 14463 triangles, 9.694095ms
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/g.png
+setup    1.387341584s
+wrote .work/out/g_stamp0.png
+stamp    7.650256438s
+wrote .work/out/g_impact0.png
+wrote .work/out/g_impact1.png
+impact   4.817199926s
