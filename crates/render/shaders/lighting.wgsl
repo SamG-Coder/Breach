@@ -75,10 +75,9 @@ fn scan_glow(pos: vec3f) -> vec3f {
   let d = textureLoad(g_depth, px, 0);
   let ray = ray_dir(v.uv);
   if (d <= 0.0) {
+    if (frame.ambient.w > 0.5) { return vec4f(frame.fog_col.rgb, 1.0); }
     let dir = normalize(ray);
-    let behind = select(1.0, frame.room.x, frame.ambient.w > 0.5);
-    if (behind <= 0.0) { return vec4f(frame.fog_col.rgb, 1.0); }
-    return vec4f(mix(frame.fog_col.rgb, clouds(sky_full(dir), dir), behind), 1.0);
+    return vec4f(clouds(sky_full(dir), dir), 1.0);
   }
   let ga = textureLoad(g_albedo, px, 0);
   let gn = textureLoad(g_normal, px, 0);
@@ -111,9 +110,7 @@ fn scan_glow(pos: vec3f) -> vec3f {
   let leaf = mdl == 1u;
   // Blossom keeps its pink in the shade, whatever colour the sky has.
   let bloom = select(0.0, smoothstep(0.97, 0.86, alb.g / max(alb.r, 1e-4)), leaf);
-  // Out of doors everything takes the light of the sky from above. In a room with a floor that
-  // gives light it matters which way one looks.
-  let skyl = irradiance(select(normalize(vec3f(n.x * 0.3, 1.0, n.z * 0.3)), n, frame.room.w > 0.5));
+  let skyl = irradiance(normalize(vec3f(n.x * 0.3, 1.0, n.z * 0.3)));
   let dark = max(frame.ambient.w, frame.sun_dir.w);
   let cool = mix(select(vec3f(0.86, 0.95, 1.13), vec3f(0.74, 1.02, 1.00), leaf), vec3f(0.97, 0.98, 1.03), dark);
 
@@ -155,23 +152,11 @@ fn scan_glow(pos: vec3f) -> vec3f {
     c += alb * mix(vec3f(1.15, 1.20, 0.45), vec3f(1.20, 0.95, 1.00), bloom) * trans * back * lc * max(sh, lit) * 0.45 / PI;
   }
   if (shiny > 0.01 && sh > 0.0) { c += spec(n, vdir, l, max(rough, 0.22), f0) * lc * sh * shiny * 0.8; }
-  let r = reflect(-vdir, n);
   if (shiny > 0.01) {
+    let r = reflect(-vdir, n);
     var sp: vec3f;
     if (frame.ambient.w > 0.5) { sp = irradiance(r) / PI; } else { sp = sky_spec(r, rough); }
     c += sp * env_brdf(f0, rough, nv) * shiny * ao;
-  }
-
-  // ---- Windows by day. Out in the street it is the sky itself.
-  let open = beyond(pos);
-  let street = lum(open) > 0.0;
-  if (street) { c += diff * open * (0.62 + 0.38 * n.y) * mix(ao3, vec3f(1.0), 0.35); }
-  for (var i = 0; i < i32(frame.room.y) && !street; i++) {
-    let w = pane(i);
-    let e = facing(daylight(w, pos), n);
-    c += diff * w.col * e * mix(ao3, vec3f(1.0), 0.35);
-    // Drawn floors shine more than real ones.
-    if (shiny > 0.01) { c += w.col * window_glint(w, pos, r, rough) * env_brdf(max(f0, vec3f(0.09)), rough, nv) * shiny * ao; }
   }
 
   // ---- Lamps, fires and magic
