@@ -1,7 +1,132 @@
-built   23.885838ms: 117 models, 354 placed, 55 lamps
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/b0.png
-wrote .work/out/b1.png
-wrote .work/out/b2.png
-wrote .work/out/b3.png
-wrote .work/out/b4.png
+error: use of `Some(x).filter(|_| predicate)`
+   --> crates/core/src/body.rs:475:92
+    |
+475 |                 let next = if here + 1 < first + s.strings.len() { Some(here + 1) } else { Some(first).filter(|_| s.wrap) };
+    |                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: this change will alter the order in which the condition and the value are evaluated
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#some_filter
+    = note: `-D clippy::some-filter` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::some_filter)]`
+help: consider using `bool::then_some` instead
+    |
+475 -                 let next = if here + 1 < first + s.strings.len() { Some(here + 1) } else { Some(first).filter(|_| s.wrap) };
+475 +                 let next = if here + 1 < first + s.strings.len() { Some(here + 1) } else { s.wrap.then_some(first) };
+    |
+
+error: using `chunks_exact` with a constant chunk size
+    --> crates/core/src/city.rs:1425:19
+     |
+1425 |     for t in tris.chunks_exact(3) {
+     |                   ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<3>().0`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+     = note: `-D clippy::chunks-exact-to-as-chunks` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::chunks_exact_to_as_chunks)]`
+
+error: use of `Some(x).filter(|_| predicate)`
+   --> crates/core/src/game/places.rs:530:17
+    |
+530 |             .or(Some(self.aldovic.pos).filter(|_| self.aldovic.speaking()));
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: this change will alter the order in which the condition and the value are evaluated
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#some_filter
+help: consider using `bool::then_some` instead
+    |
+530 -             .or(Some(self.aldovic.pos).filter(|_| self.aldovic.speaking()));
+530 +             .or(self.aldovic.speaking().then_some(self.aldovic.pos));
+    |
+
+error: using `chunks_exact` with a constant chunk size
+   --> crates/core/src/mesh.rs:300:27
+    |
+300 |         for t in self.idx.chunks_exact(3) {
+    |                           ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<3>().0`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+
+error: using `chunks_exact` with a constant chunk size
+   --> crates/core/src/mesh.rs:321:27
+    |
+321 |         for t in self.idx.chunks_exact(3) {
+    |                           ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<3>().0`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+
+error: approximate value of `f{32, 64}::consts::PI` found
+   --> crates/core/src/people/hal_moves.rs:484:210
+    |
+484 | ...3, -0.09).elbows(-0.9, -0.2, 0.5, 0.8, -0.5, 0.5).free(-0.02, 3.14, -0.66, 0.9, 0.2, -0.1).r, 0.8),
+    |                                                                  ^^^^
+    |
+    = help: consider using the constant directly
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#approx_constant
+    = note: `#[deny(clippy::approx_constant)]` on by default
+
+error: this multiplication by -1 can be written more succinctly
+   --> crates/core/src/people/hal_moves.rs:560:17
+    |
+560 |     r.hips.x += sway * sn * -1.0;
+    |                 ^^^^^^^^^^^^^^^^ help: consider using: `-(sway * sn)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#neg_multiply
+    = note: `-D clippy::neg-multiply` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::neg_multiply)]`
+
+error: approximate value of `f{32, 64}::consts::PI` found
+   --> crates/core/src/people/hal_moves.rs:875:223
+    |
+875 | ...oot(-0.24, 0.18, -0.51, 14.0, 8.0, 0.0).turn(52.0).pole(0.50, 3.14, -1.06, 6.0, 4.0).both(-1.15),
+    |                                                                  ^^^^
+    |
+    = help: consider using the constant directly
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#approx_constant
+
+error: approximate value of `f{32, 64}::consts::PI` found
+   --> crates/core/src/people/hal_moves.rs:920:213
+    |
+920 | ...0, -0.04).elbows(-0.9, -0.2, 0.5, 0.8, -0.5, 0.5).free(-0.02, 3.14, -0.66, 0.9, 0.2, -0.1).hold(),
+    |                                                                  ^^^^
+    |
+    = help: consider using the constant directly
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#approx_constant
+
+error: approximate value of `f{32, 64}::consts::PI` found
+   --> crates/core/src/people/hal_moves.rs:921:212
+    |
+921 | ...0, -0.04).elbows(-0.9, -0.2, 0.5, 0.8, -0.5, 0.5).free(-0.02, 3.14, -0.66, 0.9, 0.2, -0.1).hold(),
+    |                                                                  ^^^^
+    |
+    = help: consider using the constant directly
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#approx_constant
+
+error: approximate value of `f{32, 64}::consts::PI` found
+   --> crates/core/src/people/hal_moves.rs:924:197
+    |
+924 | ...3, -0.09).elbows(-0.9, -0.2, 0.5, 0.8, -0.5, 0.5).free(-0.02, 3.14, -0.66, 0.9, 0.2, -0.1),
+    |                                                                  ^^^^
+    |
+    = help: consider using the constant directly
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#approx_constant
+
+error: approximate value of `f{32, 64}::consts::PI` found
+   --> crates/core/src/people/hal_moves.rs:937:233
+    |
+937 | ...(0.26, 0.06, -2.85, 24.0, 6.0, 22.0).go(0.0, 2.60).pole(1.00, 3.14, 0.12, 156.0, 22.0).elbows(-0.6, 0.0, 0.2, 0.9, 0.1, 0.5).fre...
+    |                                                                  ^^^^
+    |
+    = help: consider using the constant directly
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#approx_constant
+
+error: approximate value of `f{32, 64}::consts::FRAC_1_PI` found
+   --> crates/core/src/people/hal_things.rs:135:19
+    |
+135 | const BRIM: f32 = 0.318;
+    |                   ^^^^^
+    |
+    = help: consider using the constant directly
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#approx_constant
+
+error: could not compile `breach-core` (lib) due to 13 previous errors
+error: could not compile `breach-core` (lib) due to 13 previous errors
