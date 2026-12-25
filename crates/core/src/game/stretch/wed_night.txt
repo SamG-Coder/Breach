@@ -21,8 +21,8 @@ hal: So one wants a light on.
 hal: That one's for you. You carried it. It goes in the hand, not in the pocket.
 ! skill wickfire
 ! name Wickfire
-hal: Friday, they said. A lot of people. I'll have them all lit by then.
 ! thread stay
+hal: Friday, they said. A lot of people. I'll have them all lit by then.
 ? I'll see it to the last one. -> wed_night hal promise
 
 = wed_night hal promise

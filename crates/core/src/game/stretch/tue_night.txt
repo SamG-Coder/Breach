@@ -33,10 +33,10 @@ joss: It's a small hammer because it's a big world.
 quince: Hang the key by the door if you're not using it. No? No. They never do.
 
 = tue_night pym queue
-pym: One blow each. Have your weapon ready. Your number is four thousand, one hundred and thirteen.
-pym: We are at sixty-one.
 ! thread number
 ! name the queue
+pym: One blow each. Have your weapon ready. Your number is four thousand, one hundred and thirteen.
+pym: We are at sixty-one.
 ? I'll wait. -> tue_night pym wait
 ? Is there another way? -> tue_night pym wait
 

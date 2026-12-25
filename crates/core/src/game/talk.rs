@@ -1162,7 +1162,7 @@ mod tests {
             let Some(part) = part else { panic!("{label} belongs to no stretch") };
             assert!(!block.is_empty(), "{label} is empty");
             let mut row = 0;
-            for step in block {
+            for (i, step) in block.iter().enumerate() {
                 for c in &step.cond {
                     if let Err(e) = condition(c, part) {
                         panic!("{label}: {e}");
@@ -1180,11 +1180,13 @@ mod tests {
                         }
                         row = if matches!(*w, "you" | "terms" | "boards" | "phone") || !step.cond.is_empty() { 0 } else { row + 1 };
                         // What lies on a table is read, not listened to.
-                        let read = ["letter", "paper", "phone", "boards", "board", "news", "post"].iter().any(|k| label.contains(k));
+                        let read = ["letter", "paper", "phone", "boards", "board", "news", "post", "oath", "register"].iter().any(|k| label.contains(k));
                         assert!(row <= 4 || read, "{label}: nobody listens for that long");
                     }
                     Line::Pick(t, to) => {
                         row = 0;
+                        let before = i.checked_sub(1).map(|k| &block[k].line);
+                        assert!(matches!(before, Some(Line::Say(..) | Line::Pick(..))), "{label}: an answer has to come right after what it answers: {t}");
                         assert!(t.split_whitespace().count() <= 9, "{label}: too long an answer: {t}");
                         assert!(s.blocks.contains_key(to), "{label} leads to {to}");
                         used.insert(to);

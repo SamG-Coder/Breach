@@ -9,9 +9,9 @@ nell (shy): I only talk at night. In there. I've got a very big hat, and a door.
 you: You're Big Quiet.
 nell (happy): I'M BIG QUIET. Sorry. Sorry. That's the volume.
 ! flag knows quiet
-tam (shock): You're QUIET? But I'm wick... I mean. Who's wickwatcher? I don't know a wickwatcher.
 ! flag knows wick
 ! name wickwatcher
+tam (shock): You're QUIET? But I'm wick... I mean. Who's wickwatcher? I don't know a wickwatcher.
 ? And I'm the one who got Served. -> wed_supper served
 ? Pass the soy sauce, wick. -> wed_supper served
 
