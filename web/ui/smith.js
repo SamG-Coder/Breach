@@ -32,7 +32,6 @@ export default function smith(ui) {
   let d = ui.ask('smith');
   if (!d) return null;
   const at = ['joss', 'quince', 'pym', 'flat'].includes(d.k) ? d.k : 'other';
-  const still = () => calm.matches || !!app.settings.still;
   /** What is being looked at. */
   let on = Math.max(0, d.rows.findIndex((r) => r.ok && !r.done));
   let busy = false;
@@ -163,7 +162,7 @@ export default function smith(ui) {
     again(el, draw);
     replay(el, 'looks');
   };
-  const wait = (ms) => new Promise((go) => setTimeout(go, still() ? Math.min(ms, 60) : ms));
+  const wait = (ms) => new Promise((go) => setTimeout(go, calm.matches ? Math.min(ms, 60) : ms));
   /** What happens between a yes and the thing itself. */
   const PLAY = {
     async joss() {

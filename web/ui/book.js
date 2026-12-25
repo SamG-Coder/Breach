@@ -57,7 +57,6 @@ export default function book(ui, arg) {
   const $ = (s) => el.querySelector(s);
   const [glass, across, one, two, foot] = [$('.glass'), $('.across'), $('.half.one'), $('.half.two'), $('footer')];
   const buttons = [...el.querySelectorAll('[data-leaf]')];
-  const still = () => calm.matches || !!app.settings.still;
 
   // ---------------------------------------------------------- The five leaves
 
@@ -221,7 +220,7 @@ export default function book(ui, arg) {
     held = null;
     app.sound.play(day ? 'paper' : 'glass', 0.5);
     draw();
-    if (by && !still()) {
+    if (by && !calm.matches) {
       el.style.setProperty('--by', by);
       for (const x of [one, two, across]) replay(x, 'turned');
     }
@@ -279,7 +278,7 @@ export default function book(ui, arg) {
       top = +d.oath;
       app.sound.play('paper', 0.4);
       again(el, draw);
-      if (!still()) replay(two, 'turned');
+      if (!calm.matches) replay(two, 'turned');
     } else if (d.slot) {
       if (held) lay_(held, +d.slot);
       else if (d.art) lift(d.art);
@@ -344,7 +343,7 @@ export default function book(ui, arg) {
     step(dt) {
       if (day) return;
       const to = at === 0 ? 1 : 0;
-      if (gap !== to) gap = still() ? to : clamp(gap + Math.sign(to - gap) * dt * 3.6);
+      if (gap !== to) gap = calm.matches ? to : clamp(gap + Math.sign(to - gap) * dt * 3.6);
       pane();
     },
     // X, on a gamepad: the opposite of A.

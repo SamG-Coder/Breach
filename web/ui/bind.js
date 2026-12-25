@@ -85,7 +85,6 @@ export default function bind(ui) {
   const { app } = ui;
   let d = ui.ask('bind');
   if (!d) return null;
-  const still = () => calm.matches || !!app.settings.still;
   /** Which two, and how far we are: `choose sure work done`. */
   let two = [];
   let stage = 'choose';
@@ -383,7 +382,7 @@ export default function bind(ui) {
     focus: () => (row.querySelector('.fits') ?? row.firstElementChild)?.focus({ preventScroll: true }),
     step(dt) {
       if (stage !== 'work') return;
-      t += still() ? dt * 1.6 : dt;
+      t += calm.matches ? dt * 1.6 : dt;
       while (cues.length && cues[0][0] <= t) cues.shift()[1](false);
       if (!el.classList.contains('sews')) return;
       const k = ease(0.5, 2.75, t);

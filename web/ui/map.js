@@ -211,7 +211,6 @@ export default function map(ui) {
   if (!m) return null;
   const day = app.skin === 'day';
   const { h } = app;
-  const still = () => calm.matches || !!app.settings.still;
   const gone = m.gone ?? ((h.name ?? '').includes(GONE) ? RUBBED : null);
   const names = m.marks.filter((k) => k.k === 'name');
   const fresh = (k) => known && k.on && !known.has(k.t);
@@ -233,7 +232,7 @@ export default function map(ui) {
   };
   const grid = Array.from({ length: 6 }, (_, i) => -500 + i * 200).map((v) => `M${v} ${m.z0}V${m.z0 + m.side}M${m.x0} ${v}H${m.x0 + m.side}`).join('');
   const overlay = `<svg class="over-land" viewBox="${m.x0} ${m.z0} ${m.side} ${m.side}" aria-hidden="true"><path class="grid" d="${grid}"/><g transform="translate(512 398) scale(.72)">${rose}</g>
-    ${names.filter((k) => PLACES[k.t]?.along).map(drawnAt).join('')}${m.trail.length > 1 ? `<polyline class="trail ${still() ? '' : 'goes'}" pathLength="1" points="${points(m.trail)}"/>` : ''}
+    ${names.filter((k) => PLACES[k.t]?.along).map(drawnAt).join('')}${m.trail.length > 1 ? `<polyline class="trail ${calm.matches ? '' : 'goes'}" pathLength="1" points="${points(m.trail)}"/>` : ''}
     ${names.filter((k) => !PLACES[k.t]?.along).sort((a, b) => a.z - b.z).map(drawnAt).join('')}${gone ? ghost(gone) + crumbs(gone) : ''}${tear()}</svg>`;
   const mark = (k, i) => {
     const p = PLACES[k.t];
@@ -300,7 +299,7 @@ export default function map(ui) {
     to.y += (y - 0.5) * k * (1 / to.z - 1 / z);
     to.z = z;
     limit(to);
-    if (still()) Object.assign(view, to);
+    if (calm.matches) Object.assign(view, to);
   };
   /** Moves it so that a point is in the picture. */
   const show = (x, z) => {

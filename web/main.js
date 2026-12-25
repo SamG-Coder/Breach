@@ -862,6 +862,8 @@ async function raise(game) {
     app.looks ??= new Looks(app, made);
     index = Object.fromEntries(made.buttons.map((b, i) => [b, i]));
     await ui.ready;
+    // By now every window has brought its own sheet, and some of them move.
+    settle(!!settings.still);
   } catch (e) {
     console.error(e);
     if (e instanceof NoWebGPU) sorry('This world needs WebGPU', handheld ? 'Breach draws with WebGPU. On an iPhone or iPad that takes iOS 26 or iPadOS 26, on Android a current Chrome and, for most devices, Android 12 or later.' : 'Breach draws with WebGPU. Current versions of Chrome and Edge have it, and so do Firefox on Windows and Safari 26. If yours is one of those, its graphics acceleration may be switched off in the settings.');

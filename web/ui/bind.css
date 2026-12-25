@@ -139,9 +139,3 @@
   .bindery .carriage { translate: 0 0 !important; }
   .bindery .guide { display: none; }
 }
-html.still .bindery :is(.speaks-up, .laid-down, .joins, .no-no, .strikes, .typed) { animation: none; }
-html.still .bindery .scraps { display: none; }
-html.still .bindery.jolts .stage, html.still .bindery.sews .place, html.still .bindery[data-stage="done"] .result { animation: none; }
-html.still .bindery :is(.ram, .place, .result, .carriage) { transition: opacity 0.2s !important; }
-html.still .bindery .carriage { translate: 0 0 !important; }
-html.still .bindery .guide { display: none; }

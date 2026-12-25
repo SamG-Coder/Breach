@@ -275,4 +275,3 @@
   .counter .cost, .counter.looks .key-on, .takes .cost, .taps .right-hand, .counter .taken .key-on, .counter.refused .deal, .at-joss.just .arm { animation: none !important; }
   .taps .sparks { display: none; }
 }
-html.still .counter :is(.cost, .key-on, .right-hand, .deal, .arm, .sparks) { animation: none !important; }
