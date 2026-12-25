@@ -123,7 +123,7 @@ impl Spot {
     }
 }
 
-/// Models the game itself moves around. Those of the places are in [`World::moving`], by name.
+/// Models the game itself moves around.
 #[derive(Clone, Copy, Default)]
 pub struct Movers {
     pub sails: u16,
