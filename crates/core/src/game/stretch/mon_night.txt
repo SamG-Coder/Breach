@@ -1,0 +1,52 @@
+# Monday night.
+
+= mon_night addie awake
+addie: You can open your eyes. The falling part is over. You were quite good at it.
+addie: I'm an Addendum. Addie, if you must. I was loose in your terms, and you signed me.
+you: You're a piece of paper.
+addie (proud): I'm a crane. Get up. There's a view, and everybody makes a face at it.
+
+= mon_night addie road
+addie: There's a bridge. There's somebody on it, who thinks it's his.
+
+= mon_night board
+terms: Terms of Tollbridge
+addie: 1. None shall pass who has not paid.
+addie: 2. The Keeper shall strike no one before the bell.
+addie: The bell is under maintenance. The bell is always under maintenance.
+phone: The Keeper
+
+= mon_night passer5
+passer5 (sweat): Ten crowns, he says. I had nine. I had NINE.
+? Pay for both. -> mon_night pay
+? Good luck. -> mon_night luck
+
+= mon_night pay
+[coin>=10] passer5 (happy): You're a saint. Or rich. Either way.
+[coin>=10] ! helped
+[coin>=10] ! cue pay
+[!coin>=10] passer5: You've got less than me. We should start a club.
+
+= mon_night luck
+passer5: I'll watch from here. For moral support. And because of the arm.
+
+= mon_night hal
+hal: No light. You came out of the dark without a light.
+
+= mon_night quince
+[word:quince] -> mon_night quince again
+quince: There you are. He carried you in under one arm, like bread.
+quince: The bed by the window is yours. So the others can sleep, with that glow.
+quince: I'd like the key back one day. People always say so.
+? I'll bring it back. -> mon_night quince key
+
+= mon_night quince key
+! give key
+! promise quince
+quince (soft): They all say it nicely. The door's behind me.
+
+= mon_night quince again
+quince: Mind the third step. It bites.
+
+= mon_night pym
+pym: Struck, four million one hundred and six times. Fell, nought. Next!
