@@ -23,9 +23,9 @@ fn mane(b: &mut Body, k: &Hair) {
     let mut m = Builder::new();
     m.push(seat);
     for (x, seed) in [(-1.0f32, 1), (1.0, 2)] {
-        curls(&mut m, k, v3(x * 0.104, -0.038, 0.030), v3(0.052, 0.090, 0.066), 76, 0.0176, seed, &|d| d.x * x > -0.42);
+        curls(&mut m, k, v3(x * 0.104, -0.038, 0.030), v3(0.052, 0.090, 0.066), 66, 0.0186, seed, &|d| d.x * x > -0.36);
     }
-    curls(&mut m, k, v3(0.0, -0.040, 0.082), v3(0.120, 0.102, 0.060), 96, 0.0186, 3, &|d| d.z > -0.10);
+    curls(&mut m, k, v3(0.0, -0.040, 0.082), v3(0.122, 0.102, 0.060), 80, 0.0200, 3, &|d| d.z > 0.0 && d.y > -0.75);
     m.pop();
     // Some have got out from under the peak, close enough to frame the face and never in front of it.
     for (i, [x, y, z, len]) in [[0.070f32, 0.060, -0.052, 0.052], [0.054, 0.068, -0.076, 0.036], [0.031, 0.072, -0.090, 0.030], [0.006, 0.074, -0.095, 0.026], [-0.020, 0.073, -0.093, 0.032], [-0.045, 0.069, -0.083, 0.034], [-0.066, 0.061, -0.060, 0.050]].into_iter().enumerate() {
@@ -38,7 +38,7 @@ fn mane(b: &mut Body, k: &Hair) {
     let way = [v3(0.0, -0.085, 0.100), v3(0.0, -0.170, 0.122), v3(0.0, -0.255, 0.134), v3(0.0, -0.345, 0.140)].map(on);
     let mut m = Builder::new();
     m.push(seat);
-    curls(&mut m, k, v3(0.0, -0.150, 0.106), v3(0.116, 0.092, 0.050), 84, 0.0180, 4, &|d| d.z > -0.30);
+    curls(&mut m, k, v3(0.0, -0.140, 0.102), v3(0.128, 0.108, 0.054), 82, 0.0196, 4, &|d| d.z > -0.18 && d.y < 0.80);
     m.pop();
     for i in 0..9 {
         let x = (i as f32 - 4.0) / 4.0;
@@ -46,7 +46,7 @@ fn mane(b: &mut Body, k: &Hair) {
         let z = 0.140 - 0.026 * x * x;
         ringlet(&mut m, k, &[v3(x * 0.096, -0.190, z - 0.014), v3(x * 0.112, -0.190 - len * 0.5, z + 0.004), v3(x * 0.120, -0.190 - len, z)].map(on), 0.0150 * hs, len * 26.0, 10 + i);
     }
-    dangle(b, m, Chain { parent: HEAD, pts: way.to_vec(), stiff: 2.6, drag: 2.2, gravity: 0.7, wind: 0.30, keep: Keep::Back(0.030), swing: 0.75, next: None }, 0.75);
+    dangle(b, m, Chain { parent: HEAD, pts: way.to_vec(), stiff: 4.2, drag: 2.6, gravity: 0.6, wind: 0.16, keep: Keep::Back(0.030), swing: 0.60, next: None }, 0.75);
     // And over both shoulders, before the braid.
     for x in [-1.0f32, 1.0] {
         let way = [v3(x * 0.112, -0.075, 0.000), v3(x * 0.124, -0.150, -0.030), v3(x * 0.112, -0.235, -0.068)].map(on);
@@ -104,9 +104,11 @@ fn cap(b: &mut Body, red: Mat, ink: Mat, gold: Mat, brass: Mat) {
     // Cords end in two tassels, and those hang over her right ear.
     let side = v3(0.1165, 0.124, -0.012);
     m.with(gold);
-    m.at(side, Quat::IDENTITY);
-    m.blob(2, |d| d * 0.0100);
-    m.pop();
+    for x in [-1.0f32, 1.0] {
+        m.at(side * v3(x, 1.0, 1.0), Quat::IDENTITY);
+        m.blob(2, |d| d * 0.0125);
+        m.pop();
+    }
     m.pop();
     let on = |p: Vec3| seat.transform_point3(p);
     b.attach(HEAD, m);
@@ -125,22 +127,29 @@ fn cap(b: &mut Body, red: Mat, ink: Mat, gold: Mat, brass: Mat) {
     t.with(brass);
     let up = (way[1] - way[0]).normalize();
     t.tube(&[way[0] - up * 0.030, way[0] + up * 0.010, way[0] + up * 0.034], &[0.0120, 0.0190, 0.0250], 10, 1.0, Vec3::X, true);
-    const ROWS: usize = 15;
+    // Down, not leaves: many thin tufts, and the light falls on all of them together as on one thing.
+    const ROWS: usize = 26;
+    let from = t.mesh.verts.len();
     for j in 0..ROWS {
         let u = j as f32 / ROWS as f32;
-        let p = curve(&way, u * 0.95);
+        let p = curve(&way, u * 0.96);
         let d = (curve(&way, (u + 0.05).min(1.0)) - curve(&way, (u - 0.05).max(0.0))).normalize();
-        let full = lerp(0.55, 1.0, smoothstep(0.0, 0.34, u)) * lerp(1.0, 0.72, smoothstep(0.72, 1.0, u));
-        let n = if j + 1 == ROWS { 7 } else { 9 };
+        let full = lerp(0.50, 1.0, smoothstep(0.0, 0.40, u)) * lerp(1.0, 0.66, smoothstep(0.74, 1.0, u));
+        let n = 10;
         for i in 0..n {
-            let a = (i as f32 + 0.5 * (j % 2) as f32) / n as f32 * TAU;
+            let a = (i as f32 + 0.5 * (j % 2) as f32 + 0.3 * hash01(i as i32, j as i32, 6)) / n as f32 * TAU;
             let x = d.cross(Vec3::Z).normalize();
             let o = x * a.cos() + d.cross(x) * a.sin();
-            t.with(cloth([0xfffdf6, 0xeceef6, 0xfaf4ea][(i * 2 + j) % 3]));
-            t.tuft(p + o * 0.016 * full, d * 0.80 + o * lerp(0.86, 0.60, u), o, 0.142 * full * (1.0 + 0.10 * hash01(i as i32, j as i32, 5)), 0.0330 * full, 0.24);
+            t.with(cloth([0xffffff, 0xf0f1f8, 0xfbf6ec][(i * 2 + j) % 3]));
+            t.tuft(p + o * 0.030 * full, d * 0.78 + o * 0.62, o, 0.098 * full * (1.0 + 0.28 * hash01(i as i32, j as i32, 5)), 0.0190 * full, -0.20);
+            let last = t.mesh.verts.len() - 30;
+            for v in &mut t.mesh.verts[last..] {
+                v.normal = pack_normal(o.lerp(unpack_normal(v.normal), 0.30).normalize_or(o), 0.0);
+            }
         }
     }
-    dangle(b, t, Chain { parent: HEAD, pts: way.to_vec(), stiff: 11.0, drag: 3.0, gravity: 0.25, wind: 0.40, keep: Keep::Nothing, swing: 0.60, next: None }, 0.8);
+    debug_assert_eq!(t.mesh.verts.len() - from, ROWS * 10 * 30);
+    dangle(b, t, Chain { parent: HEAD, pts: way.to_vec(), stiff: 11.0, drag: 3.0, gravity: 0.25, wind: 0.40, keep: Keep::Nothing, swing: 0.60, next: None }, 0.55);
 }
 
 /// A board from the collar, a crescent at the end of it and a fringe of bullion over the shoulder.
@@ -187,7 +196,7 @@ pub(crate) fn quiet() -> Body {
     let hide = leather(0xf4efe4);
     let gold = cloth(0xf2bd4a);
     let brass = steel(0xe3ae44, 0.26);
-    let coat = top(&b, &Top { g: 0.022, female, sleeve: 0.92, cuff: 0.008, bare: false });
+    let coat = top(&b, &Top { g: 0.022, female, sleeve: 0.70, cuff: 0.004, bare: false });
     let pants = legs(&b, 0.010);
     let (n, h) = (b.j(NECK), b.j(HIPS));
     let mut gloves = Field::default();
@@ -204,7 +213,7 @@ pub(crate) fn quiet() -> Body {
     // ---- Nothing covers this face, ever
     let looks = Face {
         skin: 0x865238, iris: [0x5a2408, 0xffa436], line: 0x150c0c, lips: 0xb2584c, jaw: 0.95, chin: 0.92, nose: 0.80, tip: -45.0, grace: 0.88, eye: [36.8, -9.5, 25.0, 20.4], tilt: 0.10, soft: 0.50, pupil: 0.98, lash: 0.32, flick: 0.26,
-        brow: [27.0, 20.5, 4.4, 0.08, 0.20], mouth: [-62.0, 25.0, 0.10, 0.30], blush: 0.50, ears: false, ..Face::lady()
+        brow: [27.0, 20.5, 4.4, 0.08, 0.20], mouth: [-60.5, 28.5, 0.12, 0.30], blush: 0.50, ears: false, ..Face::lady()
     };
     b.face(&looks);
     let hair = Hair { root: 0x1d1516, tip: 0x9a5632, body: 5.0, ..Hair::default() };

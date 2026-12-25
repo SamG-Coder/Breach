@@ -139,7 +139,7 @@ fn dressed(gloved: bool) -> Body {
     let coal = cloth(0x3a3f4e);
     let linen = cloth(0xf4f3ee);
     let black = cloth(0x1a1b22);
-    let horn = Mat::hex(0x262a36, layer::NONE, 0.38);
+    let horn = steel(0x3b4152, 0.24);
     let gold = steel(0xdcb058, 0.24);
     let (n, h) = (b.j(NECK), b.j(HIPS));
     let mut shirt = top(&b, &Top { g: 0.008, female: 0.0, sleeve: 0.975, cuff: 0.004, bare: false });
@@ -149,7 +149,16 @@ fn dressed(gloved: bool) -> Body {
     let front_ = vest.clone();
     let deep = Solid::Limb { a: v3(0.0, h.y + 0.265, -0.160), b: v3(0.0, n.y + 0.040, -0.052), ra: 0.012, rb: 0.074 };
     vest.push(deep, CHEST, 0.004, true);
-    let mut coat = top(&b, &Top { g: 0.030, female: 0.0, sleeve: 0.915, cuff: 0.012, bare: false });
+    // Nobody ever sees the sides of it, so it has none.
+    for x in [-1.0f32, 1.0] {
+        vest.push(Solid::Limb { a: v3(x * 0.170, n.y - 0.020, -0.040), b: v3(x * 0.172, h.y + 0.060, -0.040), ra: 0.076, rb: 0.076 }, CHEST, 0.004, true);
+    }
+    let mut coat = top(&b, &Top { g: 0.032, female: 0.0, sleeve: 0.915, cuff: 0.012, bare: false });
+    for x in [-1.0f32, 1.0] {
+        // Pads in the shoulders, and a waist one can only guess at.
+        coat.limb(CHEST, v3(x * 0.070, n.y - 0.020, 0.004), v3(x * b.j(ARM[R]).x * 0.98, b.j(ARM[R]).y + 0.032, 0.002), 0.050, 0.040, 0.03);
+        coat.limb(SPINE, v3(x * 0.040, h.y + 0.020, 0.004), v3(x * 0.048, n.y - 0.230, 0.0), 0.098, 0.096, 0.05);
+    }
     let whole = coat.clone();
     let button = h.y + 0.175;
     coat.push(Solid::Limb { a: v3(0.0, button, -0.182), b: v3(0.0, n.y + 0.040, -0.064), ra: 0.012, rb: 0.086 }, CHEST, 0.004, true);
@@ -210,7 +219,7 @@ fn dressed(gloved: bool) -> Body {
     let over: Vec<Vec3> = (0..=14).map(|i| { let t = i as f32 / 14.0; v3(lerp(-0.004, -0.086, smoothstep(0.0, 0.16, t)), lerp(button - 0.004, h.y - 0.020, t), -0.3) }).collect();
     b.band(&whole, &over, 0.0042, 0.0012, 0.0004, grey.tint(0.36));
     for x in [-0.058f32, 0.058] {
-        buttons(&mut b, &whole, v3(x * 1.10, button - 0.022, -0.3), v3(x, h.y + 0.012, -0.3), 4, 0.0118, horn);
+        buttons(&mut b, &whole, v3(x * 1.10, button - 0.022, -0.3), v3(x, h.y + 0.012, -0.3), 4, 0.0142, horn);
     }
     b.cuffs(&coat, &[(0.790, 0.0042)], grey.tint(0.36));
     for s in 0..2 {
@@ -223,7 +232,7 @@ fn dressed(gloved: bool) -> Body {
     // Behind: a half belt with two buttons, and a seam as straight as a ruled line.
     let half: Vec<Vec3> = (0..=16).map(|i| v3(lerp(-0.098, 0.098, i as f32 / 16.0), h.y + 0.074, 0.4)).collect();
     b.band(&whole, &half, 0.0340, 0.0050, 0.0010, grey.tint(1.08));
-    buttons(&mut b, &whole, v3(-0.080, h.y + 0.074, 0.4), v3(0.080, h.y + 0.074, 0.4), 2, 0.0115, horn);
+    buttons(&mut b, &whole, v3(-0.080, h.y + 0.074, 0.4), v3(0.080, h.y + 0.074, 0.4), 2, 0.0140, horn);
     let spine: Vec<Vec3> = (0..=14).map(|i| v3(0.0, lerp(n.y - 0.030, h.y + 0.096, i as f32 / 14.0), 0.4)).collect();
     b.band(&whole, &spine, 0.0042, 0.0010, 0.0003, grey.tint(0.36));
     // In the breast pocket a dozen cards, with one of them a little higher than the others.
@@ -240,7 +249,7 @@ fn dressed(gloved: bool) -> Body {
     b.collar(0.128, Vec2::new(0.104, 0.100), 0.22, 0.150, grey, wax, Some((grey.tint(0.46), 0.0024)));
     let mut lines = Cord::folds(grey.tint(0.44), 0.0030, 9);
     lines.push(Cord { mat: grey.tint(0.36), r: 0.0026, path: (0..=20).map(|i| Vec2::new(0.5, lerp(0.02, 0.99, i as f32 / 20.0))).collect(), taper: false });
-    lined(&mut b, 0.512, 1.488, 0.235, 0.115, 0.018, grey, wax, Some((grey.tint(0.50), 0.0030)), lines);
+    lined(&mut b, 0.532, 1.468, 0.235, 0.052, 0.020, grey, wax, Some((grey.tint(0.50), 0.0030)), lines);
 
     // ---- Hands
     let (white, dark) = (cloth(0xf8f7f3), leather(0x1d1c24));

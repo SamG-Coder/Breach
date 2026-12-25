@@ -141,10 +141,10 @@ pub(crate) fn joss() -> Body {
         }
     });
     // Her colours: cord, red and cream. A piece of it is on everything she lets out of the shop.
-    b.wound(0.076, 0.026, 0.004, cream);
+    b.wound(0.076, 0.026, 0.004, red);
     let c0 = n + v3(0.0, -0.010, -0.006);
     let mut m = Builder::new();
-    m.with(red);
+    m.with(cream);
     let twist: Vec<Vec3> = (0..=150).map(|i| { let a = i as f32 / 150.0 * TAU; let q = a * 13.0; let r = 0.090 + 0.0265 * q.cos(); c0 + v3(a.sin() * r, 0.0 - 0.028 * (-a.cos()).max(0.0) + 0.018 * a.cos().max(0.0) + 0.0280 * q.sin(), a.cos() * r * 0.98) }).collect();
     m.tube(&twist, &[0.0050; 151], 5, 0.8, Vec3::Y, false);
     b.attach(CHEST, m);

@@ -154,6 +154,14 @@ pub(crate) fn swinging(b: &mut Body, m: Builder, parent: u8, from: Vec3, down: V
     b.mesh.pen(start, pen);
 }
 
+/// And for something that hangs from nothing at all: it follows where `parent` goes, a little late, and
+/// weighs nothing. `at` is what it turns round, `to` its middle.
+pub(crate) fn hovering(b: &mut Body, m: Builder, parent: u8, at: Vec3, to: Vec3, stiff: f32) {
+    b.rig.chains.push(Chain { parent, pts: vec![at, to], stiff, drag: 3.4, gravity: 0.0, wind: 0.04, keep: Keep::Nothing, swing: 0.45, next: None });
+    let base = b.rig.chain_base(b.rig.chains.len() - 1);
+    b.mesh.append(m.finish().rigid(base));
+}
+
 /// A tassel: a turned head and a skirt of threads, hanging `down` from `at`.
 pub(crate) fn tassel(m: &mut Builder, at: Vec3, down: Vec3, len: f32, r: f32, mat: Mat) {
     let q = Quat::from_rotation_arc(Vec3::NEG_Y, down.normalize_or(Vec3::NEG_Y));
@@ -174,7 +182,7 @@ pub(crate) fn tassel(m: &mut Builder, at: Vec3, down: Vec3, len: f32, r: f32, ma
 /// there is any.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn curls(m: &mut Builder, k: &Hair, c: Vec3, r: Vec3, n: usize, size: f32, seed: u32, keep: &dyn Fn(Vec3) -> bool) {
-    const BITS: usize = 11;
+    const BITS: usize = 10;
     m.with(k.mat(0.0).model(model::STANDARD));
     m.at(c, Quat::IDENTITY);
     m.blob(3, |d| d * r * 0.95);
@@ -204,7 +212,7 @@ pub(crate) fn curls(m: &mut Builder, k: &Hair, c: Vec3, r: Vec3, n: usize, size:
         let from = m.mesh.verts.len();
         m.with(k.mat(0.26 + 0.44 * saturate(o.y * 0.6 + 0.45) + 0.16 * shake(8)));
         m.ao = lerp(0.60, 1.0, smoothstep(-0.9, 0.0, o.y));
-        m.tube(&line, &thick, 6, 1.0, o, true);
+        m.tube(&line, &thick, 5, 1.0, o, true);
         soften(m, from, 700 + i, &|_| o, 0.52);
     }
     m.ao = 1.0;
@@ -213,7 +221,7 @@ pub(crate) fn curls(m: &mut Builder, k: &Hair, c: Vec3, r: Vec3, n: usize, size:
 /// One long curl, wound like a corkscrew, from `p` along the line `way`: as thick as a finger, and it
 /// ends in a point.
 pub(crate) fn ringlet(m: &mut Builder, k: &Hair, way: &[Vec3], r: f32, turns: f32, id: usize) {
-    let n = (turns * 8.0) as usize;
+    let n = (turns * 7.0) as usize;
     let at = |t: f32| curve(way, t);
     let mut line = vec![];
     let mut mid = vec![];
@@ -229,7 +237,7 @@ pub(crate) fn ringlet(m: &mut Builder, k: &Hair, way: &[Vec3], r: f32, turns: f3
     let thick: Vec<f32> = (0..=n).map(|i| { let t = i as f32 / n as f32; r * 0.66 * lerp(1.0, 0.62, t) * (1.0 - t.powi(7)).max(0.06) }).collect();
     let from = m.mesh.verts.len();
     m.with(k.mat(0.35));
-    m.tube(&line, &thick, 6, 1.0, Vec3::Z, true);
+    m.tube(&line, &thick, 5, 1.0, Vec3::Z, true);
     // Lighter towards the end, where the sun has been at it.
     let (a, b) = (k.mat(0.30), k.mat(1.0));
     let (from_y, to_y) = (way[0], way[way.len() - 1]);

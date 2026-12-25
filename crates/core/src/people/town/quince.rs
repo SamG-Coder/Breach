@@ -8,7 +8,6 @@ use crate::mesh::*;
 use crate::people::haberdashery::*;
 use crate::rig::{bone::*, *};
 use crate::sdf::*;
-use crate::tailor::*;
 use glam::{Quat, Vec2, Vec3};
 
 /// A key as long as a finger with a disc of wood that says which bed it belongs to. It hangs by its bow.
@@ -131,23 +130,17 @@ pub(crate) fn quince() -> Body {
         m.pop();
     });
     // A cloth over the left shoulder. It is not for drying dishes.
-    let mut m = Builder::new();
-    let a = b.j(ARM[L]);
-    let way = [v3(0.040, -0.130, -0.150), v3(0.044, -0.020, -0.138), v3(0.042, 0.062, -0.070), v3(0.040, 0.082, 0.004), v3(0.040, 0.058, 0.082), v3(0.044, -0.030, 0.142), v3(0.048, -0.120, 0.150)];
-    for (off, mat, side) in [(0.0f32, cloth(0xf6f1e6), 1.0f32), (-0.006, cloth(0xd8d2c4), -1.0)] {
-        m.with(mat);
-        let net: Vec<Vec<Vec3>> = (0..=24).map(|i| { let p = a + curve(&way, i as f32 / 24.0) * k.sqrt(); let o = (p - a - v3(0.040, -0.06, 0.0)).normalize(); (0..=6).map(|j| p + Vec3::X * (j as f32 / 6.0 - 0.5) * 0.105 + o * (0.012 + off + 0.0035 * (j as f32 * 2.1).sin())).collect() }).collect();
-        let mid = a + v3(0.04, -0.06, 0.0);
-        grid(&mut m, &net, &|p| (p - mid) * side);
+    let mut on = blouse.clone();
+    on.prims.extend(whole.prims.iter().cloned());
+    let out = b.j(ARM[L]).x * 0.80;
+    let way = [v3(out * 0.92, n.y - 0.250, -0.30), v3(out, n.y - 0.140, -0.24), v3(out, n.y - 0.050, -0.13), v3(out, n.y + 0.060, 0.0), v3(out, n.y - 0.050, 0.14), v3(out * 0.94, n.y - 0.200, 0.30)];
+    let along = |t: f32| curve(&way, t);
+    let strip: Vec<Vec3> = (0..=30).map(|i| along(i as f32 / 30.0)).collect();
+    b.band(&on, &strip, 0.108, 0.0060, 0.0050, cloth(0xfaf6ec));
+    for t in [0.035f32, 0.070, 0.105, 0.900, 0.935, 0.970] {
+        let line: Vec<Vec3> = (0..=6).map(|i| along(t) + Vec3::X * (i as f32 / 6.0 - 0.5) * 0.100).collect();
+        b.band(&on, &line, 0.0120, 0.0030, 0.0095, cloth(0xc8402e));
     }
-    m.with(cloth(0xc8402e));
-    for i in 0..8 {
-        let t = (i as f32 + 0.5) / 8.0;
-        let p = a + curve(&way, t) * k.sqrt();
-        let o = (p - a - v3(0.040, -0.06, 0.0)).normalize();
-        m.tube(&[p - Vec3::X * 0.052 + o * 0.0145, p + o * 0.0145, p + Vec3::X * 0.052 + o * 0.0145], &[0.0062; 3], 5, 0.35, o, true);
-    }
-    b.attach(CLAV[L], m);
     // ---- The ring. Bed four is still out.
     let from = h + v3(0.205, 0.020, -0.120);
     let mid = from - Vec3::Y * 0.060;

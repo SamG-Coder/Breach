@@ -65,20 +65,20 @@ fn halo(b: &mut Body) {
     let ring = |r: f32, up: f32, z: f32| -> Vec<Vec3> { (0..=72).map(|i| { let a = i as f32 / 72.0 * TAU; v3(a.sin() * r, up + a.cos() * r, z) }).collect() };
     m.with(shine);
     // They touch where they are highest, like ripples from a stone.
-    m.tube(&ring(0.142, 0.000, 0.000), &[0.0026; 73], 6, 1.0, Vec3::Z, false);
-    m.tube(&ring(0.182, -0.026, 0.010), &[0.0021; 73], 6, 1.0, Vec3::Z, false);
-    m.tube(&ring(0.236, -0.064, 0.022), &[0.0030; 73], 6, 1.0, Vec3::Z, false);
+    m.tube(&ring(0.146, 0.000, 0.000), &[0.0044; 73], 6, 1.0, Vec3::Z, false);
+    m.tube(&ring(0.190, -0.034, 0.010), &[0.0034; 73], 6, 1.0, Vec3::Z, false);
+    m.tube(&ring(0.246, -0.080, 0.022), &[0.0052; 73], 6, 1.0, Vec3::Z, false);
     for i in 0..99 {
         let a = i as f32 / 99.0 * TAU;
-        let long = if i % 9 == 0 { 0.0165 } else { 0.0070 };
+        let long = if i % 9 == 0 { 0.0240 } else { 0.0095 };
         let o = v3(a.sin(), a.cos(), 0.0);
-        let mid = v3(0.0, -0.064, 0.022);
-        m.beam(mid + o * 0.239, mid + o * (0.239 + long), if i % 9 == 0 { 0.0034 } else { 0.0020 }, 0.0020, Vec3::Z, 0.0);
+        let mid = v3(0.0, -0.080, 0.022);
+        m.beam(mid + o * 0.250, mid + o * (0.250 + long), if i % 9 == 0 { 0.0056 } else { 0.0032 }, 0.0030, Vec3::Z, 0.0);
     }
     // Where all three meet there is a small star.
     m.with(crack());
-    m.at(v3(0.0, 0.158, 0.012), Quat::IDENTITY);
-    for (x, y) in [(0.0070f32, 0.0300f32), (0.0230, 0.0060)] {
+    m.at(v3(0.0, 0.166, 0.012), Quat::IDENTITY);
+    for (x, y) in [(0.0095f32, 0.0400f32), (0.0290, 0.0085)] {
         m.push(Mat4::from_scale(v3(x, y, 0.0050)));
         m.lathe(&[(0.0, -1.0), (1.0, 0.0), (0.0, 1.0)], 4, true);
         m.pop();
@@ -90,51 +90,74 @@ fn halo(b: &mut Body) {
     b.mesh.pen(from, 0.0);
 }
 
-/// Plates that ought to be on the shoulders and hang a hand's breadth above them instead.
-fn floating(b: &mut Body, s: usize) {
+/// Over each shoulder three crescents, like ripples from the stone that made the halo. They touch neither
+/// him nor one another, and when he turns they arrive one by one.
+fn ripples(b: &mut Body, s: usize) {
     let x = SIDE[s];
     let a = b.j(ARM[s]);
-    let white = Mat { ..steel(0xf4f3f0, 0.30) };
-    let up = |k: f32| v3(-x * k, 1.0, 0.0).normalize();
-    for (i, (bone, root, dir, tilt, len, w)) in [
-        (CLAV[s], v3(x * 0.012, 0.128, 0.004), v3(x * 0.86, 0.52, 0.10), 0.55, 0.262, 0.066),
-        (CLAV[s], v3(x * 0.066, 0.082, 0.004), v3(x * 0.98, 0.17, 0.08), 0.25, 0.228, 0.060),
-        (ARM[s], v3(x * 0.100, 0.028, 0.002), v3(x * 0.92, -0.32, 0.06), -0.30, 0.186, 0.052),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        b.leaf(bone, a + root, dir, up(tilt), Leaf { len, w, drop: w * 0.52, curl: 0.16 }, 0.0040, white, gold());
-        // What holds it up there.
+    let white = steel(0xf4f3f0, 0.30);
+    // Radius, from where to where (0 is up, outwards positive), half width at the widest, and how far it is
+    // turned out of the plane of the shoulders.
+    for (r, from, to, w, fan, stiff) in [(0.124f32, -0.42f32, 1.62f32, 0.0180f32, -0.42f32, 15.0f32), (0.170, -0.12, 1.42, 0.0185, 0.0, 11.0), (0.218, 0.08, 1.20, 0.0170, 0.42, 8.0)] {
+        let turn = Quat::from_rotation_y(x * fan);
+        let c = a + v3(-x * 0.004, -0.012, 0.004);
+        let at = |t: f32, off: f32| { let q = lerp(from, to, t); c + turn * v3(x * q.sin(), q.cos(), 0.0) * (r + off) };
+        const N: usize = 26;
+        let full = |t: f32| w * (t * PI).sin().max(0.0).powf(0.62);
+        let line = |k: f32, more: f32| -> Vec<Vec3> { (0..=N).map(|i| { let t = i as f32 / N as f32; at(t, k * full(t) + more) }).collect() };
+        let thin = |k: f32| -> Vec<f32> { (0..=N).map(|i| k * (0.35 + 0.65 * (i as f32 / N as f32 * PI).sin().max(0.0).sqrt())).collect() };
+        let up = turn * Vec3::Z;
         let mut m = Builder::new();
+        m.with(white);
+        m.tube(&line(0.0, 0.0), &(0..=N).map(|i| full(i as f32 / N as f32).max(0.0006)).collect::<Vec<_>>(), 8, 0.46, up, true);
+        m.with(gold());
+        m.tube(&line(1.0, 0.0), &thin(0.0052), 6, 1.0, up, true);
+        // What holds it up there.
         m.with(crack());
-        m.tuft(a + root + dir.normalize() * 0.020 - up(tilt) * 0.014, dir, -up(tilt), len * 0.62, 0.0085 - 0.0012 * i as f32, -0.10);
-        let from = b.mesh.verts.len();
-        b.attach(bone, m);
-        b.mesh.pen(from, 0.0);
+        m.tube(&line(-1.0, -0.0010), &thin(0.0036), 5, 1.0, up, true);
+        hovering(b, m, CLAV[s], c, at(0.5, 0.0), stiff);
     }
 }
 
 /// Half a cape, over the left shoulder, woven from light: lamplight above, and further down whatever is
-/// behind the sky.
+/// behind the sky. It ends in five points, and after those in sparks.
 fn cape(b: &mut Body) {
     let (n, a) = (b.j(NECK), b.j(ARM[L]));
-    let hem = 0.235;
+    let hem = 0.215;
     let (rx, rz) = (a.x.abs() + 0.062, 0.128);
     let over = n.y + 0.030 - (a.y + 0.074);
     let long = n.y + 0.030 - over - hem;
     let cloth_ = Mat { emissive: 0.92, ..cloth(0xffffff) };
     let strings = [0.04f32, 0.22, 0.40, 0.58, 0.76, 0.94];
     let arms = |u: f32, v: f32| -smoothstep(0.02, 0.22, u) * smoothstep(0.86, 0.60, u) * smoothstep(0.10, 0.20, v) * smoothstep(0.52, 0.26, v) * 0.62;
-    let mut folds = Cord::drape(cloth_, 0.030, 4);
-    for c in &mut folds {
-        c.mat = Mat { emissive: 0.92, ..cloth_.tint(if c.r > 0.01 { 0.74 } else { 0.50 }) };
+    let mut lines = Cord::drape(cloth_, 0.026, 5);
+    for c in &mut lines {
+        c.mat = Mat { emissive: 0.92, ..cloth_.tint(if c.r > 0.01 { 0.70 } else { 0.46 }) };
+    }
+    let beam = Mat::glow(0xffffff, 1.5);
+    let mut g = Rng::new(99);
+    for i in 0..5 {
+        // A thread of light down to every point.
+        let u = (i as f32 + 0.5) / 5.0;
+        lines.push(Cord { mat: beam, r: 0.0058, path: (0..=18).map(|k| Vec2::new(u, lerp(0.995, 0.24 + 0.05 * (i % 2) as f32, k as f32 / 18.0))).collect(), taper: true });
+        // And then it comes apart, the smaller the further.
+        for k in 0..6 {
+            let (x, y) = (u + g.range(-0.045, 0.045) * k as f32 / 3.0, 1.035 + 0.040 * k as f32 + g.range(0.0, 0.014));
+            let r = 0.0150 * (1.0 - k as f32 / 7.5) * g.range(0.75, 1.0);
+            for up in [-1.0f32, 1.0] {
+                lines.push(Cord { mat: beam, r, path: (0..=2).map(|j| Vec2::new(x, y + up * r * 1.15 * j as f32 / 2.0)).collect(), taper: true });
+            }
+        }
+    }
+    // The three rings once more, as large as a shoulder blade, worked in the same light.
+    for (r, w) in [(0.056f32, 0.0046f32), (0.082, 0.0040), (0.118, 0.0056)] {
+        lines.push(Cord { mat: beam, r: w, path: (0..=40).map(|i| { let a = i as f32 / 40.0 * TAU; Vec2::new(0.735 + a.sin() * r / 0.50, 0.225 + (1.0 - a.cos()) * r * 0.80) }).collect(), taper: false });
     }
     let from = b.mesh.verts.len();
     b.sheet(
         &Sheet {
             parent: CHEST,
-            cols: 44,
+            cols: 50,
             rows: 30,
             strings: &strings,
             links: 6,
@@ -148,25 +171,26 @@ fn cape(b: &mut Body) {
             keep: Keep::Legs(0.02),
             outside: cloth_,
             inside: cloth_.tint(0.80),
-            trim: Some((Mat::glow(0xfff4d8, 1.6), 0.0046)),
+            trim: Some((Mat::glow(0xfff4d8, 1.6), 0.0052)),
             size: Vec2::new(0.9, 1.2),
             flip: true,
-            cords: &folds,
+            cords: &lines,
             arms: Some(&arms),
             ..Sheet::default()
         },
         &move |u, v| {
-            // From the left collar bone round the shoulder to a hand past the spine.
-            let t = lerp(-0.385, 0.045, u) * TAU;
+            // From the left collar bone round the shoulder to the spine.
+            let t = lerp(-0.385, -0.004, u) * TAU;
             let (sn, cs) = t.sin_cos();
             let edge = ((sn.abs() / rx).powf(2.4) + (cs.abs() / rz).powf(2.4)).powf(-1.0 / 2.4);
             let q = (v / 0.17).min(1.0);
-            let d = saturate((v - 0.13) / 0.87);
+            let d = ((v - 0.13) / 0.87).clamp(0.0, 1.4);
             let fold = 1.0 + 0.055 * d.sqrt() * ((t * 9.0).cos() + 0.35 * (t * 17.0 + 0.6).cos());
-            let r = lerp(0.082, edge, (q * PI * 0.5).sin()) * fold + 0.165 * d.powf(0.85);
-            // Longer behind than in front, and cut on the slant.
-            let down = long * d * lerp(0.62, 1.0, smoothstep(0.0, 0.55, u));
-            v3(n.x + sn * r - 0.030 * d, n.y + 0.030 - over * q * q - down, n.z - 0.004 + cs * r + 0.050 * d)
+            let r = lerp(0.082, edge, (q * PI * 0.5).sin()) * fold + 0.185 * d.powf(0.85);
+            // Longer behind than in front, and every fifth of it cut to a point.
+            let point = 1.0 - 0.15 * (((u * 5.0).fract() - 0.5).abs() * 2.0).powf(1.25);
+            let down = long * d * lerp(0.60, 1.0, smoothstep(0.0, 0.60, u)) * point;
+            v3(n.x + sn * r - 0.050 * d, n.y + 0.030 - over * q * q - down, n.z - 0.004 + cs * r + 0.060 * d)
         },
     );
     let (top, sky, deep, gilt) = (n.y + 0.02, hex(0x8fe6ff), hex(0x9a7cff), hex(0xffe9b8));
@@ -234,32 +258,40 @@ pub(crate) fn vantage() -> Body {
         b.band(&whole, &(0..=16).map(|i| curve(&panel, i as f32 / 16.0)).collect::<Vec<_>>(), 0.0052, 0.0024, 0.0005, gold());
     }
     // ---- The back
-    let c = v3(0.0, n.y - 0.150, 0.4);
-    let ring_on = |r: f32, up: f32| -> Vec<Vec3> { (0..=40).map(|i| { let a = i as f32 / 40.0 * TAU; c + v3(a.sin() * r, up + a.cos() * r, 0.0) }).collect() };
-    // The three rings again, worked in gold, and from them a line of light down to where the coat parts.
-    for (r, up, w) in [(0.040f32, 0.0f32, 0.0052f32), (0.058, -0.012, 0.0040), (0.082, -0.030, 0.0058)] {
-        b.band(&whole, &ring_on(r, up), w, 0.0030, 0.0008, gold());
+    // A stole as dark as the sky was before it cracked, with a line of light down the middle; across it,
+    // between the shoulder blades, the three rings.
+    let gilt = Mat { emissive: 0.30, ..gold() };
+    let c = v3(0.0, n.y - 0.118, 0.4);
+    let down = |x: f32, from: f32| -> Vec<Vec3> { (0..=22).map(|i| v3(x, lerp(from, h.y - 0.016, i as f32 / 22.0), 0.4)).collect() };
+    b.band(&whole, &down(0.0, n.y - 0.020), 0.074, 0.0011, 0.0016, night);
+    for x in [-0.0385f32, 0.0385] {
+        b.band(&whole, &down(x, n.y - 0.020), 0.0080, 0.0011, 0.0030, gilt);
     }
-    let spine: Vec<Vec3> = (0..=22).map(|i| v3(0.0, lerp(c.y - 0.114, h.y - 0.016, i as f32 / 22.0), 0.4)).collect();
+    let ring_on = |r: f32| -> Vec<Vec3> { (0..=40).map(|i| { let a = i as f32 / 40.0 * TAU; c + v3(a.sin() * r, (a.cos() - 1.0) * r, 0.0) }).collect() };
+    for (r, w) in [(0.042f32, 0.0075f32), (0.062, 0.0060), (0.090, 0.0090)] {
+        b.band(&whole, &ring_on(r), w, 0.0011, 0.0042, gilt);
+    }
     let from = b.mesh.verts.len();
-    b.band(&whole, &spine, 0.0062, 0.0030, 0.0010, crack());
-    b.stud(&whole, c, |m| {
+    b.band(&whole, &down(0.0, c.y - 0.196), 0.0105, 0.0011, 0.0040, crack());
+    b.stud(&whole, c - Vec3::Y * 0.042, |m| {
         m.with(crack());
-        m.at(Vec3::Z * 0.004, Quat::IDENTITY);
-        m.push(Mat4::from_scale(v3(0.0095, 0.0210, 0.0060)));
-        m.lathe(&[(0.0, -1.0), (1.0, 0.0), (0.0, 1.0)], 4, true);
-        m.pop();
+        m.at(Vec3::Z * 0.009, Quat::IDENTITY);
+        for q in [v3(0.0100, 0.0330, 0.0060), v3(0.0250, 0.0080, 0.0060)] {
+            m.push(Mat4::from_scale(q));
+            m.lathe(&[(0.0, -1.0), (1.0, 0.0), (0.0, 1.0)], 4, true);
+            m.pop();
+        }
         m.pop();
     });
     b.mesh.pen(from, 0.0);
-    // Feathers of gold from the spine out to the sides, each shorter than the one above it.
+    // Feathers of gold from the stole out to the sides, each shorter than the one above it.
     for x in [-1.0f32, 1.0] {
         for i in 0..5 {
             let t = i as f32 / 4.0;
-            let y0 = lerp(c.y - 0.126, h.y + 0.070, t);
-            let wide = lerp(0.132, 0.062, t);
-            let feather: Vec<Vec3> = (0..=14).map(|j| { let u = j as f32 / 14.0; v3(x * (0.008 + wide * u), y0 + (0.074 - 0.030 * t) * u.powf(1.7), 0.4) }).collect();
-            b.band(&whole, &feather, 0.0060, 0.0028, 0.0006, gold());
+            let y0 = lerp(c.y - 0.120, h.y + 0.070, t);
+            let wide = lerp(0.112, 0.050, t);
+            let feather: Vec<Vec3> = (0..=14).map(|j| { let u = j as f32 / 14.0; v3(x * (0.044 + wide * u), y0 + (0.082 - 0.030 * t) * u.powf(1.7), 0.4) }).collect();
+            b.band(&whole, &feather, 0.0100, 0.0011, 0.0024, gilt);
         }
     }
     b.collar(0.112, Vec2::new(0.090, 0.090), 0.16, 0.130, white, night, Some((gold(), 0.0036)));
@@ -268,8 +300,8 @@ pub(crate) fn vantage() -> Body {
     for (from, to) in [(-0.440f32, -0.006f32), (0.006, 0.440)] {
         let back = if from < 0.0 { 0.955 } else { 0.045 };
         let mut cords = Cord::folds(white.tint(0.62), 0.0028, 4);
-        cords.extend([edge(back, gold(), 0.0036), Cord::level(gold(), 0.0036, 0.940), Cord::level(gold(), 0.0018, 0.905)]);
-        lined(&mut b, from, to, 0.165, 0.125, 0.012, white, night, Some((gold(), 0.0036)), cords);
+        cords.extend([edge(back, gilt, 0.0060), Cord::level(gilt, 0.0085, 0.930), Cord::level(gilt, 0.0034, 0.885)]);
+        lined(&mut b, from, to, 0.165, 0.125, 0.012, white, night, Some((gilt, 0.0046)), cords);
     }
     belt(&mut b, &whole, 0.040, 0.034, gold(), None);
     b.stud(&whole, h + v3(0.0, 0.040, -0.3), |m| {
@@ -281,7 +313,7 @@ pub(crate) fn vantage() -> Body {
         m.pop();
     });
     for s in 0..2 {
-        floating(&mut b, s);
+        ripples(&mut b, s);
     }
     cape(&mut b);
     // ---- Hands and feet

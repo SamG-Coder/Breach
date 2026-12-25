@@ -10,7 +10,7 @@
 //! crane=fly 0.2;sit;undone 0.5                    Addie instead, once for every fold
 //! ```
 //!
-//! A pose is `stand`, a manner (`easy`, `akimbo` ...), `own`, `pair`, `run`, `walk`, `sprint`, or a move and how
+//! A pose is `stand`, a manner (`easy`, `akimbo` ...), `own`, `pair`, `run`, `walk`, `sprint`, `charge`, or a move and how
 //! far into it: `slash1@0.4`.
 
 use crate::{arg, nums, quality, read_back, save, warm, Headless, FORMAT};
@@ -62,6 +62,7 @@ fn posed(stage: &Stage, p: &Player, time: f32) -> (Pose, f32, f32) {
         "pair" => (anim::bearing(rig, anim::Manner::pair(p.who).expect("nobody by day"), 0.0), 0.0, 0.0),
         "walk" => (pace(1.5), 0.0, 1.5),
         "run" => (pace(5.2), 0.0, 5.2),
+        "charge" => (pace(6.2), 0.0, 6.2),
         "sprint" => (pace(8.4), 0.0, 8.4),
         _ => match (anim::Manner::named(name), anim::MOVES.iter().find(|m| m.1 == name), gesture::Gesture::named(name)) {
             (Some(m), ..) => (anim::bearing(rig, m, time), 0.0, 0.0),
@@ -77,8 +78,14 @@ fn posed(stage: &Stage, p: &Player, time: f32) -> (Pose, f32, f32) {
             _ => panic!("no such pose: {name}"),
         },
     };
-    let calm = matches!(name, "own" | "stand" | "easy" | "pair" | "walk" | "run" | "sprint") || anim::Manner::named(name).is_some();
-    anim::laden(rig, &mut out.0, p.gear, p.off, out.2, if calm { 0.0 } else { 1.0 });
+    // A blow swings the door aside, as a run does; only who waits hides behind it.
+    let struck = anim::MOVES.iter().any(|m| m.1 == name);
+    let guard = (name == "guard") as u8 as f32;
+    if name == "charge" {
+        anim::carry(rig, &mut out.0, anim::Load::Ram, 1.0);
+    } else {
+        anim::laden(rig, &mut out.0, p.gear, p.off, if struck { 5.0 } else { out.2 }, guard);
+    }
     out
 }
 

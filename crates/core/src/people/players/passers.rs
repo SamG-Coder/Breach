@@ -163,10 +163,10 @@ pub(crate) fn passer1() -> Body {
         let (e, w) = (b.j(FORE[s]), b.j(HAND[s]));
         b.band(&robe, &hoop(e, w, 0.82, 0.12, 0.0, 0.0, 22), 0.0140, 0.0036, 0.0006, gilt);
         let d = (w - e).normalize();
-        b.ribbon(FORE[s], e.lerp(w, 0.60) + v3(0.0, -0.040, 0.0), v3(SIDE[s] * 0.16, -1.0, 0.10).normalize(), d, 0.60, (0.150, 0.260), 4, plum.tint(0.92), 0.4);
+        b.ribbon(FORE[s], e.lerp(w, 0.60) + v3(0.0, -0.040, 0.0), v3(SIDE[s] * 0.10, -1.0, 0.10).normalize(), d, 0.46, (0.130, 0.200), 4, plum.tint(0.92), 0.05);
     }
     // Under it an ordinary skirt, so that nobody sees that she walks like everybody else.
-    skirt(&mut b, 0.0, 1.0, 0.030, 0.085, 0.0, cream, None);
+    skirt(&mut b, 0.0, 1.0, 0.030, 0.030, 0.0, cream, None);
     let first = b.rig.chains.len();
     let strings = [0.03f32, 0.17, 0.32, 0.44, 0.56, 0.68, 0.83, 0.97];
     let links = 7;
@@ -179,7 +179,7 @@ pub(crate) fn passer1() -> Body {
     }
     let front = 0.455;
     b.sheet(
-        &Sheet { parent: HIPS, cols: 52, rows: 26, strings: &strings, links, hold: 0.05, stiff: 5.0, drag: 3.6, gravity: 0.8, wind: 0.15, keep: Keep::Legs(0.010), swing: 0.9, outside: plum, inside: cloth(0x3a2148), trim: Some((gilt.tint(0.72), 0.0060)), shade: |_, v| lerp(1.0, 0.66, smoothstep(0.66, 1.0, v)), size: Vec2::new(2.2, 1.9), flip: true, cords: &cords, ..Sheet::default() },
+        &Sheet { parent: HIPS, cols: 52, rows: 26, strings: &strings, links, hold: 0.05, stiff: 5.0, drag: 3.6, gravity: 0.8, wind: 0.15, keep: Keep::Legs(0.030), swing: 0.9, outside: plum, inside: cloth(0x3a2148), trim: Some((gilt.tint(0.72), 0.0060)), shade: |_, v| lerp(1.0, 0.66, smoothstep(0.66, 1.0, v)), size: Vec2::new(2.2, 1.9), flip: true, cords: &cords, ..Sheet::default() },
         &move |u, v| {
             let t = lerp(-front, front, u) * TAU;
             let (sn, cs) = t.sin_cos();
@@ -563,7 +563,7 @@ pub(crate) fn passer5() -> Body {
     b.face(&Face { iris: [0x2a6a3a, 0x9ae07a], line: 0x4a2c18, skin: fair, jaw: 0.95, chin: 0.86, nose: 0.62, tip: -46.0, grace: 0.30, eye: [36.0, -14.0, 22.0, 17.0], soft: 0.70, tilt: 0.0, pupil: 1.0, brow: [25.0, 17.0, 3.6, -0.10, 0.20], mouth: [-64.0, 13.0, 0.18, 0.1], blush: 0.6, ..Face::default() });
     let mut locks = pointed(tufts(back(8, [94.0, 266.0], 40.0, -66.0, 94.0, 20.0, 11.0), 2, 20.0));
     locks.extend(both(&[l([64.0, 34.0], [76.0, -44.0, 30.0], 10.0, 10.0, -3.0), l([82.0, 46.0], [92.0, -28.0, 6.0], 16.0, 13.0, 5.0).split(2, 18.0).flip(6.0)]));
-    locks.extend(fall([172.0, 72.0], &[[-65.0, -22.0, 11.0, -6.0], [-51.0, 0.0, 13.0, -7.0], [-35.0, 6.0, 13.0, -6.0], [-18.0, 3.0, 13.0, -5.0], [0.0, 8.0, 13.0, 4.0], [18.0, 2.0, 13.0, 6.0], [35.0, 8.0, 13.0, 7.0], [51.0, -2.0, 13.0, 7.0], [65.0, -24.0, 11.0, 6.0]], 16.0));
+    locks.extend(fall([172.0, 72.0], &[[-65.0, -20.0, 11.0, -6.0], [-52.0, 14.0, 12.0, -7.0], [-36.0, 21.0, 12.0, -6.0], [-19.0, 17.0, 12.0, -5.0], [-1.0, 24.0, 12.0, 4.0], [17.0, 16.0, 12.0, 6.0], [35.0, 22.0, 12.0, 7.0], [52.0, 12.0, 12.0, 7.0], [65.0, -22.0, 11.0, 6.0]], 16.0));
     let hair = Hair { root: 0x5a3a20, tip: 0xa87444, full: 12.0, ..Hair::default() };
     b.hair(&hair, &locks);
     // Two leaves stand up on the crown. One has not to be told who is new.
