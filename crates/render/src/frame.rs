@@ -3,7 +3,7 @@
 
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec2, Vec3, Vec4};
-use breach_core::scene::{Env, Light, View, Wick, FOLDS, RUBS, WINDOWS};
+use breach_core::scene::{Env, View};
 
 pub const NEAR: f32 = 0.07;
 pub const CASCADES: usize = 4;
@@ -48,52 +48,6 @@ pub struct Frame {
     pub impact_col: Vec4,
     pub lens: Vec4,
     pub hero: Vec4,
-    pub room: Vec4,
-    pub windows: [[Vec4; 3]; WINDOWS],
-    pub breach: Vec4,
-    pub blow: Vec4,
-    pub folded: Vec4,
-    pub folds: [[Vec4; 3]; FOLDS],
-    pub rubs: [[Vec4; 2]; RUBS],
-    pub dawn: Vec4,
-}
-
-/// The windows of a room the way the shaders want them, the real ones first, and how many there are.
-pub fn windows(e: &Env) -> ([[Vec4; 3]; WINDOWS], usize) {
-    let mut out = [[Vec4::ZERO; 3]; WINDOWS];
-    let there = e.windows.iter().filter(|w| e.indoor && w.color.max_element() > 0.0);
-    let n = out.iter_mut().zip(there).map(|(o, w)| {
-        *o = [w.pos.extend(w.width * 0.5), w.into.normalize_or(Vec3::Z).extend(w.height * 0.5), w.color.extend(w.panes.max(1.0))];
-    }).count();
-    (out, n)
-}
-
-/// The strokes of the eraser, and how many there are.
-pub fn rubs(e: &Env) -> ([[Vec4; 2]; RUBS], usize) {
-    let mut out = [[Vec4::ZERO; 2]; RUBS];
-    let n = out.iter_mut().zip(e.rubs.iter().filter(|r| r.width > 0.0 && r.press > 0.0)).map(|(o, r)| {
-        *o = [Vec4::new(r.from.x, r.from.y, r.to.x, r.to.y), Vec4::new(r.width, r.press, 0.0, 0.0)];
-    }).count();
-    (out, n)
-}
-
-/// How much of a sunrise there is, how far it has got (0 ink, 1 grey, 2 rose, 3 gold, 4 day), and how
-/// bright something in the world has to be to come out white. The same in the evening, backwards.
-pub fn dawn(e: &Env) -> Vec4 {
-    use breach_core::math::{lerp, saturate, smoothstep};
-    const BY: [f32; 5] = [-0.270, -0.165, -0.065, 0.035, 0.200];
-    let y = e.sun.normalize().y;
-    let i = BY.iter().rposition(|b| *b <= y).unwrap_or(0).min(BY.len() - 2);
-    let stage = i as f32 + saturate((y - BY[i]) / (BY[i + 1] - BY[i]));
-    let there = smoothstep(0.10, 0.95, stage) * (1.0 - smoothstep(3.15, 4.0, stage)) * (1.0 - smoothstep(0.55, 0.95, e.clouds));
-    Vec4::new(there, stage, lerp(0.30f32.ln(), 1.75f32.ln(), saturate((stage - 0.4) / 2.8)).exp(), 0.0)
-}
-
-/// How much of the crack one sees from here, how far it gapes, its beat; and how dark the night is.
-pub fn breach(e: &Env) -> Vec4 {
-    let b = &e.breach;
-    let there = b.abroad || (e.land && !e.indoor);
-    Vec4::new(if there { b.strength } else { 0.0 }, b.opening, b.pulse, if e.indoor { 0.0 } else { e.dark })
 }
 
 /// Mirrors `Atmo` in atmo.wgsl.
@@ -105,29 +59,6 @@ pub struct Atmo {
     pub light: Vec4,
     pub light_col: Vec4,
     pub indoor: Vec4,
-    pub bounce: Vec4,
-    pub rift: Vec4,
-    pub dawn: Vec4,
-}
-
-/// Mirrors `Light` in lamp.wgsl.
-#[repr(C)]
-#[derive(Clone, Copy, Pod, Zeroable)]
-pub struct Lamp {
-    pub pos: Vec4,
-    pub color: Vec4,
-    /// Where its circle ends, and how much of a halo the air gives it.
-    pub more: Vec4,
-}
-
-impl Lamp {
-    pub fn of(l: &Light) -> Lamp {
-        Lamp { pos: Vec3::from(l.pos).extend(l.radius), color: Vec3::from(l.color).extend(l.size), more: Vec4::new(l.edge, 1.0, 0.0, 0.0) }
-    }
-    /// A small flame burning at `k` of its strength. Its halo is drawn elsewhere, so the air has none for it.
-    pub fn small(w: &Wick, k: f32) -> Lamp {
-        Lamp { pos: Vec3::from(w.pos).extend(w.reach), color: (Vec3::from(w.color) * w.burn * k).extend(w.size), more: Vec4::new(w.edge, 0.0, 0.0, 0.0) }
-    }
 }
 
 #[derive(Clone, Copy)]
@@ -316,7 +247,7 @@ pub fn sky_light(e: &Env, height: f32) -> SkyLight {
     let moon = e.moon.normalize();
     // The moon only takes over once the sun has gone, so shadows never jump while visible.
     let moon_k = smoothstep(-0.055, -0.12, sun.y) * smoothstep(0.02, 0.2, moon.y);
-    let moon_col = Vec3::new(0.21, 0.43, 0.74) * 1.45 * moon_k * (1.0 - 0.90 * e.dark);
+    let moon_col = Vec3::new(0.21, 0.43, 0.74) * 1.45 * moon_k;
     if sun.y > -0.055 {
         // Low sun: keep the shadow projection sane.
         SkyLight { dir: Vec3::new(sun.x, sun.y.max(0.035), sun.z).normalize(), color: sun_col, night }

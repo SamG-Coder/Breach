@@ -1,1 +1,1 @@
-shot fx .work/out/g_%.png what=stamp+impact fast=1 stamp.k=-1.0 stamp.eye=180,4.6,-139 stamp.look=180,12,-150 impact.k=5.4,1 impact.eye=180.9,4.7,-147.0 impact.look=180,4.15,-150 warm=4
+cg test the_house_is_sound -- --nocapture

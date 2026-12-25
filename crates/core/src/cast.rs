@@ -332,9 +332,19 @@ pub enum Gear {
     CraneTail,
     /// Addie unfolded: one page, creased.
     Sheet,
+    /// Nell's headphones. Worn, not held: see `doll::kept`.
+    Headphones,
+    /// Bea's forearm crutch, for the left hand.
+    Crutch,
+    /// The key to number 14, on Nell's desk.
+    Keyring,
+    /// Dom's grey coat on a hook, with one black glove in the pocket.
+    Coat,
+    /// Halvard's stepladder, folded.
+    Ladder,
 }
 
-pub const GEAR: &[Gear] = &[Gear::Rusty, Gear::Guild, Gear::Starfall, Gear::Wooden, Gear::Spear, Gear::Club, Gear::Cleaver, Gear::Knight, Gear::King, Gear::Hammer, Gear::Staff, Gear::Umbrella, Gear::Phone, Gear::Clipboard, Gear::Stamp, Gear::Holy, Gear::Opener, Gear::Mask, Gear::Long0, Gear::Long1, Gear::Long2, Gear::Twin0, Gear::Twin1, Gear::Twin2, Gear::Gavel0, Gear::Gavel1, Gear::Gavel2, Gear::Pike0, Gear::Pike1, Gear::Pike2, Gear::Vantage, Gear::Pen, Gear::Door, Gear::Knocker, Gear::Candlestaff, Gear::Lamppole, Gear::Snuff, Gear::Halberd, Gear::Lantern, Gear::Torch, Gear::Mug, Gear::Tray, Gear::Broom, Gear::OfficeStamp, Gear::Note, Gear::Chopsticks, Gear::Visor, Gear::Card, Gear::CraneBody, Gear::CraneWing, Gear::CraneNeck, Gear::CraneTail, Gear::Sheet];
+pub const GEAR: &[Gear] = &[Gear::Rusty, Gear::Guild, Gear::Starfall, Gear::Wooden, Gear::Spear, Gear::Club, Gear::Cleaver, Gear::Knight, Gear::King, Gear::Hammer, Gear::Staff, Gear::Umbrella, Gear::Phone, Gear::Clipboard, Gear::Stamp, Gear::Holy, Gear::Opener, Gear::Mask, Gear::Long0, Gear::Long1, Gear::Long2, Gear::Twin0, Gear::Twin1, Gear::Twin2, Gear::Gavel0, Gear::Gavel1, Gear::Gavel2, Gear::Pike0, Gear::Pike1, Gear::Pike2, Gear::Vantage, Gear::Pen, Gear::Door, Gear::Knocker, Gear::Candlestaff, Gear::Lamppole, Gear::Snuff, Gear::Halberd, Gear::Lantern, Gear::Torch, Gear::Mug, Gear::Tray, Gear::Broom, Gear::OfficeStamp, Gear::Note, Gear::Chopsticks, Gear::Visor, Gear::Card, Gear::CraneBody, Gear::CraneWing, Gear::CraneNeck, Gear::CraneTail, Gear::Sheet, Gear::Headphones, Gear::Crutch, Gear::Keyring, Gear::Coat, Gear::Ladder];
 
 /// What the villagers have with them.
 pub fn carries(who: Who) -> Option<Gear> {
@@ -401,6 +411,7 @@ pub fn reach(g: Gear) -> f32 {
         Gear::CraneNeck => 0.30,
         Gear::CraneTail => 0.30,
         Gear::Sheet => 0.30,
+        Gear::Headphones | Gear::Crutch | Gear::Keyring | Gear::Coat | Gear::Ladder => 0.30,
     }
 }
 

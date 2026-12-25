@@ -1,10 +1,9 @@
-//! The renderer: deferred shading with cascaded shadows, light shafts, screen-space
-//! reflections, temporal anti-aliasing and bloom, and a page of ink at the end of it.
+//! The renderer: deferred shading with cascaded shadows, volumetric clouds and
+//! light shafts, screen-space reflections, temporal anti-aliasing and bloom.
 
 #![allow(clippy::needless_range_loop, clippy::too_many_arguments)]
 
 mod bake;
-mod fold;
 mod frame;
 mod fx;
 mod gpu;
@@ -19,14 +18,11 @@ use fx::Fx;
 use glam::{Mat4, Vec2, Vec3, Vec4};
 use gpu::*;
 pub use gpu::Gpu;
-#[cfg(not(target_arch = "wasm32"))]
-pub use shaders::faults;
 use shaders as src;
 use grass::Grass;
 use ground::Ground;
 use breach_core::foliage::LeafAtlas;
-use breach_core::mesh::{Features, SkinMesh};
-use breach_core::scene::{DrawList, Library, CYAN, VIOLET};
+use breach_core::scene::{DrawList, Library, Light};
 use breach_core::terrain::Terrain;
 use props::Props;
 use wgpu::*;
@@ -59,12 +55,6 @@ const GBUF: [(TextureFormat, Option<BlendState>); 4] = [
 const AO_FORMAT: TextureFormat = TextureFormat::Rg16Float;
 const TILES: (u32, u32) = (16, 9);
 const BLOOM_MIPS: u32 = 6;
-/// Eight rings of water with thirty-two pieces each, see water.wgsl.
-const SEA: u32 = 8 * 32 * 6;
-/// So many lamps are asked about for every pixel of a tile.
-const LIGHTS: usize = 64;
-/// So many small flames light what is round them, each with a box of its own.
-const WICKS: usize = 512;
 
 /// Everything that depends on the output size.
 struct Targets {
@@ -75,15 +65,13 @@ struct Targets {
     ao: [TextureView; 2],
     vol: TextureView,
     hdr: (Texture, TextureView),
-    copy: (Texture, TextureView),
+    copy: Texture,
     hist: [(Texture, TextureView); 2],
     resolved: (Texture, TextureView),
     bloom: Vec<TextureView>,
     g_ssao: BindGroup,
     g_blur: BindGroup,
     g_light: BindGroup,
-    /// The same without the two pictures that small flames are added up in, for adding them up.
-    g_wicks: BindGroup,
     g_water: BindGroup,
     g_vol: BindGroup,
     g_vol_apply: BindGroup,
@@ -112,7 +100,6 @@ struct Passes {
     ssao: RenderPipeline,
     blur: RenderPipeline,
     light: RenderPipeline,
-    wicks: RenderPipeline,
     water: RenderPipeline,
     wet: RenderPipeline,
     rain: RenderPipeline,
@@ -131,7 +118,6 @@ struct Shared {
     samp_cmp: Sampler,
     shadow_array: TextureView,
     lights: Buffer,
-    wicks: Buffer,
     tiles: Buffer,
     exposure: Buffer,
     black: TextureView,
@@ -150,7 +136,6 @@ pub struct Renderer {
     props: Props,
     grass: Grass,
     fx: Fx,
-    g_wicks: Bound,
     shared: Shared,
     shadow_layers: Vec<TextureView>,
     layouts: Layouts,
@@ -172,7 +157,7 @@ impl Drop for Targets {
     fn drop(&mut self) {
         let all = self.gbuf.iter().chain(&self.ao).chain([&self.depth, &self.vol, &self.hdr.1, &self.hist[0].1, &self.hist[1].1, &self.resolved.1, &self.bloom[0]]);
         all.for_each(|v| v.texture().destroy());
-        self.copy.0.destroy();
+        self.copy.destroy();
     }
 }
 
@@ -200,10 +185,10 @@ impl Targets {
 
         let ssao = vf(g, "ssao", &[B::Depth(&depth), B::Tex(&gbuf[1])]);
         let blur = vf(g, "blur", &[B::Tex(&ao[0])]);
-        // Two pictures that nobody needs before the water and the end of the frame hold, until then, what
-        // the small flames add up to.
-        let lit = |sum, way| {
-            [
+        let light = vf(
+            g,
+            "lighting",
+            &[
                 B::Tex(&gbuf[0]),
                 B::Tex(&gbuf[1]),
                 B::Tex(&gbuf[2]),
@@ -213,12 +198,8 @@ impl Targets {
                 B::Tex(&ao[1]),
                 B::Storage(&s.lights),
                 B::Storage(&s.tiles),
-                B::Tex(sum),
-                B::Tex(way),
-            ]
-        };
-        let light = vf(g, "lighting", &lit(&copy.1, &resolved.1));
-        let g_wicks = g.group("wicks", &light.layout, &lit(&s.black, &s.black));
+            ],
+        );
         let water = vf(g, "water", &[B::Depth(&depth), B::Tex(&copy.1), B::DepthArray(&s.shadow_array), B::SampCmp(&s.samp_cmp), B::Tex(&gbuf[1]), B::Tex(&gbuf[2])]);
         let volume = vf(g, "volume", &[B::Depth(&depth), B::DepthArray(&s.shadow_array), B::SampCmp(&s.samp_cmp), B::Storage(&s.lights)]);
         let vol_apply = vf(g, "volume apply", &[B::Tex(&vol)]);
@@ -228,8 +209,7 @@ impl Targets {
         let g_lens = [0, 1].map(|new: usize| post(&hist[new].1, &s.black, &s.black, &depth).group);
         let g_down = (0..mips as usize).map(|i| simple(if i == 0 { &resolved.1 } else { &bloom[i - 1] }, &s.black).group).collect();
         let g_up = (0..mips as usize - 1).map(|i| simple(&bloom[i + 1], &s.black).group).collect();
-        // The last pass has to know who is a body and how far away everything is.
-        let fin = post(&resolved.1, &bloom[0], &gbuf[2], &depth);
+        let fin = simple(&resolved.1, &bloom[0]);
         let exposure = g.bind(
             "exposure",
             ShaderStages::COMPUTE,
@@ -256,14 +236,13 @@ impl Targets {
             ao,
             vol,
             hdr,
-            copy,
+            copy: copy.0,
             hist,
             resolved,
             bloom,
             g_ssao: ssao.group,
             g_blur: blur.group,
             g_light: light.group,
-            g_wicks,
             g_water: water.group,
             g_vol: volume.group,
             g_vol_apply: vol_apply.group,
@@ -330,8 +309,7 @@ impl Renderer {
         let shared = Shared {
             samp_cmp,
             shadow_array: view_array(&sm),
-            lights: g.buffer("lights", (LIGHTS * size_of::<Lamp>()) as u64, BufferUsages::STORAGE),
-            wicks: g.buffer("wicks", (WICKS * size_of::<Lamp>()) as u64, BufferUsages::STORAGE),
+            lights: g.buffer("lights", 64 * 32, BufferUsages::STORAGE),
             tiles: g.buffer("light tiles", (TILES.0 * TILES.1 * 8) as u64, BufferUsages::STORAGE),
             exposure: g.buffer("exposure", 16, BufferUsages::UNIFORM),
             black: view(&black),
@@ -347,8 +325,7 @@ impl Renderer {
         let ground = Ground::new(g, terrain, &group0.layout, &mats.layout, &props.cascade_layout, &GBUF);
         let grass = Grass::new(g, &group0.layout, &mats.layout, &GBUF, quality.grass);
         let fx = Fx::new(g, &group0.layout, &layouts.fx);
-        let g_wicks = vf(g, "wicks", &[B::Storage(&shared.wicks)]);
-        let passes = Self::pipelines(g, &group0.layout, &layouts, &g_wicks.layout, format);
+        let passes = Self::pipelines(g, &group0.layout, &layouts, format);
         Renderer {
             quality,
             out: size,
@@ -360,7 +337,6 @@ impl Renderer {
             props,
             grass,
             fx,
-            g_wicks,
             shared,
             shadow_layers,
             layouts,
@@ -374,7 +350,7 @@ impl Renderer {
         }
     }
 
-    fn pipelines(g: &Gpu, g0: &BindGroupLayout, l: &Layouts, wicks: &BindGroupLayout, format: TextureFormat) -> Passes {
+    fn pipelines(g: &Gpu, g0: &BindGroupLayout, l: &Layouts, format: TextureFormat) -> Passes {
         let ssao = g.shader("ssao", src::SSAO);
         let light = g.shader("lighting", src::LIGHTING);
         let water = g.shader("water", src::WATER);
@@ -385,15 +361,6 @@ impl Renderer {
             ssao: g.fullscreen("ssao", &[g0, &l.ssao], &ssao, "fs", &[(AO_FORMAT, None)]),
             blur: g.fullscreen("ao blur", &[g0, &l.ssao, &l.blur], &ssao, "fs_blur", &[(AO_FORMAT, None)]),
             light: g.fullscreen("lighting", &[g0, &l.light], &light, "fs", &[(HDR, None)]),
-            wicks: g.pipeline(Pipe {
-                groups: &[g0, &l.light, wicks],
-                vs: "vs_wick",
-                fs: Some("fs_wick"),
-                targets: &[(HDR, Some(ADD)), (HDR, Some(ADD))],
-                topology: PrimitiveTopology::TriangleStrip,
-                cull: Some(Face::Front),
-                ..Pipe::new("wicks", &light)
-            }),
             water: g.pipeline(Pipe {
                 groups: &[g0, &l.water],
                 targets: &[(HDR, None)],
@@ -432,51 +399,28 @@ impl Renderer {
         }
     }
 
-    /// Gives body `slot`, 0 or 1, another shape: whoever sits before the mirror. There is room for it, so
-    /// this is a copy of a few megabytes and nothing waits for anything. From the next picture on its
-    /// joints have to be those of the new shape.
-    pub fn reshape(&mut self, slot: usize, mesh: SkinMesh) {
-        self.props.reshape(&self.gpu, slot, &mesh);
-    }
-    /// Only the face, which is drawn and not modelled: costs nothing, may change with every picture.
-    pub fn reface(&mut self, slot: usize, f: Features) {
-        self.props.reface(slot, f);
-    }
-
     /// Visible instances and shadow-casting instances in the last frame.
     pub fn stats(&self) -> (usize, usize) {
         self.props.stats()
     }
 
-    /// Which lamps every pixel hears about, tile by tile, and which only light what is round them.
-    fn lamps(&self, cam: &Cam, list: &DrawList) -> (Vec<Lamp>, Vec<[u32; 2]>, Vec<Lamp>) {
-        let ahead = |p: [f32; 3], r: f32| {
-            let q = Vec3::from(p) - cam.pos;
-            (q.dot(cam.fwd) > -r).then(|| q.length())
-        };
-        // The lights that matter most from here.
-        let mut lights: Vec<(f32, Lamp)> = list.lights.iter().filter_map(|l| ahead(l.pos, l.radius).filter(|d| *d < 420.0 + l.radius).map(|d| (d - l.radius, Lamp::of(l)))).collect();
+    fn tiles(&self, cam: &Cam, list: &DrawList) -> (Vec<Light>, Vec<[u32; 2]>) {
+        // Keep the 64 lights that matter most from here.
+        let mut lights: Vec<(f32, Light)> = list
+            .lights
+            .iter()
+            .filter_map(|l| {
+                let q = Vec3::from(l.pos) - cam.pos;
+                let z = q.dot(cam.fwd);
+                (z > -l.radius && z < 420.0).then(|| (q.length() - l.radius, *l))
+            })
+            .collect();
         lights.sort_by(|a, b| a.0.total_cmp(&b.0));
-        lights.truncate(LIGHTS);
-        // Of the small flames the nearest few join them, and fade over into the others.
-        let mut small: Vec<_> = list.wicks.iter().filter(|w| w.burn > 0.01).filter_map(|w| ahead(w.pos, w.reach).filter(|d| *d < 320.0).map(|d| (d, w))).collect();
-        small.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let near = if self.quality.lod < 0.8 { 8 } else { 20 }.min(LIGHTS - lights.len());
-        let end = small.get(near).map_or(90.0, |w| w.0.min(90.0));
-        let mut far = vec![];
-        for (i, (d, w)) in small.iter().enumerate() {
-            let k = if i < near { 1.0 - breach_core::math::smoothstep(end * 0.80, end, *d) } else { 0.0 };
-            if k > 0.0 {
-                lights.push((*d, Lamp::small(w, k)));
-            }
-            if k < 1.0 && far.len() < WICKS {
-                far.push(Lamp::small(w, 1.0 - k));
-            }
-        }
+        lights.truncate(64);
         let mut mask = vec![[0u32; 2]; (TILES.0 * TILES.1) as usize];
         for (n, (_, l)) in lights.iter().enumerate() {
-            let q = l.pos.truncate() - cam.pos;
-            let (z, r) = (q.dot(cam.fwd), l.pos.w);
+            let q = Vec3::from(l.pos) - cam.pos;
+            let (z, r) = (q.dot(cam.fwd), l.radius);
             // Columns and rows whose bounding planes the sphere touches.
             let span = |x: f32, tan: f32, count: u32| {
                 let edge = |i: u32| {
@@ -504,7 +448,7 @@ impl Renderer {
                 }
             }
         }
-        (lights.into_iter().map(|l| l.1).collect(), mask, far)
+        (lights.into_iter().map(|l| l.1).collect(), mask)
     }
 
     pub fn render(&mut self, list: &DrawList, target: &TextureView) {
@@ -522,15 +466,7 @@ impl Renderer {
         if e.indoor {
             sky.dir = e.key.normalize();
         }
-        // Through a window one sees a real sky, whatever light the room itself is in.
-        let outside = !e.indoor || e.sky > 0.0;
-        let above = sky.color;
-        let (light_col, sun_power) = (if e.indoor { e.key_color } else { above }, if outside { SUN_POWER } else { 0.0 });
-        let land = e.land && !e.indoor;
-        let (windows, count) = windows(e);
-        let (folds, struck_count) = fold::numbers(e);
-        let (rubs, rub_count) = rubs(e);
-        let dawn = if outside { dawn(e) } else { Vec4::ZERO };
+        let (light_col, sun_power) = if e.indoor { (e.key_color, 0.0) } else { (sky.color, SUN_POWER) };
 
         // Near cascades every frame, distant ones in turn. On Low only the nearest is always fresh.
         let low = self.quality.shadow_size <= 1024;
@@ -549,7 +485,7 @@ impl Renderer {
                 self.cascades.fit(i, &cam, sky.dir, self.quality.shadow_size);
             }
         }
-        let (lights, tiles, wicks) = self.lamps(&cam, list);
+        let (lights, tiles) = self.tiles(&cam, list);
 
         let mut push = [Vec4::ZERO; 8];
         push.iter_mut().zip(&list.push).for_each(|(a, b)| *a = *b);
@@ -594,28 +530,13 @@ impl Renderer {
             impact_col: (e.impact_color / e.impact_color.max_element().max(1e-3)).extend(e.light),
             lens: e.lens,
             hero: e.hero,
-            room: Vec4::new(e.sky, count as f32, e.dust, (e.bounce.max_element() > 0.0) as u32 as f32),
-            windows,
-            breach: breach(e),
-            blow: {
-                let own = (e.impact.truncate() - cam.pos).dot(cam.fwd);
-                let or = |v: f32, d: f32| if v > 0.0 { v } else { d };
-                Vec4::new(or(e.impact_at.x, own.max(1.0)), or(e.impact_at.y, 0.07), e.calm as u32 as f32, e.memory)
-            },
-            folded: Vec4::new(struck_count as f32, 0.0, rub_count as f32, !wicks.is_empty() as u32 as f32),
-            folds,
-            rubs,
-            dawn,
         };
         let atmo = Atmo {
             sun: e.sun.normalize().extend(sun_power),
-            night: Vec3::splat((sky.night + 0.02) * (1.0 - 0.72 * e.dark)).extend((list.view.pos.y / 1000.0).max(0.05)),
+            night: Vec3::splat(sky.night + 0.02).extend((list.view.pos.y / 1000.0).max(0.05)),
             light: sky.dir.extend(0.0),
-            light_col: if outside { above.extend(0.0) } else { Vec4::ZERO },
+            light_col: if e.indoor { Vec4::ZERO } else { light_col.extend(0.0) },
             indoor: e.ambient.extend(e.indoor as u32 as f32),
-            bounce: e.bounce.extend((e.bounce.max_element() > 0.0) as u32 as f32),
-            rift: (CYAN.lerp(VIOLET, 0.45) * 0.085 * breach(e).x * (0.6 + e.breach.opening) * sky.night * (1.0 - 0.6 * e.dark)).extend(0.0),
-            dawn,
         };
         let q = &self.gpu.queue;
         q.write_buffer(&self.frame_buf, 0, bytemuck::bytes_of(&frame));
@@ -624,15 +545,10 @@ impl Renderer {
             q.write_buffer(&self.shared.lights, 0, bytemuck::cast_slice(&lights));
         }
         q.write_buffer(&self.shared.tiles, 0, bytemuck::cast_slice(&tiles));
-        if !wicks.is_empty() {
-            q.write_buffer(&self.shared.wicks, 0, bytemuck::cast_slice(&wicks));
-        }
         // By day the paint is what it is: the eye opens a little in the shade of a wood, no more.
         let day = breach_core::math::smoothstep(0.08, 0.30, e.sun.normalize().y) * !e.indoor as u32 as f32;
         let noon = 4.2 / light_col.dot(Vec3::new(0.2126, 0.7152, 0.0722)).max(0.5);
-        let (lo, hi) = if e.indoor { (0.92, 1.35) } else { (0.06 + (0.88 * noon - 0.06) * day, 4.2 + (1.35 * noon - 4.2) * day - 1.9 * e.dark) };
-        // What is painted for the screen has to arrive there, so at sunrise the eye follows the hour.
-        let (lo, hi) = if e.indoor { (lo, hi) } else { (lo + (0.70 / dawn.z - lo) * dawn.x, hi + (1.25 / dawn.z - hi) * dawn.x) };
+        let (lo, hi) = if e.indoor { (0.92, 1.35) } else { (0.06 + (0.88 * noon - 0.06) * day, 4.2 + (1.35 * noon - 4.2) * day) };
         // Night may look like night, but shade under trees still opens the eye all the way.
         let grey = if e.indoor { 0.11 } else { 0.27 - 0.09 * sky.night };
         q.write_buffer(&self.shared.exposure, 0, bytemuck::bytes_of(&[list.dt, lo, hi, if self.age < 3 { -grey } else { grey }]));
@@ -640,8 +556,8 @@ impl Renderer {
         let frustum = cam.frustum();
         let beams = self.cascades.beam;
         let vol: [Option<&dyn Volume>; CASCADES] = std::array::from_fn(|i| redraw[i].then_some(&beams[i] as &dyn Volume));
-        if land {
-            self.ground.prepare(&self.gpu, cam.pos, &fold::Struck::all(e), &frustum, vol);
+        if !e.indoor {
+            self.ground.prepare(&self.gpu, cam.pos, &frustum, vol);
         }
         let texel = self.cascades.texel;
         self.props.prepare(&self.gpu, list, h as f32 * 0.5 / cam.tan.y, &frustum, std::array::from_fn(|i| vol[i].map(|v| (v, texel[i]))));
@@ -653,7 +569,7 @@ impl Renderer {
         let cur = (self.frame % 2) as usize;
         let mut enc = g.device.create_command_encoder(&CommandEncoderDescriptor { label: Some("frame") });
         self.atmosphere.update(&mut enc);
-        if land {
+        if !e.indoor {
             self.grass.scatter(g, &mut enc, &self.group0.group, &self.mats.group);
         }
 
@@ -665,7 +581,7 @@ impl Renderer {
             r.set_bind_group(0, &self.group0.group, &[]);
             r.set_bind_group(1, &self.mats.group, &[]);
             r.set_bind_group(2, &self.props.cascade[i], &[]);
-            if land {
+            if !e.indoor {
                 self.ground.draw_shadow(&mut r, i);
             }
             self.props.draw(&mut r, i + 1);
@@ -677,7 +593,7 @@ impl Renderer {
             r.set_bind_group(0, &self.group0.group, &[]);
             r.set_bind_group(1, &self.mats.group, &[]);
             self.props.draw(&mut r, 0);
-            if land {
+            if !e.indoor {
                 self.grass.draw(&mut r);
                 self.ground.draw(&mut r);
             }
@@ -695,26 +611,17 @@ impl Renderer {
         };
         full(&mut enc, "ssao", &t.ao[0], false, &p.ssao, &[&t.g_ssao]);
         full(&mut enc, "ao blur", &t.ao[1], false, &p.blur, &[&t.g_ssao, &t.g_blur]);
-        if !wicks.is_empty() {
-            let c = |v| color_attachment(v, Some([0.0; 4]));
-            let mut r = pass(&mut enc, "wicks", &[c(&t.copy.1), c(&t.resolved.1)], None);
-            r.set_pipeline(&p.wicks);
-            r.set_bind_group(0, &self.group0.group, &[]);
-            r.set_bind_group(1, &t.g_wicks, &[]);
-            r.set_bind_group(2, &self.g_wicks.group, &[]);
-            r.draw(0..14, 0..wicks.len() as u32);
-        }
         full(&mut enc, "lighting", &t.hdr.1, false, &p.light, &[&t.g_light]);
 
-        if land {
-            enc.copy_texture_to_texture(t.hdr.0.as_image_copy(), t.copy.0.as_image_copy(), t.copy.0.size());
+        if !e.indoor {
+            enc.copy_texture_to_texture(t.hdr.0.as_image_copy(), t.copy.as_image_copy(), t.copy.size());
             let mut r = pass(&mut enc, "water", &[color_attachment(&t.hdr.1, None)], depth_read_only(&t.depth));
             r.set_pipeline(&p.water);
             r.set_bind_group(0, &self.group0.group, &[]);
             r.set_bind_group(1, &t.g_water, &[]);
-            r.draw(0..SEA, 0..1);
-        } else if e.indoor && e.wetness > 0.0 {
-            enc.copy_texture_to_texture(t.hdr.0.as_image_copy(), t.copy.0.as_image_copy(), t.copy.0.size());
+            r.draw(0..6, 0..1);
+        } else if e.wetness > 0.0 {
+            enc.copy_texture_to_texture(t.hdr.0.as_image_copy(), t.copy.as_image_copy(), t.copy.size());
             full(&mut enc, "wet floor", &t.hdr.1, true, &p.wet, &[&t.g_water]);
         }
         full(&mut enc, "shafts", &t.vol, false, &p.vol, &[&t.g_vol]);

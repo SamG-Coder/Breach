@@ -12,7 +12,7 @@ use breach_core::world::{crypt, crypt_env, Clock, LampKind, World};
 use breach_core::{anim, body, cast, gesture, math::*, sets, terrain::*};
 use breach_render::{Gpu, Quality, Renderer};
 
-mod fx;
+mod folk;
 
 fn save(path: &str, w: u32, h: u32, rgba: &[u8]) {
     let f = std::io::BufWriter::new(std::fs::File::create(path).expect("create png"));
@@ -317,7 +317,6 @@ fn who(args: &[String]) {
                 center: Vec3::new(x, 1.0, 0.0),
                 radius: 2.5,
                 face: moods.get(i).copied().unwrap_or(mood),
-                ..Default::default()
             };
             let scale = if let Doll::Human(r) = doll { r.scale } else { 1.0 };
             let world = Mat4::from_scale_rotation_translation(Vec3::splat(scale), Quat::from_rotation_y(PI), Vec3::new(x, 0.0, 0.0));
@@ -465,7 +464,6 @@ fn set(args: &[String]) {
                 center: pos + Vec3::Y,
                 radius: 2.5 * rig.scale,
                 face: Mood::of(*who).still(),
-                ..Default::default()
             });
         }
         for i in 0..warm(args) {
@@ -601,7 +599,6 @@ fn reel(args: &[String]) {
                 center: Vec3::new(x, 1.0, 0.0),
                 radius: 3.0,
                 face: Expression::default(),
-                ..Default::default()
             };
             let place = |scale: f32, turn: f32| Mat4::from_scale_rotation_translation(Vec3::splat(scale), Quat::from_rotation_y(PI + yaw + turn), Vec3::new(x, 0.0, 0.0));
             match &doll {
@@ -842,11 +839,11 @@ fn main() {
         }
         Some("land") => land(&args),
         Some("who") => who(&args),
+        Some("folk") => folk::folk(&args),
         Some("reel") => reel(&args),
         Some("props") => props(&args),
         Some("place") => set(&args),
         Some("play") => play(&args),
-        Some("fx") => fx::run(&args),
         _ => println!("usage: shot map out.png [span]\n       shot land out%.png view=x,z,yaw,pitch[,up];... hour=9.5 size=1600,900"),
     }
 }
