@@ -21,13 +21,14 @@ const picks = () => [
   ] },
 ];
 const OWN = { longblade: 'one dented longblade', twins: 'two short blades, one sheath', gavel: 'one gavel, not yours', pike: 'one pike, longer than the room' };
+const WORN = { "Courier's cape": 'a cape that has seen post', "Debtor's coat": 'a coat with a history', "Gambler's waistcoat": 'a waistcoat, won', "Clerk's sleeves": 'sleeves over your sleeves', "Warden's collar": 'a collar, turned up', "Nobody's shirt": 'what the scan had on', 'Layered robes': 'robes, several', 'Half plate': 'half a suit of armour', 'Light leathers': 'leathers that creak', 'Desert wraps': 'one very long cloth' };
 const PAST = {
-  courier: { wear: 'a cape that has seen post', carry: 'four draughts', know: '-', owe: '-', lack: 'a tenth of your health' },
-  debtor: { wear: 'a coat with a history', carry: '-', know: 'what interest is', owe: '1000 crowns, to somebody called the Lender', lack: '-' },
-  gambler: { wear: 'a waistcoat, won', carry: 'one coin, two opinions', know: '-', owe: '-', lack: 'patience' },
-  clerk: { wear: 'sleeves over your sleeves', carry: '-', know: 'every first clause', owe: '-', lack: 'a tenth of your attack' },
-  warden: { wear: 'a collar, turned up', carry: 'a lantern, for others', know: 'who is still awake', owe: '-', lack: 'mornings' },
-  nobody: { wear: 'what the scan had on', carry: '-', know: '-', owe: '-', lack: '-' },
+  courier: { carry: 'four draughts', know: '-', owe: '-', lack: 'a tenth of your health' },
+  debtor: { carry: '-', know: 'what interest is', owe: '1000 crowns, to somebody called the Lender', lack: '-' },
+  gambler: { carry: 'one coin, two opinions', know: '-', owe: '-', lack: 'patience' },
+  clerk: { carry: '-', know: 'every first clause', owe: '-', lack: 'a tenth of your attack' },
+  warden: { carry: 'a lantern, for others', know: 'who is still awake', owe: '-', lack: 'mornings' },
+  nobody: { carry: '-', know: '-', owe: '-', lack: '-' },
 };
 /** To the emptiest line, ten words at most. It is the paperwork she has opinions about, never the person. */
 const ADDIE = {
@@ -89,7 +90,7 @@ export class Glass {
         s.show(p.k, p.at, b.t);
         break;
       }
-      case 'receipt': { const [d, o] = this.picks.map((p) => p.at); const x = PAST[o]; s.move = null; this.look('alone'); return { lines: [['You own', OWN[d]], ['You wear', x.wear], ['You carry', x.carry], ['You know', x.know], ['You owe', x.owe], ['You lack', x.lack]], where: 'Landfall, in the grass', addie: ADDIE[d][o] }; }
+      case 'receipt': { const [d, o] = this.picks.map((p) => p.at); const x = PAST[o]; s.move = null; this.look('alone'); return { lines: [['You own', OWN[d]], ['You wear', WORN[lookOf(m.pages()).outfit] ?? '-'], ['You carry', x.carry], ['You know', x.know], ['You owe', x.owe], ['You lack', x.lack]], where: 'Landfall, in the grass', addie: ADDIE[d][o] }; }
       case 'done':
         if (this.slot === 'you') { this.look('photo'); s.cam = null; b.flash = b.t; b.emit({ e: 'shutter' }); return true; }
         b.up = null;

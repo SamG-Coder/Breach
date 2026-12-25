@@ -23,11 +23,16 @@ const [TRADE, HOME, LOOKS, NAME, RECEIPT] = [0, 1, 2, 3, 4];
 const PAPER = '#ece9e2';
 /** What a few strangers look like, on the door that leads to them. */
 const STRANGERS = [
-  { 'hair.cut': 'Long waves', 'hair.tint': ['', '#eaf1ff', '#8f9fc4'], face: 'Regal', skin: ['Umber', '#74492f', '#3d2213'], horns: 'Swept back' },
-  { 'hair.cut': 'Spikes', 'hair.tint': ['', '#df2f45', '#6c0f24'], face: 'Wild', skin: ['Sand', '#f6d2ac', '#c58a5d'], 'wear.neck': 'Goggles' },
-  { 'hair.cut': 'Afro', 'hair.tint': ['', '#ffa13a', '#c2410f'], face: 'Dauntless', skin: ['Bronze', '#a0703e', '#613a1b'], mark: 'Two stripes', 'mark.tint': ['', '#f6f2ea', '#d8d2c8'] },
-  { 'hair.cut': 'Swept back', 'hair.tint': ['', '#9da1ab', '#50535c'], face: 'Ancient', skin: ['Delft', '#d3e2f3', '#8295bf'], beard: 'Long', ears: 'Pointed' },
+  { 'hair.cut': 'Long waves', 'hair.tint': ['', '#eaf1ff', '#8f9fc4'], face: 'Regal', skin: ['', '#74492f', '#3d2213'], horns: 'Swept back' },
+  { 'hair.cut': 'Spikes', 'hair.tint': ['', '#df2f45', '#6c0f24'], face: 'Wild', skin: ['', '#f6d2ac', '#c58a5d'], 'wear.neck': 'Goggles' },
+  { 'hair.cut': 'Afro', 'hair.tint': ['', '#ffa13a', '#c2410f'], face: 'Dauntless', skin: ['', '#a0703e', '#613a1b'], mark: 'Two stripes', 'mark.tint': ['', '#f6f2ea', '#d8d2c8'] },
+  { 'hair.cut': 'Swept back', 'hair.tint': ['', '#9da1ab', '#50535c'], face: 'Ancient', skin: ['', '#d3e2f3', '#8295bf'], beard: 'Long', ears: 'Pointed' },
+  { 'hair.cut': 'Headscarf', face: 'Composed', skin: ['', '#ce985f', '#925829'], 'dye.c': ['', '#2c7a80', '#1a4c54'], 'wear.eyes': 'Round glasses' },
+  { 'hair.cut': 'Two puffs', 'hair.tint': ['', '#363845', '#14151c'], face: 'Merry', skin: ['', '#5f413a', '#301c1b'], 'wear.ears': 'Rings' },
+  { 'hair.cut': 'Curtains', 'hair.tint': ['', '#ffc2d2', '#c0587c'], face: 'Sly', skin: ['', '#fce8e0', '#cb9189'], ears: 'Cat', 'wear.face': 'Straw' },
+  { 'hair.cut': 'Shaved', 'hair.tint': ['', '#4b372c', '#1f1612'], face: 'Battered', skin: ['', '#c4583c', '#7a2a22'], hat: 'Traffic cone' },
 ];
+
 export default function avatar(ui) {
   const { app } = ui;
   const m = new Mirror(ui, 'avatar');
@@ -122,7 +127,7 @@ export default function avatar(ui) {
     leaf.className = 'leaf doors';
     leaf.innerHTML = `<button data-door="any"><span class="many">${STRANGERS.map(() => sheetlet(5.1, 6.6)).join('')}</span><b>Become anybody</b><small>The clock has stopped. Take an hour.</small></button>
       <button data-door="keep" autofocus><span class="one">${sheetlet(7.4, 8)}</span><span><b>Keep the scan</b><small>You go as ${esc(m.state.name)}.</small></span></button>`;
-    leaf.querySelectorAll('.many canvas').forEach((c, i) => sit(c, { ...m.look, ears: 'Round', ...STRANGERS[i], eyes: undefined }, 'hat', { back: PAPER, turn: i % 2 ? 0.32 : -0.32 }));
+    leaf.querySelectorAll('.many canvas').forEach((c, i) => sit(c, { ...m.look, ...STRANGERS[i], eyes: undefined }, 'hat', { back: PAPER, turn: i % 2 ? 0.32 : -0.32 }));
     sit(leaf.querySelector('.one canvas'), m.look, 'bust', { back: PAPER });
     act.innerHTML = '';
   };
@@ -215,7 +220,7 @@ export default function avatar(ui) {
     leaf.className = 'leaf family';
     leaf.innerHTML = `<header><small>\u00a7 41.6</small><h2>Relatives</h2></header><div class="grid">${family.map((f, i) => `<button data-kin="${i}">${sheetlet(10.6, 9.4)}<span>${f.look ? who[(i + roll) % who.length] : esc(f.code)}</span></button>`).join('')}</div>`;
     leaf.querySelectorAll('canvas').forEach((c, i) => family[i].look && sit(c, family[i].look, 'bust', { back: PAPER }));
-    act.innerHTML = `<button class="half" data-back>Back</button><button class="half" data-others>Six others</button>`;
+    act.innerHTML = `<button data-back>Back</button><button data-others>Six others</button>`;
   };
   const codes = () => {
     const code = m.ui.ask('make code')?.code ?? m.state.code;
@@ -315,13 +320,13 @@ export default function avatar(ui) {
     }
     await beat(120);
     leaf.querySelector('footer').innerHTML = `<p>Is that you?</p><div class="dots"></div>`;
-    act.innerHTML = '<button class="half" data-again>Go back</button><button class="half" data-sign autofocus>Sign</button>';
+    act.innerHTML = '<button data-again>Go back</button><button data-sign autofocus>Sign</button>';
     moving(false);
     if (!touched()) act.querySelector('[data-sign]').focus();
     if (!addie) return;
     await new Promise((ok) => setTimeout(ok, fast ? 120 : 500));
     if (receipt !== mine) return;
-    // She has read it to the end, of course.
+    // She has read it to the end, of course. What she says goes to a line with nothing in it, if there is one.
     const gap = [...list.children].findLast((d) => d.classList.contains('none')) ?? list.lastElementChild;
     gap.insertAdjacentHTML('beforeend', '<i class="nick"></i>');
     const at = gap.getBoundingClientRect();
@@ -405,6 +410,8 @@ export default function avatar(ui) {
     const shots = { [TRADE]: 'whole', [HOME]: 'whole', [NAME]: 'bust', [RECEIPT]: 'whole' };
     if (step === LOOKS && door) shoot('bust');
     else if (step !== LOOKS) shoot(shots[to]);
+    // Far enough away for a name to stand over one's head.
+    if (step === NAME) m.ui.ask('make zoom 2');
     sound('paper', 0.6);
     draw();
     // The receipt has a time of its own.

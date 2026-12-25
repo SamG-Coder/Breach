@@ -1,6 +1,6 @@
 /* The antechamber: black, white sheets, and in the middle nothing but whoever is being made. See make.js. What the badge shares with it
    (tiles, samples, slides, the wheels of a phone) stands in the second half, and takes its colours from the window it is in. */
-.ante { --sheet-of: 241 238 231; --on: var(--ink); --edge: 26.4rem; color: rgb(var(--paper)); font: 500 1.15rem/1.35 var(--f-cond); font-stretch: 80%; overflow: hidden; }
+.ante { --sheet-of: 241 238 231; --on: var(--ink); --edge: 26.4rem; color: rgb(var(--paper)); font: 500 1.15rem/1.35 var(--f-cond); font-stretch: 80%; overflow: hidden; overflow: clip; }
 /* The sides belong to the writing. What hangs there in the room steps back. */
 .ante::before, .ante::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 30vw; background: linear-gradient(90deg, rgb(0 0 0 / 0.86) 35%, transparent); pointer-events: none; }
 .ante::after { inset: 0 0 0 auto; background: linear-gradient(270deg, rgb(0 0 0 / 0.8) 40%, transparent); }
@@ -54,6 +54,9 @@
 
 .ante .do { display: flex; gap: 0.9rem; min-height: 3.5rem; }
 .ante .do:empty { min-height: 0; }
+.ante[data-step="2"]:not(.editing) .far { gap: 0; }
+/* Signing and going back are the same size, and signing is where everything else has been. */
+.ante[data-step="4"] .do { flex-direction: column; gap: 0.6rem; }
 .ante .do button { flex: 1; min-height: 3.5rem; padding: 0.3rem 1.3rem; display: flex; align-items: center; justify-content: center; gap: 0.8rem; background: rgb(0 0 0 / 0.55); color: rgb(var(--paper)); box-shadow: inset 0 0 0 0.13rem rgb(var(--paper) / 0.85); font: 700 1.6rem/1.1 var(--f-cond); font-stretch: 75%; }
 .ante .do small { font: 500 1.08rem/1.1 var(--f-cond); font-stretch: 80%; opacity: 0.8; }
 .ante .do button:focus { background: rgb(var(--paper)); color: rgb(var(--ink)); clip-path: var(--shard); box-shadow: none; }
@@ -73,14 +76,15 @@
 .scan h3 { font: 700 1.12rem/1.4 var(--f-mono); padding-bottom: 0.5rem; margin-bottom: 0.7rem; border-bottom: 1px dashed rgb(var(--paper) / 0.6); }
 .scan dl > div { display: grid; grid-template-columns: 9.4rem 1fr; animation: appear 0.1s calc(0.5s + var(--i) * 0.09s) both; }
 .scan dt { opacity: 0.66; }
-.doors { padding: 1.5rem 1.4rem; display: grid; gap: 1rem; }
+/* The second door is where one has just pressed twice. */
+.doors { align-self: end; padding: 1.3rem 1.2rem 0.8rem; display: grid; gap: 0.9rem; }
 .doors button { position: relative; padding: 1rem 1rem 1.1rem; box-shadow: inset 0 0 0 1px rgb(var(--ink) / 0.4); }
 .doors button:focus { box-shadow: inset 0 0 0 0.3rem rgb(var(--ink)); }
 .doors b { display: block; font: 700 1.75rem/1.15 var(--f-book); }
 .doors small { display: block; margin-top: 0.15rem; font: italic 1.12rem/1.3 var(--f-book); color: rgb(var(--ink) / 0.8); }
 .doors [data-door="any"] b { margin-top: 0.7rem; }
-.doors .many { display: flex; gap: 0.25rem; justify-content: center; margin: -0.2rem -0.3rem 0; }
-.doors .many canvas { flex: 1; min-width: 0; }
+.doors .many { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25rem; margin: -0.2rem -0.3rem 0; }
+.doors .many canvas { width: 100% !important; height: auto !important; }
 .doors [data-door="keep"] { display: flex; align-items: center; gap: 1.1rem; }
 
 /* ------------------------------------------------------------ Pages, what one has been, and tools */
@@ -172,7 +176,7 @@
 
 /* ------------------------------------------------------------ What it comes to */
 
-.slip { width: 21rem; justify-self: center; padding: 1.8rem 1.5rem 2rem; background: var(--grain), #fbfaf6; font: 1.1rem/1.36 var(--f-type); }
+.slip { padding: 1.7rem 1.5rem 2rem; background: var(--grain), #fbfaf6; font: 1.1rem/1.36 var(--f-type); }
 .slip:not(.out) { visibility: hidden; }
 .slip.out { animation: feeds 0.24s cubic-bezier(0.2, 0.8, 0.3, 1); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.5rem), 96% 100%, 92% calc(100% - 0.5rem), 88% 100%, 84% calc(100% - 0.5rem), 80% 100%, 76% calc(100% - 0.5rem), 72% 100%, 68% calc(100% - 0.5rem), 64% 100%, 60% calc(100% - 0.5rem), 56% 100%, 52% calc(100% - 0.5rem), 48% 100%, 44% calc(100% - 0.5rem), 40% 100%, 36% calc(100% - 0.5rem), 32% 100%, 28% calc(100% - 0.5rem), 24% 100%, 20% calc(100% - 0.5rem), 16% 100%, 12% calc(100% - 0.5rem), 8% 100%, 4% calc(100% - 0.5rem), 0 100%); }
 .leaf.slip::before, .leaf.slip::after { display: none; }
@@ -180,7 +184,8 @@
 .slip header { text-align: center; padding-bottom: 0.9rem; margin-bottom: 0.7rem; border-bottom: 0.12rem dashed rgb(var(--ink) / 0.6); }
 .slip h2 { font: 700 1.6rem/1.2 var(--f-type); letter-spacing: 0; }
 .slip header p { font-size: 0.98rem; }
-.slip dl > div { position: relative; display: grid; grid-template-columns: 6.6rem 1fr; gap: 0.6rem; padding: 0.24rem 0; }
+.slip dl { font-size: 1.04rem; }
+.slip dl > div { position: relative; display: grid; grid-template-columns: 5.7rem 1fr; gap: 0.4rem; padding: 0.24rem 0; }
 .slip dt { font-weight: 400; }
 .slip dd { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 .slip .none dd i { display: inline-block; width: 2.6rem; height: 0.15rem; vertical-align: 0.32em; background: rgb(var(--ink) / 0.62); }
@@ -190,9 +195,11 @@
 .signing .signed path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pen 0.75s ease-in-out forwards; }
 .slip .nick { position: absolute; left: -1.5rem; top: 50%; width: 0.9rem; height: 1rem; margin-top: -0.5rem; background: rgb(var(--dry)); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .ante .aside { position: absolute; pointer-events: none; }
-.aside.addie { right: calc(26.2rem + var(--sr)); translate: 0 -50%; z-index: 3; }
-.aside .v-addie { max-width: 17rem; animation: unfolds 0.22s ease-out both; transform-origin: 100% 50%; }
-.aside .v-addie > p { padding: 0.6rem 1.7rem 0.7rem 1.1rem; font-size: 1.28rem; }
+.aside.addie { right: calc(27.6rem + var(--sr)); translate: 0 -50%; z-index: 3; }
+.aside .v-addie { max-width: 12.4rem; animation: unfolds 0.22s ease-out both; transform-origin: 100% 50%; }
+.aside .v-addie > p { padding: 0.6rem 1.2rem 0.7rem 1rem; font-size: 1.25rem; }
+/* The crane sits on the side of the paper, and never on somebody's hand. */
+.aside .v-addie > svg.i { left: auto; right: -0.9rem; top: auto; bottom: -0.8rem; }
 .ante.dark { background: #000; }
 .ante.dark > * { opacity: 0 !important; transition: none !important; }
 /* Signed. The paper is the first thing that breaks. */
