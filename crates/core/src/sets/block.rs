@@ -47,6 +47,10 @@ pub(super) fn boards(c: u32) -> Mat {
 pub(super) fn varnish(c: u32) -> Mat {
     Mat::hex(c, layer::BEAM, 0.36).tint(1.32)
 }
+/// Paving that gets wet, see `fs_wet` in water.wgsl.
+pub(super) fn soaked_stone() -> Mat {
+    Mat { rough: 0.13, ..paint(0xb4ada0) }
+}
 pub(super) fn shiny(c: u32, rough: f32) -> Mat {
     Mat::metal(c, rough)
 }
@@ -208,7 +212,6 @@ pub(super) enum Sash {
     Cross,
     Two,
     Grid,
-    Plain,
 }
 
 /// What a shop sells.
@@ -272,6 +275,8 @@ pub(super) struct House {
     pub ground: Ground,
     /// Share of the windows behind which somebody is up after dark.
     pub home: f32,
+    /// On which side it stands at a corner and has windows there as well: -1 left, 1 right, 0 neither.
+    pub flank: i32,
     pub seed: u64,
 }
 
@@ -293,13 +298,11 @@ impl Default for House {
             sash: Sash::Cross,
             ground: Ground::Door(0x2f5a4e, "7"),
             home: 0.35,
+            flank: 0,
             seed: 1,
         }
     }
 }
-
-/// A light that belongs to a model: where it is, how far it reaches, and its colour.
-pub(super) type Glow = (Vec3, f32, Vec3);
 
 /// A house, and apart from it whatever goes out when the power does.
 #[derive(Default)]
@@ -307,7 +310,6 @@ pub(super) struct Built {
     pub body: Mesh,
     /// Lit rooms and lamps, a finger's breadth before the dark ones.
     pub lights: Mesh,
-    pub lamps: Vec<Glow>,
 }
 
 impl Built {
@@ -327,7 +329,6 @@ struct Pair {
 pub(super) fn house(h: &House) -> Built {
     let mut r = Rng::new(h.seed);
     let mut p = Pair { b: Builder::new(), g: Builder::new() };
-    let mut lamps = vec![];
     let w = h.wide * 0.5;
     let top = FOOT + h.floors as f32 * h.storey;
     // Bricks are a good deal smaller than blocks.
@@ -343,41 +344,34 @@ pub(super) fn house(h: &House) -> Built {
     side(&mut p.b, [v(w, ROOT, 0.0), v(w, ROOT, -h.deep), v(w, top, -h.deep), v(w, top, 0.0)], 3.4);
     side(&mut p.b, [v(w, ROOT, -h.deep), v(-w, ROOT, -h.deep), v(-w, top, -h.deep), v(w, top, -h.deep)], 3.4);
     match h.ground {
-        Ground::Shop(s) => shopfront(&mut p, w, &s, &mut r, &mut lamps),
+        Ground::Shop(s) => shopfront(&mut p, w, &s, &mut r),
         Ground::Door(c, n) => parlour(&mut p, h, wall, k, (c, n), &mut r),
         Ground::Shut(c) => shuttered(&mut p.b, h, wall, k, c),
     }
-    // The floors, each a little plainer than the one below.
-    let step = h.wide / h.bays as f32;
-    let ww = (step * 0.50).min(1.12);
-    for i in 0..h.floors {
-        let y0 = FOOT + i as f32 * h.storey;
-        let low = h.balconies && i == 0;
-        let hh = h.storey * if low { 0.80 } else if i + 1 == h.floors && h.floors > 2 { 0.50 } else { 0.60 };
-        let foot = y0 + h.storey * if low { 0.03 } else { 0.24 };
-        let holes: Vec<Hole> = (0..h.bays).map(|j| Hole { arch: if h.skin == Skin::Brick { 0.13 } else { 0.0 }, ..Hole::new((j as f32 + 0.5) * step - w, foot, ww, hh) }).collect();
+    storeys(&mut p, h, w, h.bays, h.balconies, (wall, k), &mut r);
+    if h.flank != 0 {
+        // Its second face, plain as a profile.
+        let e = h.flank as f32;
+        let half = h.deep * 0.5;
+        let m = Mat4::from_rotation_translation(turn(e * PI * 0.5), v(e * (w + 0.015), 0.0, -half));
+        p.b.push(m);
+        p.g.push(m);
+        let holes = [Hole::new(-half * 0.5, 0.95, 1.12, 1.75), Hole::new(half * 0.5, 0.95, 1.12, 1.75)];
         p.b.with(wall);
-        pierced(&mut p.b, (-w, w), (y0, y0 + h.storey), 0.0, &holes, k);
+        pierced(&mut p.b, (-half, half), (ROOT, FOOT), 0.0, &holes, k);
         for q in &holes {
             p.b.with(wall.tint(0.92));
-            reveal(&mut p.b, q, 0.0, 0.16);
+            reveal(&mut p.b, q, 0.0, 0.20);
             let room = r.chance(h.home).then(|| *r.pick(&ROOMS));
-            glaze(&mut p, q, -0.15, h.sash, h.trim, room, &mut r);
-            dress(&mut p.b, q, h, low);
+            glaze(&mut p, q, -0.19, h.sash, h.trim, room, &mut r);
+            dress(&mut p.b, q, &House { shutters: None, ..*h }, false);
         }
-        // A string course, so that nobody loses count.
-        p.b.with(paint(h.trim).tint(0.90)).cube(v(0.0, y0 - 0.02, 0.03), v(w, 0.075, 0.075), 0.0);
-        if low {
-            for q in holes.iter().step_by(if h.bays > 3 { 2 } else { 1 }) {
-                balcony(&mut p.b, v(q.x, foot - 0.02, 0.0), ww + 0.5, 0x3d4c55);
-            }
-        }
-    }
-    if h.skin != Skin::Brick {
-        p.b.with(paint(h.trim).tint(0.96));
-        for s in [-1.0f32, 1.0] {
-            p.b.cube(v(s * (w - 0.17), (FOOT + top) * 0.5, 0.02), v(0.17, (top - FOOT) * 0.5, 0.05), 0.0);
-        }
+        storeys(&mut p, h, half, (h.deep / 2.7).round() as usize, false, (wall, k), &mut r);
+        p.b.with(paint(h.trim));
+        p.b.cube(v(0.0, top + 0.10, 0.10), v(half + 0.04, 0.10, 0.18), 0.0);
+        p.b.cube(v(0.0, top + 0.25, 0.16), v(half + 0.06, 0.06, 0.27), 0.0);
+        p.b.pop();
+        p.g.pop();
     }
     // Rain has to go somewhere.
     p.b.with(paint(0x6d7d80));
@@ -386,7 +380,43 @@ pub(super) fn house(h: &House) -> Built {
     p.b.cube(v(0.0, top + 0.10, 0.10), v(w + 0.04, 0.10, 0.18), 0.0);
     p.b.cube(v(0.0, top + 0.25, 0.16), v(w + 0.06, 0.06, 0.27), 0.0);
     roof(&mut p, h, wall, k, w, top, &mut r);
-    Built { body: p.b.finish(), lights: p.g.finish(), lamps }
+    Built { body: p.b.finish(), lights: p.g.finish() }
+}
+
+/// The floors over the first, each a little plainer than the one below. The wall is `w` to both sides.
+fn storeys(p: &mut Pair, h: &House, w: f32, bays: usize, balconies: bool, (wall, k): (Mat, f32), r: &mut Rng) {
+    let step = w * 2.0 / bays as f32;
+    let ww = (step * 0.50).min(1.12);
+    for i in 0..h.floors {
+        let y0 = FOOT + i as f32 * h.storey;
+        let low = balconies && i == 0;
+        let hh = h.storey * if low { 0.80 } else if i + 1 == h.floors && h.floors > 2 { 0.50 } else { 0.60 };
+        let foot = y0 + h.storey * if low { 0.03 } else { 0.24 };
+        let holes: Vec<Hole> = (0..bays).map(|j| Hole { arch: if h.skin == Skin::Brick { 0.13 } else { 0.0 }, ..Hole::new((j as f32 + 0.5) * step - w, foot, ww, hh) }).collect();
+        p.b.with(wall);
+        pierced(&mut p.b, (-w, w), (y0, y0 + h.storey), 0.0, &holes, k);
+        for q in &holes {
+            p.b.with(wall.tint(0.92));
+            reveal(&mut p.b, q, 0.0, 0.16);
+            let room = r.chance(h.home).then(|| *r.pick(&ROOMS));
+            glaze(p, q, -0.15, h.sash, h.trim, room, r);
+            dress(&mut p.b, q, h, low);
+        }
+        // A string course, so that nobody loses count.
+        p.b.with(paint(h.trim).tint(0.90)).cube(v(0.0, y0 - 0.02, 0.03), v(w, 0.075, 0.075), 0.0);
+        if low {
+            for q in holes.iter().step_by(if bays > 3 { 2 } else { 1 }) {
+                balcony(&mut p.b, v(q.x, foot - 0.02, 0.0), ww + 0.5, 0x3d4c55);
+            }
+        }
+    }
+    if h.skin != Skin::Brick {
+        let top = FOOT + h.floors as f32 * h.storey;
+        p.b.with(paint(h.trim).tint(0.96));
+        for s in [-1.0f32, 1.0] {
+            p.b.cube(v(s * (w - 0.17), (FOOT + top) * 0.5, 0.02), v(0.17, (top - FOOT) * 0.5, 0.05), 0.0);
+        }
+    }
 }
 
 /// Glass, bars, and whatever hangs behind them.
@@ -451,7 +481,6 @@ fn glaze(p: &mut Pair, q: &Hole, z: f32, sash: Sash, frame: u32, room: Option<(u
                 across(b, y0 + q.h * i as f32 / 4.0, if i == 2 { 0.034 } else { 0.016 });
             }
         }
-        Sash::Plain => {}
     }
 }
 
@@ -601,6 +630,11 @@ fn roof(p: &mut Pair, h: &House, wall: Mat, k: f32, w: f32, top: f32, r: &mut Rn
         Top::Flat => {
             p.b.with(wall);
             sheet(&mut p.b, (-w, w), (top + 0.31, top + 0.95), 0.0, k);
+            p.b.cube(v(0.0, top + 0.62, -0.12), v(w, 0.33, 0.11), 0.0);
+            p.b.cube(v(0.0, top + 0.48, -h.deep + 0.10), v(w, 0.48, 0.10), 0.0);
+            for s in [-1.0f32, 1.0] {
+                p.b.cube(v(s * (w - 0.10), top + 0.48, -h.deep * 0.5), v(0.10, 0.48, h.deep * 0.5), 0.0);
+            }
             p.b.with(paint(h.trim)).cube(v(0.0, top + 1.0, -0.12), v(w + 0.05, 0.06, 0.20), 0.0);
             p.b.with(paint(0x76807f)).quad(v(-w, top + 0.5, 0.0), v(w, top + 0.5, 0.0), v(w, top + 0.5, -h.deep), v(-w, top + 0.5, -h.deep));
             // A hut over the stairs, and an aerial.
@@ -758,7 +792,7 @@ fn shuttered(b: &mut Builder, h: &House, wall: Mat, k: f32, c: u32) {
 }
 
 /// A shop: a frame of painted wood with a name over it, and a room behind glass.
-fn shopfront(p: &mut Pair, w: f32, s: &Shop, r: &mut Rng, lamps: &mut Vec<Glow>) {
+fn shopfront(p: &mut Pair, w: f32, s: &Shop, r: &mut Rng) {
     let (sill, head, deep) = (0.52, 2.78, 1.9);
     let e = if s.right { 1.0f32 } else { -1.0 };
     let door = e * (w - 0.98);
@@ -851,7 +885,6 @@ fn shopfront(p: &mut Pair, w: f32, s: &Shop, r: &mut Rng, lamps: &mut Vec<Glow>)
         p.g.blob(1, |d| d * 0.055 - Vec3::Y * 0.02);
         p.g.pop();
     }
-    lamps.push((v(mid, 2.05, -0.75), 4.6, Vec3::new(1.0, 0.74, 0.44) * 3.4));
     if let Some((a, c)) = s.awning {
         p.b.awning(w * 2.0 - 0.5, 2.80, 2.36, 0.12, 1.15, a, c);
     }

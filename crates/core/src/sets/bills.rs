@@ -97,7 +97,7 @@ fn strokes(c: char) -> &'static str {
         'P' => "00063645443303",
         'Q' => "100105163645413010 2140",
         'R' => "00063645443303 2340",
-        'S' => "4445361605041333424130100102",
+        'S' => "453616050413334241301001",
         'T' => "0646 2620",
         'U' => "060110304146",
         'V' => "062046",
@@ -279,8 +279,8 @@ pub(super) fn wordmark(b: &mut Builder, hand: Hand, color: u32, lit: f32, z: f32
     let word = torn(&t.finish(), along, Vec2::new(-0.030, 0.052) * high);
     let xf = b.xf;
     b.mesh.append(&word, xf);
-    let reach = Vec2::new(long * 0.60, high * 0.69);
-    crack(b, -reach, reach, high * 0.17, lit.max(0.55), z + 0.0008, 41);
+    let reach = Vec2::new(long * 0.585, high * 0.673);
+    crack(b, -reach, reach, high * 0.115, lit.max(0.55), z + 0.0008, 41);
 }
 
 /// The poster: black, the word, how many play it, and how many of the six have been relieved so far.
@@ -300,7 +300,7 @@ pub(super) fn breach(b: &mut Builder, w: f32, h: f32, lit: f32) {
     if w > h * 1.4 {
         // Lying: the word on the left, the numbers on the right.
         b.push(Mat4::from_translation(v(-w * 0.17, h * 0.03, 0.0)));
-        wordmark(b, Hand { high: h * 0.56, wide: 0.42, thick: 0.215 }.fit("BREACH", w * 0.52), PAPER, lit, 0.002);
+        wordmark(b, Hand { high: h * 0.56, wide: 0.44, thick: 0.170 }.fit("BREACH", w * 0.52), PAPER, lit, 0.002);
         b.pop();
         let x = w * 0.355;
         b.with(if lit > 0.0 { glow(STAMP, lit * 1.2) } else { paint(STAMP) });
@@ -311,18 +311,22 @@ pub(super) fn breach(b: &mut Builder, w: f32, h: f32, lit: f32) {
         }
         return;
     }
-    b.push(Mat4::from_translation(v(0.0, h * 0.17, 0.0)));
-    wordmark(b, Hand { high: h * 0.30, wide: 0.30, thick: 0.165 }.fit("BREACH", w * 0.80), PAPER, lit, 0.002);
+    // Standing. Everything hangs from its width, and is let out if it is taller than usual.
+    let y = |k: f32| k * h / 1.456;
+    b.push(Mat4::from_translation(v(0.0, y(0.405), 0.0)));
+    wordmark(b, Hand { high: w * 0.30, wide: 0.42, thick: 0.165 }.fit("BREACH", w * 0.84), PAPER, lit, 0.002);
     b.pop();
-    b.with(ink(0.92));
-    let line = |b: &mut Builder, text: &str, high: f32, y: f32| Hand::small(high).fit(text, w * 0.80).write(b, text, Vec2::new(0.0, y), 0.002);
-    line(b, "ELEVEN MILLION PLAYERS", w * 0.066, -h * 0.085);
-    line(b, "NOBODY HAS FINISHED IT", w * 0.066, -h * 0.135);
     b.with(if lit > 0.0 { glow(STAMP, lit * 1.25) } else { paint(STAMP) });
-    Hand::heavy(w * 0.20).write(b, "0 OF 6", Vec2::new(0.0, -h * 0.275), 0.002);
+    Hand::heavy(w * 0.235).write(b, "0 OF 6", Vec2::new(0.0, y(0.045)), 0.002);
+    let line = |b: &mut Builder, text: &str, high: f32, at: f32| Hand::small(w * high).fit(text, w * 0.80).write(b, text, Vec2::new(0.0, y(at)), 0.002);
+    b.with(ink(0.62));
+    line(b, "RELIEVED SO FAR", 0.050, -0.128);
+    b.with(ink(0.95));
+    line(b, "ELEVEN MILLION", 0.084, -0.270);
+    line(b, "PLAYERS. NOBODY", 0.084, -0.385);
+    line(b, "HAS FINISHED IT.", 0.084, -0.500);
     b.with(ink(0.55));
-    line(b, "RELIEVED SO FAR", w * 0.042, -h * 0.365);
-    line(b, "TALLOWGATE", w * 0.050, -h * 0.445);
+    line(b, "TALLOWGATE", 0.046, -0.630);
     // A thin line round it, the way printers like it.
     b.with(ink(0.45));
     let (x, y, t) = (w * 0.455, h * 0.468, w * 0.004);
@@ -467,7 +471,7 @@ pub(super) fn card(b: &mut Builder, which: Card, w: f32) {
             }
             b.with(paint(0xf3ead6));
             stroke(b, &[p(c, 0.0), p(c, -0.088), p(c + 0.010, -0.102), p(c + 0.026, -0.098), p(c + 0.030, -0.084)], 0.0045, 0.0014);
-            say(b, 0xf6efdc, "PELL & DAUGHTER", "UMBRELLAS. WE DID SAY.");
+            say(b, 0xf6efdc, "FINCH & DAUGHTER", "UMBRELLAS. WE DID SAY.");
         }
         Card::Glove => {
             b.with(paint(0xd59a35));

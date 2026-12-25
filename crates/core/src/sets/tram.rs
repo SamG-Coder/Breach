@@ -3,7 +3,7 @@
 //! The car stands still at [`AT`], its nose along -Z, and the city is pulled past it. How far it has
 //! come is a [`Ride`]; [`ride`] is a timetable for scenes, but a stretch may make up its own.
 
-use super::Air;
+use super::{rain, Air};
 use crate::math::*;
 use crate::scene::{part, DrawList, Env, Inst, Light, Particle, Window};
 use crate::world::{Placer, Spot, World};
@@ -80,19 +80,19 @@ pub fn ride(time: f32) -> Ride {
 
 // ---------------------------------------------------------------- Light
 
-/// The light of an hour on a clear day.
+/// The light of an hour on a clear day. The street goes by it as well.
 #[derive(Clone, Copy)]
-struct Hour {
+pub(super) struct Hour {
     at: f32,
     /// Towards the sun, wherever it is, and what comes from there.
-    sun: Vec3,
-    key: Vec3,
+    pub sun: Vec3,
+    pub key: Vec3,
     /// The sky in the windows, the light from the ceiling and from the floor, the haze over the town.
-    glass: Vec3,
-    above: Vec3,
-    below: Vec3,
-    haze: Vec3,
-    clouds: f32,
+    pub glass: Vec3,
+    pub above: Vec3,
+    pub below: Vec3,
+    pub haze: Vec3,
+    pub clouds: f32,
     /// How brightly the lamps of the tram burn.
     lamps: f32,
 }
@@ -126,7 +126,7 @@ fn hour(h: f32) -> Hour {
 }
 
 /// The hour with the weather over it: rain takes the sun and leaves an even grey, lamps go on.
-fn sky(air: &Air) -> (Hour, f32) {
+pub(super) fn sky(air: &Air) -> (Hour, f32) {
     let wet = smoothstep(0.04, 0.22, air.storm);
     let mut h = hour(air.hour);
     let grey = |c: Vec3, k: f32| Vec3::splat(c.dot(v(0.30, 0.55, 0.15))) * v(0.90, 1.00, 1.07) * k;
@@ -237,19 +237,11 @@ pub(crate) fn build(p: &mut Placer) {
     place(p, m, CLOCK, 0.0);
 
     // What moves.
+    keep(p);
     p.moving("strap", inside::strap(), 40.0);
     p.moving("tram bowl", inside::bowl(), 60.0);
-    p.moving("tram leaf", inside::leaf(), 60.0);
     p.moving("tram umbrella", inside::umbrella(), 40.0);
     p.moving("tram outline", inside::outline(), 40.0);
-    p.moving("tram", whole::whole(), 260.0);
-    p.moving("tram riders", whole::riders(), 160.0);
-    for (k, long) in [("tram minutes", 0.066f32), ("tram hours", 0.044)] {
-        let mut b = crate::mesh::Builder::new();
-        b.with(super::block::paint(0x3a3438));
-        super::bills::stroke(&mut b, &[Vec2::new(0.0, -0.010), Vec2::new(0.0, long)], if long > 0.05 { 0.0022 } else { 0.0034 }, 0.0);
-        p.moving(k, b.finish(), 30.0);
-    }
     for (i, name) in CLIP.into_iter().enumerate() {
         p.moving(name, super::bills::clip(i), 30.0);
     }
@@ -301,6 +293,22 @@ pub(crate) fn build(p: &mut Placer) {
     spot("tram glove", 0.27, 0.86, 0.0);
     // Where the phone is, for the card that shows the clip.
     p.w.spots.insert("tram clip", Spot { pos: AT + v(-0.285, 1.055, BACKS[2] - 0.66), yaw: -0.27 });
+}
+
+/// A whole tram, its doors, and the hands of its clock: one of each for all places that need them.
+pub(super) fn keep(p: &mut Placer) {
+    if p.w.moving.contains_key("tram") {
+        return;
+    }
+    p.moving("tram", whole::whole(), 260.0);
+    p.moving("tram riders", whole::riders(), 160.0);
+    p.moving("tram leaf", inside::leaf(), 160.0);
+    for (k, long) in [("tram minutes", 0.066f32), ("tram hours", 0.044)] {
+        let mut b = crate::mesh::Builder::new();
+        b.with(super::block::paint(0x3a3438));
+        super::bills::stroke(&mut b, &[Vec2::new(0.0, -0.010), Vec2::new(0.0, long)], if long > 0.05 { 0.0022 } else { 0.0034 }, 0.0);
+        p.moving(k, b.finish(), 90.0);
+    }
 }
 
 /// The clock over the driver's door.
@@ -355,7 +363,7 @@ pub fn live(w: &World, air: &Air, ride: &Ride, list: &mut DrawList) {
     }
     if wet > 0.0 {
         push(w, list, "tram umbrella", Inst::new(AT + v(1.10, 0.0, -4.00), 0.35, 1.0));
-        rain(air, ride, &h, list);
+        wet_panes(air, ride, &h, list);
     }
     gleams(&h, list);
 }
@@ -377,9 +385,18 @@ fn city(w: &World, air: &Air, ride: &Ride, wet: f32, list: &mut DrawList) {
         }
     }
     if let Some(z) = other(air.time) {
-        for name in ["tram", "tram riders"] {
-            push(w, list, name, Inst::new(AT + v(outside::OTHER, 0.0, z), PI, 1.0));
-        }
+        passing(w, AT + v(outside::OTHER, 0.0, z), Quat::from_rotation_y(PI), 0.0, list);
+    }
+}
+
+/// A whole tram as one sees it from outside, with people in it. Its floor is at `pos`, and its doors are
+/// `door` open.
+pub(super) fn passing(w: &World, pos: Vec3, rot: Quat, door: f32, list: &mut DrawList) {
+    for name in ["tram", "tram riders"] {
+        push(w, list, name, Inst::posed(pos, rot, 1.0));
+    }
+    for (at, yaw) in leaves(door) {
+        push(w, list, "tram leaf", Inst::posed(pos + rot * at, rot * Quat::from_rotation_y(yaw), 1.0));
     }
 }
 
@@ -393,6 +410,11 @@ fn other(time: f32) -> Option<f32> {
 
 /// The eight leaves of the doors when they are `k` open. They fold in pairs towards the frame.
 pub fn doors(k: f32) -> [Inst; 8] {
+    leaves(k).map(|(at, yaw)| Inst::new(AT + at, yaw, 1.0))
+}
+
+/// The same, measured from the middle of the tram.
+fn leaves(k: f32) -> [(Vec3, f32); 8] {
     let a = k * 1.42;
     let l = DOOR * 0.25;
     std::array::from_fn(|i| {
@@ -403,7 +425,7 @@ pub fn doors(k: f32) -> [Inst; 8] {
         let way = |a: f32| Quat::from_rotation_y(-s * PI * 0.5) * Quat::from_rotation_y(s * a) * Vec3::X;
         let (at, turn) = if outer { (jamb, a) } else { (jamb + way(a) * l, -a) };
         let d = way(turn);
-        Inst::new(AT + at, (-d.z).atan2(d.x), 1.0)
+        (at, (-d.z).atan2(d.x))
     })
 }
 
@@ -431,54 +453,18 @@ fn panes() -> impl Iterator<Item = (Vec3, f32, f32)> {
 }
 
 /// Drops on the glass, and what falls behind it.
-fn rain(air: &Air, ride: &Ride, h: &Hour, list: &mut DrawList) {
+fn wet_panes(air: &Air, ride: &Ride, h: &Hour, list: &mut DrawList) {
     let eye = list.view.pos - AT;
     let hard = saturate(air.storm * 1.6);
     let bright = h.glass.max_element();
     let go = ride.speed / FULL;
-    let half = (HEAD - SILL) * 0.5 - 0.03;
     for (p, (mid, wide, side)) in panes().enumerate() {
         if mid.distance(eye) > 7.5 {
             continue;
         }
         let rnd = |i: i32, k: u32| hash01(i, p as i32, 100 + k);
-        let drop = |list: &mut DrawList, y: f32, z: f32, size: f32, tall: f32| {
-            list.particles.push(Particle {
-                pos: (AT + mid + v(0.0, y, z)).into(),
-                size,
-                vel: [0.0, size * tall, 0.0],
-                stretch: if tall > 0.0 { 1.0 } else { 0.0 },
-                color: (v(0.96, 1.03, 1.06) * 2.6).into(),
-                opacity: 1.0,
-                kind: part::DROP,
-                ..Default::default()
-            });
-        };
-        for i in 0..(46.0 + 60.0 * hard) as i32 {
-            let (a, b, c) = (rnd(i, 1), rnd(i, 2), rnd(i, 3));
-            drop(list, (a * 2.0 - 1.0) * half, (b - 0.5) * wide * 0.97, 0.0016 + 0.0036 * c * c * c, 0.25);
-        }
-        // Now and then one has grown heavy and runs: it waits, it slides, and the wind of the ride pulls it back.
-        for i in 0..(5.0 + 7.0 * hard) as i32 {
-            let c = rnd(i, 4);
-            let life = air.time * lerp(0.10, 0.24, c) * (0.6 + 0.8 * hard) + rnd(i, 5) * 9.0;
-            let n = life.floor() as i32;
-            let q = life.fract();
-            let f = (q * 5.0).floor() / 5.0 + smoothstep(0.35, 1.0, (q * 5.0).fract()) / 5.0;
-            let z0 = (hash01(i + n * 31, p as i32, 108) - 0.5) * wide * 0.94;
-            let (y, z) = (half * (1.0 - 2.0 * f), z0 + go * 0.26 * f + 0.012 * (f * 23.0 + c * 9.0).sin());
-            if z.abs() > wide * 0.48 {
-                continue;
-            }
-            drop(list, y, z, 0.0046 + 0.0018 * c, 0.6);
-            // What it leaves behind breaks up into beads.
-            for k in 1..9 {
-                let back = f - 0.022 * k as f32;
-                if back > 0.0 {
-                    drop(list, half * (1.0 - 2.0 * back), z0 + go * 0.26 * back + 0.012 * (back * 23.0 + c * 9.0).sin(), 0.0024 * (1.0 - 0.085 * k as f32), if k < 4 { 1.6 } else { 0.2 });
-                }
-            }
-        }
+        // The wind of the ride pulls along whatever runs down.
+        rain::drops(list, &rain::Glass { mid: AT + mid, along: Vec3::Z, wide, high: HEAD - SILL - 0.06 }, air.time, hard, go * 0.26, p as i32);
         // Behind the glass it comes down in strokes, slanted as fast as we go.
         let fall = v(0.0, -9.5, ride.speed);
         for i in 0..(16.0 + 22.0 * hard) as i32 {

@@ -161,8 +161,8 @@ fn lay() -> Vec<Thing> {
 
 // ---------------------------------------------------------------- The street
 
-const SETTS: u32 = 0xc3c2c4;
-const SLABS: u32 = 0xb4ada0;
+pub(in crate::sets) const SETTS: u32 = 0xc3c2c4;
+pub(in crate::sets) const SLABS: u32 = 0xb4ada0;
 
 /// Something that shines when it is wet: see `fs_wet` in water.wgsl, which goes by the roughness.
 pub(in crate::sets) fn soaked(m: Mat) -> Mat {
@@ -279,7 +279,7 @@ fn bridge_bed() -> Mesh {
 }
 
 /// Three lamps on one stem.
-fn candelabra(b: &mut Builder) {
+pub(in crate::sets) fn candelabra(b: &mut Builder) {
     b.with(paint(0x4d6a6e));
     b.lathe(&[(0.13, 0.0), (0.10, 0.10), (0.052, 0.22), (0.040, 1.9), (0.060, 1.94), (0.034, 2.0), (0.028, 2.42)], 10, false);
     for s in [-1.0f32, 1.0] {
@@ -356,7 +356,7 @@ fn houses() -> Vec<Mesh> {
 
 /// A row of houses one only sees from afar: walls with windows painted on them. It is `len` long and
 /// looks along +Z, with the foot of its walls at 0.
-fn terrace(b: &mut Builder, len: f32, r: &mut Rng, tall: f32) {
+pub(in crate::sets) fn terrace(b: &mut Builder, len: f32, r: &mut Rng, tall: f32) {
     let walls = [0xe4d6b6, 0xc7cfc4, 0xd9b494, 0xb87a60, 0xcdc4b0, 0xb4c2c0, 0xdcc48c];
     let roofs = [0x64737f, 0xb06a4e, 0x586772, 0xa85e46];
     let mut x = -len * 0.5;
@@ -466,7 +466,7 @@ fn river() -> Mesh {
 }
 
 /// A barge that has all day. Its bow points along +X.
-fn boat(b: &mut Builder, at: Vec3, yaw: f32, c: u32, len: f32) {
+pub(in crate::sets) fn boat(b: &mut Builder, at: Vec3, yaw: f32, c: u32, len: f32) {
     b.at(at, turn(yaw));
     let l = len * 0.5;
     b.push(Mat4::from_rotation_x(-PI * 0.5));

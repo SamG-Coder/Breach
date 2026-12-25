@@ -7,7 +7,7 @@ use glam::Vec3;
 
 /// A pane that gets wet: its middle, the way along it, and how wide and high it is.
 #[derive(Clone, Copy, Debug)]
-pub struct Glass {
+pub(super) struct Glass {
     pub mid: Vec3,
     pub along: Vec3,
     pub wide: f32,
@@ -37,7 +37,7 @@ fn drop(list: &mut DrawList, pos: Vec3, size: f32, tall: f32) {
 
 /// Rain on a pane. `hard` is how hard it rains, `pull` how far the wind drags along whatever runs down
 /// (as a share of the height), `seed` keeps two panes from being the same.
-pub fn drops(list: &mut DrawList, g: &Glass, time: f32, hard: f32, pull: f32, seed: i32) {
+pub(super) fn drops(list: &mut DrawList, g: &Glass, time: f32, hard: f32, pull: f32, seed: i32) {
     let rnd = |i: i32, k: u32| hash01(i, seed, 100 + k);
     let area = g.wide * g.high;
     for i in 0..(area * (30.0 + 42.0 * hard)) as i32 {
@@ -69,7 +69,7 @@ pub fn drops(list: &mut DrawList, g: &Glass, time: f32, hard: f32, pull: f32, se
 }
 
 /// Breath on a cold pane: it gathers along the lower edge and in the corners.
-pub fn mist(list: &mut DrawList, g: &Glass, color: Vec3, seed: i32) {
+pub(super) fn mist(list: &mut DrawList, g: &Glass, color: Vec3, seed: i32) {
     for i in 0..(g.wide * 7.0) as i32 {
         let (a, b) = (hash01(i, seed, 120), hash01(i, seed, 121));
         let corner = if i % 3 == 0 { a.signum() * if a > 0.5 { 0.92 } else { -0.92 } } else { a * 2.0 - 1.0 };
@@ -85,7 +85,7 @@ pub fn mist(list: &mut DrawList, g: &Glass, color: Vec3, seed: i32) {
 }
 
 /// Steam from something hot, `high` metres of it. It curls, opens and is gone.
-pub fn steam(list: &mut DrawList, from: Vec3, high: f32, wide: f32, color: Vec3, time: f32, seed: i32) {
+pub(super) fn steam(list: &mut DrawList, from: Vec3, high: f32, wide: f32, color: Vec3, time: f32, seed: i32) {
     for i in 0..7 {
         let h = hash01(i, seed, 130);
         let t = (time * lerp(0.16, 0.24, h) + i as f32 / 7.0 + h).fract();

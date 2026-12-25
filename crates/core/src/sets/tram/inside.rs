@@ -67,7 +67,7 @@ fn arch(b: &mut Builder, z0: f32, z1: f32, down: f32) {
         let q = *p + *n * down;
         let row = [z0, z1].map(|z| b.vert(v(q.x, q.y, z), n.extend(0.0), p2(along, z)));
         if i > 0 {
-            b.quad_idx(last[0], row[0], row[1], last[1]);
+            b.quad_idx(last[0], last[1], row[1], row[0]);
         }
         last = row;
     }

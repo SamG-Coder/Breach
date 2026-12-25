@@ -15,6 +15,7 @@ mod bills;
 mod block;
 pub mod flat;
 pub mod office;
+mod rain;
 pub mod roof;
 pub mod street;
 pub mod tram;

@@ -65,6 +65,11 @@ fn walls(b: &mut Builder) {
     b.quad(v(-w, 0.0, 0.0), v(-w, 0.0, -d), v(-w, 3.9, -d), v(-w, 2.75, 0.0));
     b.quad(v(w, 0.0, -d), v(w, 0.0, 0.0), v(w, 2.75, 0.0), v(w, 3.9, -d));
     b.quad(v(-w, 0.0, -d), v(w, 0.0, -d), v(w, 3.9, -d), v(-w, 3.9, -d));
+    // Two boards where it does not quite reach its neighbours.
+    b.with(beams(DARK));
+    for s in [-1.0f32, 1.0] {
+        b.cube(v(s * (w + 0.075), 1.40, -0.04), v(0.085, 1.75, 0.035), 0.0);
+    }
     // White tiles behind the stove, because of the inspector.
     b.with(paint(0xefe6d2)).quad(v(-w + 0.02, 0.86, -d + 0.012), v(w - 0.02, 0.86, -d + 0.012), v(w - 0.02, 1.42, -d + 0.012), v(-w + 0.02, 1.42, -d + 0.012));
     b.with(paint(0xcabfa8));
@@ -482,10 +487,15 @@ fn menu(b: &mut Builder) {
     }
 }
 
+/// How high the pavement before the bar lies over its floor. The street goes downhill, the soup does not.
+fn pave(x: f32) -> f32 {
+    0.09 - 0.06 * x
+}
+
 /// What stands before the door in all weathers.
 fn outside(b: &mut Builder) {
     // A board: it has said the same for years, and it has always been true.
-    b.at(v(2.02, -0.06, 1.18), turn(0.42));
+    b.at(v(2.02, pave(2.02), 1.18), turn(0.42));
     for s in [1.0f32, -1.0] {
         b.at(v(0.0, 0.0, 0.0), turn(if s > 0.0 { 0.0 } else { PI }));
         b.at(v(0.0, 0.0, 0.17), Quat::from_rotation_x(-0.20));
@@ -500,7 +510,7 @@ fn outside(b: &mut Builder) {
     }
     b.pop();
     // A bucket for umbrellas. Take one, bring two.
-    b.push(Mat4::from_translation(v(1.02, -0.05, 0.30)));
+    b.push(Mat4::from_translation(v(1.02, pave(1.02), 0.30)));
     b.with(paint(0x5f8a8c)).lathe(&[(0.0, 0.0), (0.105, 0.0), (0.130, 0.42), (0.120, 0.42), (0.10, 0.05), (0.0, 0.04)], 14, true);
     for (i, c) in [0xe0a83cu32, 0xc4392c, 0x4f6a9a, 0xe9dcc0].into_iter().enumerate() {
         let a = i as f32 * 1.7 + 0.4;
@@ -511,8 +521,8 @@ fn outside(b: &mut Builder) {
     }
     b.pop();
     // Boxes, onions, a plant that has given up twice.
-    for (x, y, z, a) in [(-1.86f32, -0.02f32, 0.36f32, 0.06f32), (-1.80, 0.27, 0.34, -0.10)] {
-        b.at(v(x, y + 0.13, z), turn(a));
+    for (x, y, z, a) in [(-1.86f32, 0.0f32, 0.36f32, 0.06f32), (-1.80, 0.29, 0.34, -0.10)] {
+        b.at(v(x, pave(-1.7) + y + 0.13, z), turn(a));
         b.with(boards(0xa87a4c));
         for k in 0..3 {
             for (o, half) in [(v(0.0, -0.09 + 0.09 * k as f32, 0.17), v(0.24, 0.036, 0.010)), (v(0.0, -0.09 + 0.09 * k as f32, -0.17), v(0.24, 0.036, 0.010)), (v(0.24, -0.09 + 0.09 * k as f32, 0.0), v(0.010, 0.036, 0.18)), (v(-0.24, -0.09 + 0.09 * k as f32, 0.0), v(0.010, 0.036, 0.18))] {
@@ -525,10 +535,10 @@ fn outside(b: &mut Builder) {
     let mut r = Rng::new(5);
     for i in 0..13 {
         b.with(Mat { rough: 0.4, ..paint([0xc98a44, 0xb8703a, 0xe0b070][i % 3]) });
-        let at = v(-1.80 + r.s() * 0.17, 0.44 + 0.05 * r.f(), 0.34 + r.s() * 0.11);
+        let at = v(-1.80 + r.s() * 0.17, pave(-1.7) + 0.46 + 0.05 * r.f(), 0.34 + r.s() * 0.11);
         b.blob(1, |d| at + d * v(0.050, 0.044, 0.050));
     }
-    b.push(Mat4::from_translation(v(-1.28, -0.02, 0.32)));
+    b.push(Mat4::from_translation(v(-1.28, pave(-1.2), 0.32)));
     b.with(paint(0xb8623e)).lathe(&[(0.0, 0.0), (0.095, 0.0), (0.135, 0.22), (0.145, 0.22), (0.145, 0.25), (0.0, 0.23)], 12, true);
     b.with(paint(0x4f7a4a));
     for i in 0..14 {
