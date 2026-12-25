@@ -42,9 +42,9 @@ class Wheel {
         this.go(Math.round(this.at - (still ? 0 : (down.v * 170) / this.gap)));
       });
   }
-  /** `items` are pieces of the page; `gap` is how far they stand apart along the rim, `r` the radius, in pixels. */
-  fill(items, at, { r, gap }) {
-    Object.assign(this, { r, gap, items });
+  /** `items` are pieces of the page; `gap` is how far they stand apart along the rim, `r` the radius, in pixels; `grow` how much larger the one at the mark is. */
+  fill(items, at, { r, gap, grow = 0.32 }) {
+    Object.assign(this, { r, gap, grow, items });
     this.el.style.setProperty('--r', `${r}px`);
     this.box.innerHTML = items.map((x, i) => `<div class="spoke ${x.cls ?? ''}" data-i="${i}">${x.html}</div>`).join('');
     this.at = this.to = at;
@@ -59,9 +59,10 @@ class Wheel {
       e.hidden = !on;
       if (!on) return;
       const [x, y] = [-Math.cos(w) * this.r * this.side, Math.sin(w) * this.r];
-      const s = 1 + 0.42 * Math.max(0, 1 - near);
+      const s = 1 + this.grow * Math.max(0, 1 - near);
       e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${s.toFixed(3)})`;
-      e.style.opacity = clamp(1.25 - Math.abs(w) * 1.05, 0, 1).toFixed(2);
+      // They go out before they get to the edge of the glass, where something else stands.
+      e.style.opacity = clamp(1.5 - (Math.abs(y) / innerHeight) * 3.4, 0, 1).toFixed(2);
       e.classList.toggle('sel', near < 0.5);
     });
   }
@@ -107,7 +108,7 @@ class Wheel {
 
 /** Both of them, and what stands beside them. `more` are further buttons for the row below. */
 export function dials(m, el, { sound, back = '#ece9e2', more = '' }) {
-  const box = make('dials', `<header class="tell"><small></small><h2></h2></header><header class="told"><small></small><h2></h2></header><nav class="own">${['undo', 'dice', 'keep'].map((k) => `<button data-dial="${k}">${k === 'keep' ? icon('unlock') : sign(k)}</button>`).join('')}${more}</nav>`);
+  const box = make('dials', `<button class="tell" tabindex="-1" aria-label="The next page"><small><span></span>${icon('arrow')}</small><h2></h2></button><header class="told"><small></small><h2></h2></header><nav class="own">${[['undo', 'Undo'], ['dice', 'Dice for this page'], ['keep', '']].map(([k, t]) => `<button data-dial="${k}" aria-label="${t}">${k === 'keep' ? icon('unlock') : sign(k)}</button>`).join('')}${more}</nav>`);
   el.append(box);
   const [tell, told, own] = box.children;
   let k = null;
@@ -129,7 +130,7 @@ export function dials(m, el, { sound, back = '#ece9e2', more = '' }) {
   };
   const words = () => {
     const r = m.rows.get(k);
-    tell.children[0].textContent = m.pageOf(k).name;
+    tell.querySelector('span').textContent = m.pageOf(k).name;
     tell.children[1].textContent = r.t;
     told.children[0].textContent = r.slide ? `${r.slide[0]} \u2013 ${r.slide[1]}` : `${r.at + 1} of ${m.count(k)}`;
     told.children[1].textContent = m.word(k);
@@ -147,7 +148,8 @@ export function dials(m, el, { sound, back = '#ece9e2', more = '' }) {
       : r.swatch
         ? r.swatch.map(([n, a, b]) => ({ html: `<span class="sample ${/^skin/.test(k) ? 'ball' : /^hair/.test(k) ? 'lock' : /^iris/.test(k) ? 'iris' : /^dye/.test(k) ? 'cloth' : 'dab'}" style="--a:${a};--b:${b}" role="img" aria-label="${attr(n)}"><b></b></span>` }))
         : Array.from({ length: r.slide[2] }, (_, i) => ({ cls: 'notch', html: `<b>${i + 1}</b>` }));
-    right.fill(items, r.at, { r: rad, gap: r.tiles ? gap : gap * 0.86 });
+    // Pictures stand a little further apart than drops of paint.
+    right.fill(items, r.at, r.tiles ? { r: rad, gap: Math.max(gap, parseFloat(getComputedStyle(document.documentElement).fontSize) * 6.2), grow: 0.2 } : { r: rad, gap: gap * 0.86 });
     right.el.classList.toggle('slides', !!r.slide);
     faces();
     words();
@@ -159,6 +161,14 @@ export function dials(m, el, { sound, back = '#ece9e2', more = '' }) {
     const cs = [...right.box.querySelectorAll('canvas')].map((c, i) => [c, i]).sort((a, b) => near(a[1]) - near(b[1]));
     for (const [c, i] of cs) sit(c, { ...m.look, [k]: r.tiles[i], ...(k === 'face' ? { eyes: undefined } : {}) }, shotOf(k), { back });
   };
+  // Fifty rows are a long way for one thumb.
+  tell.addEventListener('click', () => {
+    const here = m.pageOf(k).name;
+    const from = list.indexOf(k);
+    const next = list.findIndex((x, i) => i > from && m.pageOf(x).name !== here);
+    sound('paper', 0.4);
+    left.go(Math.max(0, next));
+  });
   own.addEventListener('click', (e) => {
     const b = e.target.closest('[data-dial]');
     if (!b) return;
@@ -171,6 +181,7 @@ export function dials(m, el, { sound, back = '#ece9e2', more = '' }) {
     draw(want) {
       on = want && document.body.classList.contains('low');
       el.classList.toggle('dialled', on);
+      box.inert = !on;
       if (!on) return false;
       list = [...m.rows.keys()];
       k = list.includes(k) ? k : list[0];

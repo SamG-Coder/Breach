@@ -25,7 +25,7 @@
 .five span { font: 0.95rem/1.2 var(--f-old); opacity: 0.75; }
 
 .near { position: absolute; left: calc(2rem + var(--sl)); top: 6.4rem; bottom: calc(1.9rem + var(--sb)); width: calc(var(--edge) - 3.4rem); display: grid; align-content: center; }
-.far { position: absolute; right: calc(1.6rem + var(--sr)); top: calc(2.3rem + var(--st)); bottom: calc(1.9rem + var(--sb)); width: calc(var(--edge) - 1.6rem); display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 1.1rem; perspective: 60rem; }
+.far { position: absolute; right: calc(1.6rem + var(--sr)); top: calc(2.3rem + var(--st)); bottom: calc(1.9rem + var(--sb)); width: calc(var(--edge) - 1.6rem); display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 1.1rem; perspective: 60rem; }
 
 /* ------------------------------------------------------------ The sheet one reads */
 
@@ -261,19 +261,20 @@
 /* ============================================================ The wheels of a phone */
 
 .dials { display: none; }
-.dialled > .dials { display: block; }
+.dialled > .dials { display: block; position: absolute; inset: 0; pointer-events: none; }
+.dials > * { pointer-events: auto; }
 .dialled :is(.near, .leaf, .five) { display: none !important; }
 .wheel { position: absolute; top: 0; bottom: 0; width: 15rem; touch-action: none; }
 .wheel.right { right: 0; }
 .wheel.left { left: 0; }
-.wheel .rim { position: absolute; top: 54%; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin-top: calc(var(--r) * -1); border-radius: 50%; border: 1px solid rgb(var(--line-of, var(--paper)) / 0.4); }
+.wheel .rim { position: absolute; top: 50%; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin-top: calc(var(--r) * -1); border-radius: 50%; border: 1px solid rgb(var(--line-of, var(--paper)) / 0.4); }
 .wheel.right .rim { left: calc(100% + var(--hub, 4.5rem) - var(--r)); box-shadow: 0 0 0 100vw rgb(0 0 0 / 0); }
 .wheel.left .rim { right: calc(100% + var(--hub, 4.5rem) - var(--r)); }
-.wheel .spokes { position: absolute; top: 54%; }
+.wheel .spokes { position: absolute; top: 50%; }
 .wheel.right .spokes { left: calc(100% + var(--hub, 4.5rem)); }
 .wheel.left .spokes { right: calc(100% + var(--hub, 4.5rem)); }
 .spoke { position: absolute; will-change: transform; }
-.wheel .point { position: absolute; top: 54%; width: 0.9rem; height: 1rem; margin-top: -0.5rem; background: rgb(var(--stamp)); }
+.wheel .point { position: absolute; top: 50%; width: 0.9rem; height: 1rem; margin-top: -0.5rem; background: rgb(var(--stamp)); }
 .wheel.right .point { left: calc(100% + var(--hub, 4.5rem) - var(--r) - 4.6rem); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .wheel.left .point { right: calc(100% + var(--hub, 4.5rem) - var(--r) - 1.2rem); clip-path: polygon(100% 0, 0 50%, 100% 100%); }
 .spoke .tile { width: 4.9rem; background: #ece9e2; }
@@ -286,12 +287,15 @@
 .wheel.left .spoke span, .wheel.left .spoke small { position: absolute; right: 0; top: 0; translate: 0 -50%; }
 .wheel.left .spoke span { font: 700 1.25rem/1 var(--f-cond); font-stretch: 76%; }
 .wheel.left .spoke small { top: -1.35rem; font: 500 0.95rem/1 var(--f-cond); color: rgb(var(--amber)); }
-.dials header { position: absolute; top: calc(0.8rem + var(--st)); pointer-events: none; }
-.dials header small { font: 500 1rem/1.2 var(--f-cond); opacity: 0.75; }
-.dials header h2 { font: 700 1.7rem/1.1 var(--f-cond); font-stretch: 76%; }
-.dials .tell { left: calc(var(--sl) + 0.2rem); }
-.dials .told { right: calc(var(--sr) + 0.2rem); text-align: right; }
-.dials .own { position: absolute; left: calc(var(--sl) + 15rem); bottom: calc(0.7rem + var(--sb)); display: flex; gap: 0.3rem; }
+.dials :is(.tell, .told) { position: absolute; top: calc(0.4rem + var(--st)); }
+.dials .told { pointer-events: none; }
+.dials :is(.tell, .told) small { display: block; font: 500 1rem/1.2 var(--f-cond); }
+.dials :is(.tell, .told) h2 { font: 700 1.7rem/1.1 var(--f-cond); font-stretch: 76%; }
+.dials .tell { left: calc(var(--sl) + 0.2rem); padding: 0.3rem 1.2rem 0.5rem 0.4rem; min-height: 44px; }
+.dials .tell small { display: flex; align-items: center; gap: 0.4rem; }
+.dials .tell small svg.i { width: 0.8rem; height: 0.8rem; }
+.dials .told { right: calc(var(--sr) + 0.5rem); top: calc(0.7rem + var(--st)); text-align: right; }
+.dials .own { position: absolute; left: calc(var(--sl) + 15rem); bottom: calc(0.7rem + var(--sb)); display: flex; gap: 0.25rem; }
 .dials .own button { width: 44px; height: 44px; display: grid; place-items: center; background: rgb(var(--glass) / 0.85); box-shadow: inset 0 0 0 1px rgb(var(--paper) / 0.4); }
 .dials .own svg.i { width: 1.4rem; height: 1.4rem; }
 .dials .own button:disabled { opacity: 0.35; }
@@ -317,9 +321,16 @@
 .low .ante .do button { font-size: 1.35rem; }
 .low .doors { padding: 0.8rem; gap: 0.6rem; }
 .low .doors button { padding: 0.6rem 0.7rem; }
-.low .doors b { font-size: 1.4rem; margin-top: 0 !important; }
+.low .doors b { font-size: 1.4rem; margin-top: 0; }
+.low .doors [data-door="any"] b { margin-top: 0.35rem; }
 .low .doors small { font-size: 1.02rem; }
-.low .doors .many canvas { height: 4.6rem !important; object-fit: cover; object-position: 50% 40%; }
+.low .doors .many canvas:nth-child(n + 5) { display: none; }
+.low .family .grid { grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin-top: 0.4rem; }
+.low .family button { font-size: 0.95rem; line-height: 1.1; padding: 0.2rem 0.2rem 0.3rem; }
+.low .codes figure { display: none; }
+.low .codes .code { font-size: 1.2rem; margin: 0.4rem 0 0.5rem; }
+.low .codes label { margin-top: 0.8rem; }
+.low .codes .btn { min-height: 40px; }
 .low .doors .one canvas { width: 4.4rem !important; height: 4.8rem !important; }
 .low .scan { font-size: 1rem; line-height: 1.4; }
 .low .scan dl > div { grid-template-columns: 7rem 1fr; }
@@ -350,7 +361,10 @@
 .low .aside.addie { right: calc(21rem + var(--sr)); }
 .low .aside .v-addie { max-width: 14rem; }
 .low .aside .v-addie > p { font-size: 1.1rem; }
-.dialled .far { width: 11rem !important; top: auto !important; }
+/* With wheels, what stands below the figure becomes one row. */
+.dialled .props { display: none; }
+.dialled .far { width: 8.4rem !important; top: auto !important; z-index: 2; }
+.low .near.pages { display: none; }
 .dialled .do button { flex-direction: column; gap: 0 !important; }
 .dialled .do small { display: none; }
 

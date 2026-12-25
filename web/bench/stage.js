@@ -188,13 +188,18 @@ export class Stage {
     this.trail(f, l, since, cx, foot, px);
     const tint = TINT[this.light];
     if (tint && this.shot !== 'photo') {
+      // What the light must not leave: the shape of whoever stands in it.
+      const shape = (this.shape ??= document.createElement('canvas'));
+      [shape.width, shape.height] = [w, h];
+      shape.getContext('2d').drawImage(o, 0, 0);
       f.globalCompositeOperation = 'source-atop';
       f.fillStyle = tint[2]; f.globalAlpha = this.light === 'storm' ? 0.42 : 0.36; f.fillRect(0, 0, w, h);
       const s = f.createLinearGradient(cx - h * 0.34, 0, cx + h * 0.2, 0);
       s.addColorStop(0, tint[0]); s.addColorStop(0.55, `${tint[0]}00`);
       f.globalAlpha = 0.75; f.globalCompositeOperation = 'overlay'; f.fillStyle = s; f.fillRect(0, 0, w, h);
       f.globalCompositeOperation = 'source-atop'; f.globalAlpha = tint[1] * 0.6; f.fillRect(0, 0, w, h);
-      f.globalAlpha = 1; f.globalCompositeOperation = 'source-over';
+      f.globalCompositeOperation = 'destination-in'; f.globalAlpha = 1; f.drawImage(shape, 0, 0);
+      f.globalCompositeOperation = 'source-over';
     }
     if (this.night && this.shot !== 'photo') {
       // In the black floor, upside down, stands whoever is lying on the bed at home.

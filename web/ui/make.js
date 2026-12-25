@@ -236,6 +236,7 @@ export default function avatar(ui) {
     over = what;
     sound('paper', 0.4);
     ({ relatives, code: codes, '': sheet })[what]();
+    dial.draw(!what);
     flutter();
     if (what === 'code') leaf.querySelector('[data-copy]').focus();
     else focus();
@@ -505,6 +506,13 @@ export default function avatar(ui) {
     sign: signed,
     again: () => go(NAME),
     prop: (v) => { sound('pick', 0.4); m.ask(v); below(); props.querySelector(`[data-prop="${v}"]`)?.focus({ preventScroll: true }); },
+    /** The next light, or the next pose. */
+    next: (k, b) => {
+      const v = m.state[`${k}s`] ?? [];
+      const to = v[(v.indexOf(m.state[k]) + 1) % v.length];
+      on.prop(`${k} ${to}`);
+      if (b) b.innerHTML = sign(to);
+    },
     sheet: (v) => go(+v),
   };
   el.addEventListener('click', (e) => {
@@ -553,7 +561,7 @@ export default function avatar(ui) {
     if (s.shot !== was?.shot) below();
     dial.renew();
   });
-  const dial = dials(m, el, { sound, back: PAPER });
+  const dial = dials(m, el, { sound, back: PAPER, more: `${[['kin', 'relatives', 'Relatives'], ['code', 'code', 'Code'], ['scan', 'scan', 'Back to the scan']].map(([d, pic, t]) => `<button data-do="${d}" aria-label="${t}">${sign(pic)}</button>`).join('')}<button data-next="light" aria-label="Another light">${sign('noon')}</button>` });
 
   draw();
   return {
@@ -570,11 +578,7 @@ export default function avatar(ui) {
         if (i === 3) return tool.undo(), true;
         if (i === 9) return go(NAME), true;
       }
-      if (i === 6 || i === 7) {
-        const [list, k] = PROPS[i - 5];
-        const v = m.state[list] ?? [];
-        return on.prop(`${k} ${v[(v.indexOf(m.state[k]) + 1) % v.length]}`), true;
-      }
+      if (i === 6 || i === 7) return on.next(i === 6 ? 'light' : 'pose'), true;
       return false;
     },
     key(e, doing) {
@@ -618,8 +622,8 @@ export default function avatar(ui) {
       if (turning) return figure.spin(turning * 0.22), true;
       const closer = { KeyW: -1, KeyS: 1 }[e.code];
       if (closer) return figure.zoom(closer), true;
-      if (e.code === 'KeyL') return on.prop(`light ${m.state.lights[(m.state.lights.indexOf(m.state.light) + 1) % m.state.lights.length]}`), true;
-      if (e.code === 'KeyP') return on.prop(`pose ${m.state.poses[(m.state.poses.indexOf(m.state.pose) + 1) % m.state.poses.length]}`), true;
+      if (e.code === 'KeyL') return on.next('light'), true;
+      if (e.code === 'KeyP') return on.next('pose'), true;
       return false;
     },
   };
