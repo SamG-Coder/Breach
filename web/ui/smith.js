@@ -79,7 +79,7 @@ export default function smith(ui) {
     return `<header><h1>${esc(d.t)}</h1>${purse()}</header>${says()}${list()}
       <div class="bench" style="--tap:${pic ? pic.at[0].toFixed(3) : 0.5}">${at === 'joss' ? anvil('worktop') : plank('worktop')}
         ${pic ? `<div class="lies" style="--r:${pic.ratio.toFixed(3)};--nx:${(pic.at[0] * 100).toFixed(1)}%;--ny:${(pic.at[1] * 100).toFixed(1)}%">${pic.svg}<i class="sparks" aria-hidden="true"></i></div>` : ''}
-        <div class="things">${r ? laid(r) : ''}</div>
+        ${at === 'joss' || !r ? '' : `<div class="this-one">${thing(r.p, r.t)}</div>`}<div class="things">${r ? laid(r) : ''}</div>
         ${at === 'joss' ? `${holdhand('left-hand')}${hammerhand('right-hand')}` : ''}</div>
       ${r ? `<div class="closes"><p>${terms(r)}</p>${verb(r)}${feet(['Enter', 'A', at === 'joss' ? 'Let her' : 'Take it'], ['Esc', 'B', 'Go'])}</div>` : ''}`;
   };
@@ -137,6 +137,14 @@ export default function smith(ui) {
       <div class="closes">${feet(['Enter', 'A', 'Order'], ['Esc', 'B', 'Put it back'])}</div>`;
   };
 
+  /** How much room each counter would like: what stands on its left, its width and its height, in rem. */
+  const ROOM = { joss: [33, 63, 54], other: [33, 63, 54], quince: [35.5, 60, 48], pym: [36, 60, 53], flat: [0, 93, 50.5] };
+  const fits = () => {
+    const u = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const low = document.body.classList.contains('low');
+    const [left, w, h] = ROOM[at];
+    el.style.setProperty('--k', Math.min(1, (innerWidth / u - (low && left ? 25 : left)) / w, innerHeight / u / h).toFixed(3));
+  };
   const DRAW = { joss: forge, quince: inn, pym: sheet, flat: catalogue, other: forge };
   const balloon = () => {
     const v = el.querySelector('.speaks .voice');
@@ -245,7 +253,11 @@ export default function smith(ui) {
 
   draw();
   app.sound.play({ joss: 'clank', quince: 'door', pym: 'paper', flat: 'paper' }[at] ?? 'next', 0.5);
-  const size = () => balloon();
+  const size = () => {
+    fits();
+    balloon();
+  };
+  fits();
   addEventListener('resize', size);
   return {
     el,
