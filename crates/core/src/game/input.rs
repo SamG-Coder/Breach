@@ -6,48 +6,45 @@ use glam::Vec2;
 #[repr(u8)]
 pub enum Btn {
     Attack,
-    /// Guard and parry. In the meeting: nod.
     Guard,
-    /// By day a brisk walk.
     Dodge,
     Jump,
     Lock,
     Use,
-    /// Calls a broken clause, by night as by day.
-    Call,
-    /// Addie: a shield in a fight, the way outside of one.
-    Addie,
-    Art1,
-    Art2,
-    Art3,
-    Art4,
-    Draught,
-    Overtime,
+    Assist,
+    Focus,
+    Echo,
+    Spell1,
+    Spell2,
+    Spell3,
+    Spell4,
+    Potion,
     Walk,
+    Resonate,
     /// Faster, without the leap that [`Btn::Dodge`] begins with: a thumb that pushes the stick on
     /// the glass past its edge.
     Run,
 }
 
-pub const BTNS: [(&str, Btn); 16] = [
+pub const BTNS: [(&str, Btn); 17] = [
     ("attack", Btn::Attack),
     ("guard", Btn::Guard),
     ("dodge", Btn::Dodge),
     ("jump", Btn::Jump),
     ("lock", Btn::Lock),
     ("use", Btn::Use),
-    ("call", Btn::Call),
-    ("addie", Btn::Addie),
-    ("art1", Btn::Art1),
-    ("art2", Btn::Art2),
-    ("art3", Btn::Art3),
-    ("art4", Btn::Art4),
-    ("draught", Btn::Draught),
-    ("overtime", Btn::Overtime),
+    ("assist", Btn::Assist),
+    ("focus", Btn::Focus),
+    ("echo", Btn::Echo),
+    ("spell1", Btn::Spell1),
+    ("spell2", Btn::Spell2),
+    ("spell3", Btn::Spell3),
+    ("spell4", Btn::Spell4),
+    ("potion", Btn::Potion),
     ("walk", Btn::Walk),
+    ("resonate", Btn::Resonate),
     ("run", Btn::Run),
 ];
-pub const ARTS: [Btn; 4] = [Btn::Art1, Btn::Art2, Btn::Art3, Btn::Art4];
 
 #[derive(Clone, Copy, Default, Debug)]
 pub struct Input {

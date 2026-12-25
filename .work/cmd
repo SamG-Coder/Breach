@@ -1,1 +1,1 @@
-cg clippy
+shot row .work/out/t%.png jobs=.work/io/tmp_pl_r2_t.txt size=960,540 fast=1 warm=4

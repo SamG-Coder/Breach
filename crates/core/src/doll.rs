@@ -2,8 +2,8 @@
 //! each other, where feet find the ground, and what cloth and weapons do.
 
 use crate::anim::{wolf_clip, Moves, WolfClip, WolfMove};
-use crate::beast::{self, Gait, Jelly, Kind, Quad, Stance};
-use crate::body::{grip, Body};
+use crate::beast::{self, Gait, Jelly, Kind, Quad, Stance, GELS};
+use crate::body::grip;
 use crate::cast::{self, Gear, GEAR};
 use crate::math::*;
 use crate::mesh::{SkinMesh, SKETCH};
@@ -24,6 +24,10 @@ pub struct Stage {
     wolf: Vec<WolfClip>,
 }
 
+/// Numbers of the paper wolves among the wolves, and of the blots among the jellies.
+pub const CREASE: u8 = 3;
+pub const BLOT: u8 = 5;
+
 const WOLF: [WolfMove; 7] = [WolfMove::Bite, WolfMove::Pounce, WolfMove::Tail, WolfMove::Howl, WolfMove::Flinch, WolfMove::Die, WolfMove::Stagger];
 
 impl Default for Stage {
@@ -34,51 +38,40 @@ impl Default for Stage {
 }
 
 impl Stage {
-    /// Everything that has to be built, one entry per loading step. The first two are the bodies that
-    /// may change, see [`crate::looks`].
+    /// Everything that has to be built, one entry per loading step.
     pub fn parts() -> Vec<Kind> {
         let mut v: Vec<Kind> = cast::ALL.iter().map(|w| Kind::Person(w.0)).collect();
-        v.extend((0..blots::INKS.len()).map(|i| Kind::Blot(i as u8)));
-        v.extend((0..creases::COUNT).map(|i| Kind::Crease(i as u8)));
+        v.extend([Kind::Wolf(0), Kind::Wolf(1), Kind::Wolf(2), Kind::Golem]);
+        v.extend((0..GELS.len()).map(|i| Kind::Slime(i as u8)));
+        v.extend((0..creases::COUNT).map(|i| Kind::Wolf(CREASE + i as u8)));
         v.extend((0..giants::COUNT).map(Kind::Giant));
         v.extend(GEAR.iter().copied().map(Kind::Gear));
         v
     }
     /// The slow part, which can run on any thread.
     pub fn make(k: Kind) -> (SkinMesh, Option<Rig>) {
-        let (mesh, rig) = match k {
+        let (mut mesh, rig) = match k {
             Kind::Person(w) => {
                 let b = cast::make(w);
+                (b.mesh, Some(b.rig))
+            }
+            Kind::Golem => {
+                let b = beast::golem();
                 (b.mesh, Some(b.rig))
             }
             Kind::Giant(i) => {
                 let b = giants::giant(i);
                 (b.mesh, Some(b.rig))
             }
-            Kind::Crease(i) => (creases::crease(i as usize), None),
-            Kind::Blot(i) => (blots::blot(i as usize), None),
+            Kind::Wolf(i) if i >= CREASE => (creases::crease((i - CREASE) as usize), None),
+            Kind::Wolf(i) => (beast::wolf(i), None),
+            Kind::Slime(beast::BOX) => (beast::mimic(), None),
+            Kind::Slime(i) if i >= BLOT => (blots::blot((i - BLOT) as usize), None),
+            Kind::Slime(i) => (beast::slime(GELS[i as usize].0, GELS[i as usize].1), None),
             Kind::Gear(g) => (cast::gear(g), None),
         };
-        (Stage::sketch(mesh), rig)
-    }
-    /// The same for a body that has just been made up before a mirror.
-    pub fn finish(mut b: Body) -> (SkinMesh, Rig) {
-        b.mesh.verts.shrink_to_fit();
-        b.mesh.ink();
-        (Stage::sketch(b.mesh), b.rig)
-    }
-    /// Simpler versions for further away. Something as small and flat as a wing of paper may not get any
-    /// simpler; then it stays as it was.
-    fn sketch(mut mesh: SkinMesh) -> SkinMesh {
-        let mut last = mesh.idx.clone();
-        mesh.sketch = SKETCH.map(|c| {
-            let s = mesh.sketched(c);
-            if !s.is_empty() && s.len() <= last.len() {
-                last = s;
-            }
-            last.clone()
-        });
-        mesh
+        mesh.sketch = SKETCH.map(|c| mesh.sketched(c));
+        (mesh, rig)
     }
     pub fn add(&mut self, k: Kind, made: (SkinMesh, Option<Rig>), lib: &mut Library) {
         if let Some(r) = made.1 {
@@ -86,11 +79,6 @@ impl Stage {
         }
         self.mesh.insert(k, lib.bodies.len() as u16);
         lib.bodies.push(made.0);
-    }
-    /// Somebody who is here already gets another skeleton. The mesh stays where it is: the renderer
-    /// changes that itself.
-    pub fn refit(&mut self, k: Kind, r: Rig) {
-        self.rigs.insert(k, r);
     }
     pub fn build(&mut self, k: Kind, lib: &mut Library) {
         self.add(k, Stage::make(k), lib);
@@ -102,7 +90,7 @@ impl Stage {
         let mut s = Stage::default();
         for (i, k) in Stage::parts().into_iter().enumerate() {
             s.mesh.insert(k, i as u16);
-            let scale = if matches!(k, Kind::Giant(_)) { 2.05 } else { 1.0 };
+            let scale = if matches!(k, Kind::Golem | Kind::Giant(_)) { 2.05 } else { 1.0 };
             s.rigs.insert(k, Rig::new(&Build { scale, ..Default::default() }));
         }
         s
@@ -112,11 +100,6 @@ impl Stage {
     }
     pub fn rig(&self, k: Kind) -> &Rig {
         &self.rigs[&k]
-    }
-    /// How tall somebody on two legs is, in metres.
-    pub fn tall(&self, k: Kind) -> f32 {
-        let r = self.rig(k);
-        (r.rest[bone::HEAD as usize].y + 0.235 * r.head) * r.scale
     }
     pub fn mesh(&self, k: Kind) -> u16 {
         self.mesh[&k]
@@ -129,8 +112,8 @@ impl Stage {
     }
 }
 
-/// The two colours of Overtime: Addie's on the left, stamp red on the right.
-pub const TWIN: [Vec3; 2] = [Vec3::new(0.95, 0.52, 0.10), Vec3::new(0.95, 0.09, 0.045)];
+/// The two colours of a Resonance: Aldovic's on his left, the System's on his right.
+pub const TWIN: [Vec3; 2] = [Vec3::new(0.92, 0.17, 0.050), Vec3::new(0.035, 0.27, 1.0)];
 
 /// How a body is lit and coloured this frame.
 #[derive(Clone, Copy, Debug)]
@@ -198,7 +181,7 @@ fn pour(list: &mut DrawList, aura: Vec4, key: u32, size: f32, roots: &[(Vec3, f3
 }
 
 impl Look {
-    fn actor(&self, key: u32, mesh: u16, joints: (u32, u32), center: Vec3, radius: f32) -> Actor {
+    pub(crate) fn actor(&self, key: u32, mesh: u16, joints: (u32, u32), center: Vec3, radius: f32) -> Actor {
         Actor {
             key,
             mesh,
@@ -277,14 +260,34 @@ impl Mood {
     pub fn of(who: cast::Who) -> Mood {
         use cast::Who::*;
         let (brow, smile, blush) = match who {
+            Hero | Before => (0.0, 0.10, 0.0),
+            Temp => return Mood { lids: 0.34, ..Mood::new(0.30, -0.12) },
+            Souta => (0.10, 0.45, 0.15),
+            Noriko => return Mood { lids: 0.30, ..Mood::new(0.35, -0.10) },
+            Idris => return Mood { lids: 0.16, ..Mood::new(0.12, 0.25) },
+            Collector => return Mood { lids: 0.18, ..Mood::new(-0.10, -0.25) },
+            Bailiff => return Mood { lids: 0.14, ..Mood::new(-0.45, -0.20) },
+            Maren => (-0.12, 0.12, 0.0),
+            Dagna => (-0.10, 0.45, 0.25),
+            Sylwen => (0.0, 0.25, 0.05),
+            Tobb => (0.35, 0.05, 0.0),
+            Pip => (0.20, 0.70, 0.40),
+            Mikka => (0.10, 0.70, 0.25),
+            Bram => (0.10, 0.50, 0.15),
+            Elder => (0.20, 0.40, 0.0),
+            Farmer | Weaver | Potter => (0.05, 0.35, 0.10),
+            Goblin | Prodder | Foreman => (-0.20, 0.10, 0.0),
+            Knight | Captain | King => (0.0, 0.0, 0.0),
+            // ---- Breach
             You | Avatar => (0.0, 0.12, 0.0),
             Nell => return Mood { lids: 0.12, ..Mood::new(0.10, 0.05) },
             Dom => return Mood { lids: 0.30, ..Mood::new(0.28, 0.08) },
             Tam => (0.20, 0.65, 0.25),
             Halvard => return Mood { lids: 0.18, ..Mood::new(0.22, 0.30) },
             Gwen | Osman | Bea | Sol => (0.05, 0.25, 0.05),
-            Quiet => (-0.15, 0.55, 0.0),
-            Regards => return Mood { lids: 0.22, ..Mood::new(-0.05, 0.10) },
+            // Nothing about her is quiet.
+            Quiet => return Mood { gape: 0.80, ..Mood::new(0.10, 0.95) },
+            Regards | RegardsBare => return Mood { lids: 0.22, ..Mood::new(-0.05, 0.10) },
             Wick => (0.30, 0.45, 0.20),
             Vantage => return Mood { lids: 0.14, ..Mood::new(-0.30, 0.05) },
             Passer0 | Passer1 | Passer2 | Passer3 | Passer4 | Passer5 => (0.05, 0.30, 0.05),
@@ -292,6 +295,7 @@ impl Mood {
             Joss => (0.0, 0.60, 0.20),
             Quince => (0.15, 0.45, 0.20),
             Pym => (0.35, 0.10, 0.0),
+            Carter => return Mood { lids: 0.24, ..Mood::new(0.30, -0.05) },
             // He does not look at anybody. He looks for somebody.
             Hal => return Mood { lids: 0.55, ..Mood::new(0.35, 0.05) },
             Wickling | Snuffer => (-0.20, 0.30, 0.0),
@@ -340,7 +344,7 @@ fn warp(j: &mut Joint, m: &Mat4) {
 /// Keys of weapons lie this far from their bearer's.
 const GEAR_KEY: u32 = 1 << 20;
 
-/// Anyone on two legs, however tall.
+/// Anyone on two legs, golems included.
 #[derive(Clone)]
 pub struct Human {
     pub kind: Kind,
@@ -460,6 +464,10 @@ impl Human {
         // Blinks and speech.
         let b = (time * 0.29 + self.seed * 7.3).fract();
         p.lids = p.lids.max(smoothstep(0.0, 0.012, b) * smoothstep(0.045, 0.028, b));
+        if self.kind == Kind::Person(cast::Who::Elder) {
+            // Smiles with eyes shut, unless something is the matter.
+            p.lids = p.lids.max(1.0 - smoothstep(0.35, 0.6, self.felt.brow));
+        }
         // Half shut, or torn open unless it is just blinking.
         p.lids = p.lids.max(self.felt.lids);
         p.lids += self.felt.lids.min(0.0) * (1.0 - p.lids.clamp(0.0, 1.0));
@@ -502,8 +510,8 @@ impl Human {
             (bone::HAND[R] as usize, grip(rig, R))
         } else {
             let c = rig.rest[bone::CHEST as usize];
-            // A blade hangs point down; whatever is long looks over the shoulder.
-            let m = if self.gear.is_some_and(cast::long) {
+            // A sword hangs point down; the head of a staff looks over the shoulder.
+            let m = if self.gear == Some(cast::Gear::Staff) {
                 Mat4::from_rotation_translation(Quat::from_rotation_z(-0.40), c + Vec3::new(-0.045, 0.060, 0.215))
             } else {
                 Mat4::from_rotation_translation(Quat::from_rotation_z(2.55), c + cast::BACK)
@@ -622,10 +630,10 @@ impl Human {
     }
 }
 
-/// Whatever goes on four legs.
+/// Wolves.
 #[derive(Clone)]
 pub struct Beast {
-    /// Which of them.
+    /// Which of the wolves.
     pub coat: u8,
     pub size: f32,
     pub stance: Stance,
@@ -678,7 +686,7 @@ impl Beast {
         stage.quad.joints(&self.gait, &self.world, &mut list.joints);
         self.strings.joints(&stage.tail, &self.tail, &self.world, &mut list.joints);
         let n = list.joints.len() as u32 - start;
-        list.actors.push(look.actor(key, stage.mesh(Kind::Crease(self.coat)), (start, n), self.joint(beast::paw::SPINE), 1.6 * self.size));
+        list.actors.push(look.actor(key, stage.mesh(Kind::Wolf(self.coat)), (start, n), self.joint(beast::paw::SPINE), 1.6 * self.size));
         if look.aura.w > 0.02 {
             use beast::paw::*;
             let j = |b: usize| self.joint(b);
@@ -692,7 +700,7 @@ impl Beast {
     }
 }
 
-/// Whatever hops wobbles on two springs.
+/// Slimes wobble on two springs.
 #[derive(Clone)]
 pub struct Blob {
     pub gel: u8,
@@ -722,7 +730,9 @@ impl Blob {
         let h = dt / n;
         for _ in 0..n as i32 {
             self.v_squash += ((rest - self.jelly.squash) * 230.0 - self.v_squash * 9.0) * h;
-            self.jelly.squash = (self.jelly.squash + self.v_squash * h).clamp(0.35, 1.8);
+            // Cardboard gives less than jelly does.
+            let (lo, hi) = if self.gel == crate::beast::BOX { (0.66, 1.35) } else { (0.35, 1.8) };
+            self.jelly.squash = (self.jelly.squash + self.v_squash * h).clamp(lo, hi);
             self.v_lean += (-self.jelly.lean * 190.0 - self.v_lean * 8.0) * h;
             self.jelly.lean = (self.jelly.lean + self.v_lean * h).clamp_length_max(0.5);
         }
@@ -734,7 +744,7 @@ impl Blob {
         let start = list.joints.len() as u32;
         self.jelly.joints(&self.world, &mut list.joints);
         let c = self.world.transform_point3(Vec3::Y * 0.3);
-        list.actors.push(look.actor(key, stage.mesh(Kind::Blot(self.gel)), (start, Jelly::JOINTS as u32), c, 1.1 * self.size));
+        list.actors.push(look.actor(key, stage.mesh(Kind::Slime(self.gel)), (start, Jelly::JOINTS as u32), c, 1.1 * self.size));
         let roots: Vec<(Vec3, f32, usize)> = (0..9).map(|i| { let a = i as f32 * 2.4; (self.world.transform_point3(Vec3::new(a.cos() * 0.34, 0.06 + 0.05 * i as f32, a.sin() * 0.34)), 0.20, 0) }).collect();
         pour(list, look.aura, key, self.size * 0.8, &roots);
     }

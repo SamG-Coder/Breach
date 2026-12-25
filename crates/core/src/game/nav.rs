@@ -1,13 +1,10 @@
-//! Finding the way: a coarse map of where feet can go on the Marches, a fine one for every place off
-//! the map, and the shortest walk on both.
+//! Finding the way: a coarse map of where feet can go, and the shortest walk on it.
 
 use super::hero::walkable;
 use crate::math::*;
 use crate::terrain::paths;
-use crate::sets::{self, inside, Zone, ZONES};
-use crate::world::World;
+use crate::world::{crypt, in_crypt, World, CRYPT, HALL_Y};
 use glam::{Vec2, Vec3, Vec3Swizzles};
-use std::cell::OnceCell;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -23,8 +20,6 @@ pub struct Nav {
     at: Vec<Vec3>,
     /// Which of the eight neighbours a wall keeps apart from a cell, one bit each.
     shut: Vec<u8>,
-    /// The places off the map, each made when somebody first walks in it.
-    rooms: [OnceCell<Room>; ZONES.len()],
 }
 
 const NEXT: [(i32, i32); 8] = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
@@ -80,7 +75,7 @@ impl Nav {
                 }
             }
         }
-        Nav { cost, at, shut, rooms: Default::default() }
+        Nav { cost, at, shut }
     }
     fn cell(p: Vec2) -> Option<usize> {
         let (i, j) = (((p.x - X0) / CELL).floor() as i32, ((p.y - Z0) / CELL).floor() as i32);
@@ -114,16 +109,10 @@ impl Nav {
 
     /// Walkable points from `a` to `b`, a few metres apart.
     pub fn path(&self, w: &World, a: Vec3, b: Vec3) -> Vec<Vec3> {
-        if inside(a) || inside(b) {
-            return self.room_path(w, a, b);
+        if in_crypt(a) || in_crypt(b) {
+            return crypt_path(w, a, b);
         }
         resample(w, &self.way(w, a, b))
-    }
-    /// The same in a place off the map. From one place to another there is no way on foot.
-    fn room_path(&self, w: &World, a: Vec3, b: Vec3) -> Vec<Vec3> {
-        let z = sets::zone(a);
-        let Some(i) = ZONES.iter().position(|q| q.0 == z).filter(|_| sets::zone(b) == z) else { return vec![a, b] };
-        self.rooms[i].get_or_init(|| Room::new(w, z)).path(w, a, b)
     }
     /// The same as a bent line with as few corners as possible.
     fn way(&self, w: &World, a: Vec3, b: Vec3) -> Vec<Vec3> {
@@ -215,122 +204,11 @@ fn straight(w: &World, a: Vec3, b: Vec3) -> bool {
     (p.y - b.y).abs() < 1.6
 }
 
-/// A place off the map in small squares.
-struct Room {
-    lo: Vec2,
-    nx: i32,
-    nz: i32,
-    /// Where one stands in each square, if one can.
-    at: Vec<Option<Vec3>>,
-}
+/// Doorways of the crypt, which lie in one line from north to south.
+const DOORS: [f32; 4] = [-20.0, -40.0, -72.0, -96.0];
 
-/// How wide a square is, and how much room a body wants.
-const SQUARE: f32 = 0.35;
-const BODY: f32 = 0.27;
-
-impl Room {
-    fn new(w: &World, z: Zone) -> Room {
-        // As far as anything goes on there, and a little further.
-        let here = w.spots.values().map(|s| s.pos).filter(|p| sets::zone(*p) == z);
-        let (lo, hi) = here.fold((Vec2::splat(f32::MAX), Vec2::splat(f32::MIN)), |(lo, hi), p| (lo.min(xz(p)), hi.max(xz(p))));
-        let (lo, hi) = (lo - 4.0, hi + 4.0);
-        let n = ((hi - lo) / SQUARE).ceil().max(Vec2::ONE).min(Vec2::splat(500.0));
-        let (nx, nz) = (n.x as i32, n.y as i32);
-        let at = (0..nx * nz)
-            .map(|k| {
-                let q = lo + (Vec2::new((k % nx) as f32, (k / nx) as f32) + 0.5) * SQUARE;
-                let p = Vec3::new(q.x, w.floor(Vec3::new(q.x, sets::ZONES.iter().find(|o| o.0 == z).map_or(0.0, |o| o.2.y) + 2.0, q.y)), q.y);
-                let free = w.push_out(p, BODY);
-                (free.distance(p) < SQUARE * 0.45).then(|| Vec3::new(free.x, w.floor(free + Vec3::Y * 0.5), free.z))
-            })
-            .collect();
-        Room { lo, nx, nz, at }
-    }
-    /// The square nearest to `p` that one can stand in, from where one can get there directly.
-    fn near(&self, w: &World, p: Vec3) -> Option<usize> {
-        let c = ((xz(p) - self.lo) / SQUARE).floor();
-        let mut best = (f32::MAX, None);
-        for dz in -6..=6 {
-            for dx in -6..=6 {
-                let (x, z) = (c.x as i32 + dx, c.y as i32 + dz);
-                if !(0..self.nx).contains(&x) || !(0..self.nz).contains(&z) {
-                    continue;
-                }
-                let k = (z * self.nx + x) as usize;
-                let Some(q) = self.at[k] else { continue };
-                // Through a table is further than around it.
-                let wall = if w.clear(p + Vec3::Y * 0.9, q + Vec3::Y * 0.9, 0.02) < 1.0 { 3.0 } else { 0.0 };
-                let d = xz(q).distance(xz(p)) + wall;
-                if d < best.0 {
-                    best = (d, Some(k));
-                }
-            }
-        }
-        best.1
-    }
-    fn path(&self, w: &World, a: Vec3, b: Vec3) -> Vec<Vec3> {
-        let (Some(s), Some(g)) = (self.near(w, a), self.near(w, b)) else { return vec![a, b] };
-        let n = self.at.len();
-        let end = self.at[g].unwrap_or(b);
-        let h = |k: usize| self.at[k].map_or(1e9, |p| p.distance(end));
-        let (mut dist, mut from) = (vec![f32::MAX; n], vec![usize::MAX; n]);
-        let mut open: BinaryHeap<(Reverse<u32>, usize)> = BinaryHeap::new();
-        dist[s] = 0.0;
-        open.push((Reverse(0), s));
-        let mut nearest = (h(s), s);
-        while let Some((_, k)) = open.pop() {
-            if h(k) < nearest.0 {
-                nearest = (h(k), k);
-            }
-            if k == g {
-                break;
-            }
-            let (Some(p), x, z) = (self.at[k], k as i32 % self.nx, k as i32 / self.nx) else { continue };
-            for (dx, dz) in NEXT {
-                let (i, j) = (x + dx, z + dz);
-                if !(0..self.nx).contains(&i) || !(0..self.nz).contains(&j) {
-                    continue;
-                }
-                let q = (j * self.nx + i) as usize;
-                let Some(to) = self.at[q].filter(|t| (t.y - p.y).abs() < 0.45) else { continue };
-                // Not between two things that touch at a corner.
-                if dx != 0 && dz != 0 && (self.at[(z * self.nx + i) as usize].is_none() || self.at[(j * self.nx + x) as usize].is_none()) {
-                    continue;
-                }
-                let d = dist[k] + p.distance(to);
-                if d < dist[q] {
-                    (dist[q], from[q]) = (d, k);
-                    open.push((Reverse(((d + h(q)) * 64.0) as u32), q));
-                }
-            }
-        }
-        let mut k = if s != g && from[g] == usize::MAX { nearest.1 } else { g };
-        let mut pts = vec![b];
-        while k != s {
-            pts.extend(self.at[k]);
-            k = from[k];
-        }
-        pts.push(a);
-        pts.reverse();
-        // Pull the string tight.
-        let mut out = vec![a];
-        let mut i = 0;
-        while i + 1 < pts.len() {
-            let far = (i + 60).min(pts.len() - 1);
-            let j = (i + 2..=far).rev().find(|j| self.open(w, pts[i], pts[*j])).unwrap_or(i + 1);
-            out.push(pts[j]);
-            i = j;
-        }
-        out
-    }
-    /// Can one walk there in a straight line?
-    fn open(&self, w: &World, a: Vec3, b: Vec3) -> bool {
-        let n = (a.distance(b) / 0.15).ceil().max(1.0);
-        (0..=n as i32).all(|i| {
-            let p = a.lerp(b, i as f32 / n);
-            w.push_out(p, BODY).distance(p) < 0.03 && (w.floor(p + Vec3::Y * 0.5) - p.y).abs() < 0.4
-        })
-    }
+fn crypt_ground(z: f32) -> f32 {
+    if z > -72.0 { 0.0 } else { HALL_Y * saturate((-72.0 - z) / 24.0) }
 }
 
 /// Whether a straight walk from `a` to `b` ends on the other bank of the river.
@@ -363,10 +241,44 @@ fn over_the_river(w: &World, a: Vec3, b: Vec3) -> Vec3 {
     Vec3::new(door.x, near.y, door.y)
 }
 
-/// Where to head first on the way from `a` to `b`, so that no marker points across deep water: the
-/// next bridge.
+/// Where to head first on the way from `a` to `b`, so that no marker points through a wall or
+/// across deep water: the next doorway below ground, the next bridge above it.
 pub fn first_turn(w: &World, a: Vec3, b: Vec3) -> Vec3 {
-    if inside(a) || inside(b) { b } else { over_the_river(w, a, b) }
+    if !in_crypt(a) && !in_crypt(b) {
+        return over_the_river(w, a, b);
+    }
+    if !in_crypt(a) || !in_crypt(b) {
+        return b;
+    }
+    let (za, zb) = (a.z - CRYPT.z, b.z - CRYPT.z);
+    let way = (zb - za).signum();
+    // Someone standing in a doorway is through it already.
+    let near = if (a.x - CRYPT.x).abs() < 3.4 { za + way * 2.0 } else { za };
+    let next = DOORS.into_iter().filter(|d| (near - d) * (zb - d) < 0.0).min_by(|p, q| (p - za).abs().total_cmp(&(q - za).abs()));
+    next.map_or(b, |d| crypt(0.0, crypt_ground(d), d))
+}
+
+/// Below ground there is one way: from doorway to doorway.
+fn crypt_path(w: &World, a: Vec3, b: Vec3) -> Vec<Vec3> {
+    let f = crypt_ground;
+    let (za, zb) = (a.z - CRYPT.z, b.z - CRYPT.z);
+    let mut out = vec![a];
+    let mut doors = DOORS;
+    if zb > za {
+        doors.reverse();
+    }
+    for d in doors {
+        if (za - d) * (zb - d) < 0.0 {
+            let s = (zb - za).signum() * 2.2;
+            for z in [d - s, d + s] {
+                if (z - za) * (z - zb) < 0.0 {
+                    out.push(crypt(0.0, f(z), z));
+                }
+            }
+        }
+    }
+    out.push(b);
+    resample(w, &out)
 }
 
 /// Evenly spaced points on the ground along a bent line.
@@ -390,39 +302,65 @@ fn resample(w: &World, pts: &[Vec3]) -> Vec<Vec3> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sets::spots;
+    use crate::scene::Library;
+
+    #[test]
+    fn markers_lead_through_doorways_and_over_bridges() {
+        let w = World::build(Terrain::generate(), &mut Library::default());
+        let first_turn = |a: Vec3, b: Vec3| first_turn(&w, a, b);
+        // The ruins lie beyond the river.
+        let (home, ruins) = (w.spot("square").pos, w.spot("ruins").pos);
+        let south = first_turn(home, ruins);
+        assert!(south.xz().distance(crate::terrain::place::BRIDGE) < 20.0 && south.z > crate::terrain::place::BRIDGE.y, "{south}");
+        let north = first_turn(south, ruins);
+        assert!(north.z < south.z - 6.0 && north.xz().distance(crate::terrain::place::BRIDGE) < 20.0, "{north}");
+        assert_eq!(first_turn(south.lerp(north, 0.3), ruins), north);
+        assert_eq!(first_turn(north, ruins), ruins);
+        // In the water beside the bridge: back to where it begins.
+        let side = (north - south).normalize().cross(Vec3::Y) * 3.0;
+        let wet = south.lerp(north, 0.3) + side - Vec3::Y * 2.0;
+        assert_eq!(first_turn(wet, ruins), south);
+        // And the same way home.
+        let back = first_turn(ruins, home);
+        assert!(back.distance(north) < 4.0 && back.z < north.z, "{back}");
+        assert!(first_turn(north, home).distance(south) < 4.0);
+        // The wood does not.
+        let den = w.spot("den").pos;
+        assert_eq!(first_turn(home, den), den);
+        let throne = crypt(0.0, HALL_Y, -145.0);
+        // Against the north wall of the pillared room, beside the door.
+        assert_eq!(first_turn(crypt(11.0, 0.0, -71.0), throne), crypt(0.0, 0.0, -72.0));
+        // In the doorway the next one counts, in the last room the thing itself.
+        assert_eq!(first_turn(crypt(1.0, 0.0, -71.0), throne), crypt(0.0, HALL_Y, -96.0));
+        assert_eq!(first_turn(crypt(9.0, HALL_Y, -110.0), throne), throne);
+        // Back out again.
+        assert_eq!(first_turn(crypt(6.0, 0.0, -50.0), crypt(0.0, 0.0, 0.0)), crypt(0.0, 0.0, -40.0));
+    }
     use crate::terrain::Terrain;
 
     #[test]
-    fn every_road_of_the_week_can_be_walked() {
-        let w = World::build(Terrain::generate(), &mut Default::default());
+    fn every_quest_can_be_walked_to() {
+        let mut lib = Library::default();
+        let w = World::build(Terrain::generate(), &mut lib);
+        let t = std::time::Instant::now();
         let nav = Nav::new(&w);
-        let trips = [("landfall", "blots 1"), ("blots 3", "toll board"), ("toll far", "west gate"), ("square", "east gate"), ("avenue head", "worlds end"), ("inn bed", "joss"), ("north gate", "cut south"), ("west gate", "paperwood edge"), ("cut north", "archive mouth")];
+        println!("map in {:?}", t.elapsed());
+        let s = |n: &str| w.spot(n).pos;
+        let trips = [("start", "slimes"), ("slimes", "tobb"), ("tobb", "maren"), ("maren", "den"), ("den", "maren"), ("maren", "ruins"), ("ruins", "dagna"), ("dagna", "gate front"), ("square", "camp"), ("square", "pier")];
         for (a, b) in trips {
-            let (p, q) = (w.spot(a).pos, w.spot(b).pos);
-            let path = nav.path(&w, p, q);
-            let len: f32 = path.windows(2).map(|x| x[0].distance(x[1])).sum();
-            assert!(len < 3.0 * p.distance(q) + 60.0, "{a} to {b} is {len} m long");
-            for q in &path {
-                assert!(q.y > -0.95, "{a} to {b} swims at {q}");
+            let t = std::time::Instant::now();
+            let p = nav.path(&w, s(a), s(b));
+            let len: f32 = p.windows(2).map(|x| x[0].distance(x[1])).sum();
+            println!("{a} -> {b}: {len:.0} m, {} points, {:?}", p.len(), t.elapsed());
+            assert!(len < 3.0 * s(a).distance(s(b)) + 60.0, "{a} -> {b} is {len} m long");
+            for q in &p {
+                assert!(q.y > -0.95, "{a} -> {b} swims at {q}");
             }
-        }
-    }
-
-    #[test]
-    fn nobody_walks_through_a_desk() {
-        let w = World::build(Terrain::generate(), &mut Default::default());
-        let nav = Nav::new(&w);
-        for z in ZONES {
-            let here: Vec<_> = spots::promised().filter(|s| s.0 == z.0).map(|s| (s.1, w.spot(s.1).pos)).collect();
-            for x in here.windows(2) {
-                let path = nav.path(&w, x[0].1, x[1].1);
-                assert!(path.len() > 1);
-                // Apart from the last step to a chair or a shelf the way is free.
-                for s in path.windows(2).rev().skip(1) {
-                    let mid = s[0].lerp(s[1], 0.5);
-                    assert!(w.push_out(mid, BODY).distance(mid) < 0.12, "{} to {}: something in the way at {mid}", x[0].0, x[1].0);
-                }
+            let way = nav.way(&w, s(a), s(b));
+            println!("   {}", way.iter().map(|p| format!("{:.0},{:.0}", p.x, p.z)).collect::<Vec<_>>().join(" "));
+            for q in way.windows(2) {
+                let wall = w.walls.iter().find(|w| w.bars(q[0], q[1], 0.0));
+                assert!(wall.is_none(), "{a} -> {b} goes through a wall at {}: {wall:?}", q[0]);
             }
         }
     }
