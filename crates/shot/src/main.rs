@@ -396,7 +396,12 @@ fn set(args: &[String]) {
     let (zone, _, at) = sets::ZONES.into_iter().find(|z| z.1 == name).expect("no such place");
     let mut lib = Library::default();
     let t0 = std::time::Instant::now();
-    let world = World::only(zone, &mut lib);
+    let mut world = World::only(zone, &mut lib);
+    // `knob=rows:3,desk:1` turns what the place lets a stretch turn.
+    for k in arg(args, "knob").unwrap_or("").split(',').filter(|k| !k.is_empty()) {
+        let (k, v) = k.split_once(':').expect("knob=rows:3");
+        world.knobs.insert(k.replace('_', " ").leak(), v.parse().expect("number"));
+    }
     println!("built   {:?}: {} models, {} placed, {} lamps", t0.elapsed(), lib.models.len(), lib.statics.len(), world.lamps.len());
     if arg(args, "list").is_some() {
         let mut all: Vec<_> = world.spots.iter().collect();
@@ -436,6 +441,7 @@ fn set(args: &[String]) {
         lamps.sort_by(|a, b| a.pos.distance_squared(eye).total_cmp(&b.pos.distance_squared(eye)));
         list.lights = lamps.iter().take(60).map(|l| l.light(1.0)).collect();
         list.props.extend(lamps.iter().take(60).filter_map(|l| world.flame(l, 1.0, eye, 20.0)));
+        sets::draw(&world, eye, &air, &mut list);
         for (i, (who, rig, p)) in people.iter().enumerate() {
             let start = list.joints.len() as u32;
             let pos = at + Vec3::new(p[0], p[1], p[2]);
