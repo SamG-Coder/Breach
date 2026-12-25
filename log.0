@@ -1,26 +1,20 @@
-warning: function `arm_lamp` is never used
-   --> crates/core/src/sets/office_bits.rs:753:15
-    |
-753 | pub(super) fn arm_lamp(b: &mut Builder, at: Vec3, yaw: f32, c: u32) -> Vec3 {
-    |               ^^^^^^^^
-    |
-    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
-warning: function `bulb` is never used
-   --> crates/core/src/sets/office_desks.rs:172:4
-    |
-172 | fn bulb(lit: &mut Builder, xf: Mat4, at: Vec3, yaw: f32) {
-    |    ^^^^
+running 6 tests
+.. 2/6
+monsters::giants::tests::nothing_jumps_or_leaves --- FAILED
+...
+failures:
 
-built   36.11798ms: 56 models, 14 placed, 216606 triangles
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/rf_b0.png
-wrote .work/out/rf_b1.png
-wrote .work/out/rf_b2.png
-wrote .work/out/rf_b3.png
-wrote .work/out/rf_b4.png
-wrote .work/out/rf_b5.png
-wrote .work/out/rf_b6.png
-wrote .work/out/rf_b7.png
-wrote .work/out/rf_b8.png
-wrote .work/out/rf_b9.png
+---- monsters::giants::tests::nothing_jumps_or_leaves stdout ----
+
+thread 'monsters::giants::tests::nothing_jumps_or_leaves' (2554) panicked at crates/core/src/monsters/giants.rs:784:21:
+breach at 0.48: joint 15 of 0 moves 0.84 m in a sixtieth
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    monsters::giants::tests::nothing_jumps_or_leaves
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.29s
+
+error: test failed, to rerun pass `-p breach-core --lib`
