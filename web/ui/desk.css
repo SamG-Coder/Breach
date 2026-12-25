@@ -14,7 +14,8 @@
 
 /* ------------------------------------------------------------ The contract */
 
-.bureau .deed { font-size: max(1.32rem, 18px); }
+.bureau .deed { position: relative; font-size: max(1.32rem, 18px); }
+.low .bureau .deed { font-size: max(1.14rem, 18px); line-height: 1.28; }
 .bureau .contract .sheet { padding: 1.9rem 2.2rem 1.7rem 1.2rem; }
 .bureau .contract header { position: relative; padding: 0 0 1.05rem 3.4rem; }
 .bureau .contract header::after { content: ""; position: absolute; left: 0.9rem; right: 0; bottom: 0.32rem; height: 0.24rem; border: solid rgb(var(--ink) / 0.75); border-width: 0.11rem 0 1px; }
@@ -40,13 +41,16 @@
 .bureau.is-over .clause { cursor: default; }
 .bureau .deed .why { margin: -0.15rem 0 0.55rem 3.4rem; padding: 0; border: 0; color: rgb(var(--dry)); font: 700 max(1.2rem, 17px)/1.3 var(--f-hand); font-style: normal; }
 .bureau .deed .sheet > .why { margin: 0.7rem 0 0 3.4rem; }
-.bureau .why.new span { animation: draws 0.7s 0.1s linear both; display: block; }
+.bureau .why span { display: block; }
+.bureau .why.new { overflow: hidden; animation: grows 0.16s ease-out both; }
+.bureau .why.new span { animation: draws 0.7s 0.1s linear both; }
+@keyframes grows { from { max-height: 0; margin-bottom: 0; } to { max-height: 6rem; } }
 /* The last file. It has been under the leg of the desk for three years, and one can see where. */
 .aged .sheet { background: linear-gradient(rgb(90 60 20 / 0.2), transparent 12% 88%, rgb(90 60 20 / 0.24)), linear-gradient(90deg, rgb(90 60 20 / 0.2), transparent 9% 91%, rgb(90 60 20 / 0.2)), var(--stains), var(--grain), #f0dfb4 !important; }
-.aged .sheet::after { content: ""; position: absolute; right: 1.5rem; top: 1.3rem; width: 5rem; height: 5rem; border-radius: 0.5rem; background: rgb(90 60 30 / 0.12); box-shadow: inset 0.12rem 0.16rem 0.25rem rgb(60 36 10 / 0.5), inset -0.08rem -0.08rem 0.12rem rgb(255 250 230 / 0.8); pointer-events: none; }
-.stays .words b { font-weight: inherit; animation: glows 0.5s calc(var(--i) * 26ms) both; }
-.stays .words em b { font-style: normal; text-decoration: underline 0.14em rgb(var(--dry)); text-underline-offset: 0.16em; }
-@keyframes glows { 30% { color: #fff; text-shadow: 0 0 0.3em rgb(var(--amber)), 0 0 0.6em rgb(var(--amber)); background: rgb(var(--amber)); } to { background: rgb(var(--amber) / 0.55); } }
+.aged .sheet::after { content: ""; position: absolute; right: 1.5rem; top: 1.3rem; width: 5rem; height: 5rem; border-radius: 0.5rem; box-shadow: inset 0.1rem 0.13rem 0.3rem rgb(60 36 10 / 0.34), inset -0.06rem -0.08rem 0.12rem rgb(255 250 230 / 0.55); pointer-events: none; }
+.stays .words b { font-weight: inherit; background: rgb(var(--amber) / 0.55); animation: glows 0.5s calc(var(--i) * 26ms) both; }
+.stays .words .word { font-weight: 700; box-shadow: 0 0.14em 0 rgb(var(--dry)); }
+@keyframes glows { from { background: transparent; } 30% { background: #fff6cf; box-shadow: 0 0 0.7em 0.1em rgb(var(--amber)); } }
 
 /* ------------------------------------------------------------ The letter */
 
@@ -61,10 +65,11 @@
 .line .w { text-decoration: none; }
 .w:has(.lit) { transform: none; }
 .lit { font-weight: inherit; position: relative; animation: lights 0.34s calc(var(--i) * var(--lit, 24ms)) both; }
-.lit.gap { white-space: pre; }
 .lit { box-shadow: 0 0.14em 0 rgb(var(--dry)); background: rgb(var(--amber)); color: rgb(var(--ink)); }
 @keyframes lights { from { box-shadow: 0 0 0 transparent; background: transparent; color: inherit; } 35% { background: #fff6cf; color: #7a1c00; box-shadow: 0 0 0.7em 0.1em rgb(var(--amber)); } }
-.hurry .lit { animation: none; }
+.hurry .lit, .hurry .stays .words b { animation: none; }
+.hurry .slip, .hurry .comment { animation: appear 0.15s both; }
+.hurry .given .seal { animation: none !important; }
 
 /* Clear plastic, thirty centimetres, and her name on it, because rulers wander. */
 .rule { height: 1.95rem; z-index: 3; pointer-events: none !important; background: repeating-linear-gradient(90deg, rgb(20 40 60 / 0.75) 0 1px, transparent 1px 0.5rem) 0.4rem 0 / 100% 0.4rem no-repeat, repeating-linear-gradient(90deg, rgb(20 40 60 / 0.85) 0 1.5px, transparent 1.5px 2.5rem) 0.4rem 0 / 100% 0.72rem no-repeat, linear-gradient(rgb(255 255 255 / 0.5), rgb(190 235 240 / 0.2) 30% 78%, rgb(90 150 170 / 0.4)); box-shadow: inset 0 0 0 1px rgb(30 70 90 / 0.6), 0.1rem 0.25rem 0.4rem rgb(30 20 10 / 0.35); }
@@ -72,26 +77,26 @@
 
 /* ------------------------------------------------------------ What it was: a slip for the file */
 
-.slip { position: absolute; z-index: 4; width: 34.6rem; display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1.1rem; padding: 0.8rem 1.1rem 0.85rem 3.2rem; background: var(--grain), #fdf0bd; box-shadow: var(--lifted); animation: slips 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.slip { position: absolute; z-index: 4; width: 35.4rem; padding: 0.75rem 1rem 0.8rem 3.2rem; background: var(--grain), #fdf0bd; box-shadow: var(--lifted); animation: slips 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 .slip .clip { position: absolute; left: 1rem; top: -1.1rem; height: 3.7rem; width: 1.5rem; }
-.slip.quick { animation: appear 0.15s both; }
 @keyframes slips { from { transform: translateY(9rem); opacity: 0; } }
-.found h3 { font: 700 1.42rem/1.2 var(--f-type); letter-spacing: -0.02em; }
-.found small { font: 700 1.05rem/1.2 var(--f-type); color: rgb(var(--ink) / 0.72); }
-.found p { font: max(1.22rem, 18px)/1.35 var(--f-book); margin-top: 0.15rem; text-wrap: pretty; }
-.given { display: flex; gap: 0.3rem; align-items: flex-start; }
-.given li { width: 4.7rem; display: grid; justify-items: center; gap: 0.25rem; text-align: center; font: 0.98rem/1.12 var(--f-cond); font-stretch: 80%; opacity: 0; }
-.given .seal { width: 3.6rem; height: 3.6rem; filter: drop-shadow(0.05rem 0.1rem 0.1rem rgb(60 20 0 / 0.4)); }
+.slip header { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.slip h3 { font: 700 1.42rem/1.2 var(--f-type); letter-spacing: -0.02em; }
+.slip small { font: 700 1.05rem/1.2 var(--f-type); color: rgb(var(--ink) / 0.72); }
+.slip p { font: max(1.22rem, 18px)/1.32 var(--f-book); margin-top: 0.15rem; text-wrap: pretty; }
+.slip .paid { display: inline-flex; align-items: center; gap: 0.4rem; font: 1.08rem/1 var(--f-type); white-space: nowrap; }
+.slip .paid svg.i { width: 1.5rem; height: 1.5rem; color: rgb(var(--kept)); }
+.slip footer { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; margin-top: 0.45rem; }
+.slip .btn { flex: none; box-shadow: inset 0 0 0 0.12rem rgb(var(--ink)); }
+.given { display: flex; gap: 0.9rem; margin-left: -0.3rem; }
+.given li { display: flex; align-items: center; gap: 0.4rem; font: 1rem/1.1 var(--f-cond); font-stretch: 80%; opacity: 0; }
+.given li span { width: min-content; }
+.given .seal { width: 3rem; height: 3rem; filter: drop-shadow(0.05rem 0.1rem 0.1rem rgb(60 20 0 / 0.4)); }
 .given li.pressed { opacity: 1; }
 .given li.on.pressed .seal { animation: pressed 0.26s cubic-bezier(0.5, 0, 0.8, 0.5) both; }
 .given li.off { color: rgb(var(--ink) / 0.62); }
 .given li.off.pressed { animation: appear 0.3s both; }
-.quick .given .seal { animation: none !important; }
 @keyframes pressed { from { opacity: 0; transform: scale(1.9); } 60% { opacity: 1; transform: scale(0.9, 0.86); } to { transform: none; } }
-.slip footer { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-top: 0.3rem; }
-.slip .paid { display: inline-flex; align-items: center; gap: 0.4rem; font: 1.12rem/1 var(--f-type); }
-.slip .paid svg.i { width: 1.6rem; height: 1.6rem; color: rgb(var(--kept)); }
-.slip .btn { box-shadow: inset 0 0 0 0.12rem rgb(var(--ink)); }
 
 /* ------------------------------------------------------------ Whoever has a view on it */
 
@@ -104,8 +109,7 @@
 .comment .body .tape { position: absolute; left: 50%; bottom: -0.7rem; translate: -50% 0; font-size: 0.94rem; }
 .comment.sticky { width: 13.2rem; font-size: 1.24rem; animation: sticks 0.22s cubic-bezier(0.4, 0, 0.7, 1) both; transform-origin: 50% 0; }
 @keyframes sticks { from { opacity: 0; transform: scale(1.35) rotate(7deg); } to { transform: none; } }
-.comment.v-addie { margin-left: 1rem; }
-.comment.quick { animation: appear 0.12s both; }
+.comment.v-addie { width: 12.4rem; margin-left: 1rem; }
 
 /* ------------------------------------------------------------ On the desk */
 
@@ -127,20 +131,36 @@
 .watch .pin { fill: rgb(var(--dry)); stroke: none; }
 .bureau .sticky.fresh { width: 12.4rem; min-height: 8rem; font-size: 1.24rem; }
 .bureau[data-mood="fri"] .sticky.fresh { min-height: 6.6rem; padding-top: 1.1rem; }
-.offer { width: 10.8rem; min-height: 6rem; padding: 1.2rem 0.9rem 0.7rem; font-size: 1.2rem; text-align: left; cursor: pointer; }
-.offer:focus::before { box-shadow: 0 0 0 0.16rem rgb(var(--dry)); }
+.offer { cursor: pointer; text-align: left; }
+.offer.sticky { width: 10.8rem; min-height: 6rem; padding: 1.2rem 0.9rem 0.7rem; font-size: 1.2rem; }
+.offer.sticky:focus::before { box-shadow: 0 0 0 0.16rem rgb(var(--dry)); }
 .offer.sure { --sheet: 255 206 150; }
+/* Where there is no room beside the papers these stick out of the contract, like the flags one puts into a file. */
+.flags { position: absolute; z-index: 2; right: 0.8rem; display: flex; gap: 0.4rem; }
+.flag { position: relative; height: 2.3rem; padding: 0 0.8rem; background: linear-gradient(rgb(110 80 0 / 0.16), transparent 0.7rem), rgb(var(--sheet, var(--note))); color: rgb(var(--ink)); box-shadow: 0.05rem 0.1rem 0.2rem rgb(60 40 0 / 0.35); font-size: 1.08rem; white-space: nowrap; }
+/* A thumb is wider than a flag. */
+.flag::after { content: ""; position: absolute; inset: -0.5rem -0.2rem -0.7rem; }
+.flag.today { background: rgb(var(--dry)); color: #fff; font: 700 1.15rem/1 var(--f-cond); font-stretch: 76%; text-transform: uppercase; letter-spacing: 0.04em; }
+.flag:focus { box-shadow: 0 0 0 0.16rem rgb(var(--ink)); }
+.peek { position: absolute; z-index: 5; left: calc(50% + 10rem); top: calc(50% - 10rem); scale: 1.25; animation: comes 0.18s ease-out both; }
 
-/* ------------------------------------------------------------ The notice that comes back */
+/* ------------------------------------------------------------ The notice that comes back: four sheets */
 
-.table.three { grid-template-columns: 31rem 23rem 25rem; column-gap: 1.4rem; }
+.table.four { grid-template-columns: 31rem 23rem 25rem; column-gap: 1.4rem; }
 .pages { width: 31rem; }
 .pages .deed { width: 100%; }
-.pages .two { margin: -0.9rem 0 0 1.1rem; position: relative; z-index: 1; }
-.three .letter { width: 100%; }
-.three .was { filter: saturate(0.75) brightness(0.96); }
+.pages .two { position: relative; z-index: 1; margin: -0.9rem 0 0 1.1rem; }
+.four .letter { width: 100%; }
+.four .was { filter: saturate(0.75) brightness(0.95); }
+/* Not enough room to lie side by side: yesterday's looks out from under today's, and a tap brings it up. */
+.bureau:not([data-room="wide"]) .table.four { grid-template-columns: 31rem min(27rem, calc(50vw - 4.6rem - var(--sr))); }
+.bureau:not([data-room="wide"]) .four .letter { grid-area: 1 / 2; width: calc(100% - 1.6rem); transition: translate 0.2s; }
+.bureau:not([data-room="wide"]) .four .was { justify-self: end; cursor: pointer; }
+.bureau:not([data-room="wide"]) .four.back .was { z-index: 1; }
+.bureau[data-room="low"] .pages header p { display: none; }
+.bureau[data-room="low"] .pages .two { margin: -0.3rem 0 0 0.7rem; }
 .strike { position: absolute; z-index: 2; right: 0.4rem; top: 50%; translate: 0 -50%; cursor: crosshair; touch-action: none; }
-.strike .print { left: -0.55rem; top: -0.55rem; position: absolute; }
+.strike .print { left: -0.55rem; top: -0.55rem; }
 .strike svg:not(.loop) { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: rgb(var(--pen)); stroke-width: 0.34; stroke-linecap: round; stroke-linejoin: round; }
 .strike.done { cursor: default; }
 .strike.done .print { opacity: 0.6; transition: opacity 0.6s; }
@@ -148,12 +168,52 @@
 /* ------------------------------------------------------------ Wednesday. There is one light, and one is holding it */
 
 .bureau .torch { position: absolute; left: 0; top: 0; z-index: 6; width: 0; height: 0; pointer-events: none; mix-blend-mode: multiply; }
-.bureau .torch::before { content: ""; position: absolute; left: -130rem; top: -130rem; width: 260rem; height: 260rem; background: radial-gradient(circle, #fffbe9 0 5rem, #fff3cd 10rem, #ffe7b0 13.4rem, #e7c998 14.2rem, #a7a0a8 17rem, #747da4 24rem, #5b648e 38rem, #525b85); }
+.bureau .torch::before { content: ""; position: absolute; left: -130rem; top: -130rem; width: 260rem; height: 260rem; background: radial-gradient(circle, #fffbe9 0 5rem, #fff3cd 10rem, #ffe7b0 13.4rem, #e7c998 14.2rem, #a7a0a8 17rem, #747da4 24rem, #5b648e 38rem, #525b85); transition: scale 0.7s cubic-bezier(0.3, 0, 0.2, 1); }
+.bureau .torch.aside::before { scale: 2.6; }
 
 .legend { position: absolute; z-index: 7; left: 0; right: 0; bottom: 0.7rem; text-align: center; font: 1.08rem/1.3 var(--f-book); color: rgb(var(--ink)); pointer-events: none; text-shadow: 0 0 0.4em rgb(255 226 190 / 0.9); }
 .legend kbd { background: rgb(var(--ink)); color: rgb(var(--paper)); box-shadow: none; margin: 0; text-shadow: none; }
 .legend .one { font-style: normal; margin-right: 0.18rem; }
 .bureau[data-mood="wed"] .legend { color: #fff; text-shadow: 0 0 0.3em #000, 0 0 0.6em #000; }
+
+/* ------------------------------------------------------------ Less room */
+
+/* Four sheets leave no margins either. */
+.bureau[data-room="wide"].is-mine .says { right: calc(50% - 46rem); top: auto; bottom: 3.2rem; width: 26rem; }
+.bureau[data-room="wide"].is-mine .comment.who { grid-template-columns: 1fr auto; align-items: end; gap: 1.6rem; }
+.bureau[data-room="wide"].is-mine .comment .body { margin: 0; }
+.bureau[data-room="wide"].is-mine .slip { width: 28rem; }
+.is-mine.is-over .rubbers { opacity: 0; transition: opacity 0.3s; }
+/* Too narrow for margins: whoever has a view on it says so where the stamps were. */
+.bureau:not([data-room="wide"]).is-over .rubbers { opacity: 0; transition: opacity 0.3s; }
+.bureau[data-room="tall"] .says { left: calc(50% + 6rem); right: 1rem; top: auto; bottom: 3rem; width: auto; }
+.bureau:not([data-room="wide"]) .comment.who { grid-template-columns: 1fr auto; align-items: end; gap: 1.6rem; }
+.bureau:not([data-room="wide"]) .comment .body { margin: 0; }
+.bureau[data-room="low"] .says { left: calc(50% - 28.6rem); right: auto; top: auto; bottom: 0.7rem; width: 31.5rem; }
+.bureau[data-room="low"] .says.up { bottom: auto; top: 0.5rem; }
+.bureau[data-room="low"] .comment .v-people > p { padding: 0.7rem 1.2rem 0.8rem; text-align: left; }
+.bureau[data-room="low"] .comment .body .face { width: 4.6rem; height: 5rem; }
+.bureau[data-room="low"] .comment.sticky { width: 22rem; min-height: 5.4rem; padding: 1.2rem 1.1rem 0.8rem; }
+.bureau[data-room="low"] .slip { left: calc(50% + 4.6rem); right: calc(var(--sr) + 0.3rem); bottom: 0.5rem; width: auto; padding: 0.55rem 0.7rem 0.55rem 2.6rem; }
+.bureau[data-room="low"] .slip .clip { left: 0.6rem; height: 3rem; }
+.bureau[data-room="low"] .slip p { line-height: 1.22; margin-top: 0; }
+.bureau[data-room="low"] .slip footer { margin-top: 0.3rem; }
+.bureau[data-room="low"] .given { margin-left: -1.6rem; gap: 0.5rem; }
+.bureau[data-room="low"] .given li { gap: 0.25rem; font-size: 0.92rem; }
+.bureau[data-room="low"] .given .seal { width: 2.4rem; height: 2.4rem; }
+.bureau[data-room="low"] .slip .btn { min-height: 40px; padding: 0.4rem 1rem; }
+.bureau[data-room="low"] .rule .tape { display: none; }
+.bureau[data-room="low"] .legend { display: none; }
+.low .bureau .contract .sheet { padding: 0.8rem 1.4rem 0.9rem 0.7rem; }
+.low .bureau .contract header { padding: 0 0 0.75rem 3.2rem; }
+.low .bureau .contract h2 { font-size: 1.6rem; }
+.low .bureau .contract .no { font-size: 1.5rem; }
+.low .bureau .contract li + li::before { left: 3.2rem; }
+.low .bureau .contract footer { margin: 0.2rem 0 0 3.2rem; }
+.low .bureau .party .signed { height: 2.1rem; }
+.low .bureau .deed .why { margin: -0.1rem 0 0.25rem 3.2rem; line-height: 1.2; }
+.low .bureau .rule { height: 1.7rem; }
+.bureau .shut { position: absolute; z-index: 8; left: max(0.4rem, calc(var(--sl) - 0.6rem)); top: 0.4rem; background: rgb(var(--paper)); box-shadow: var(--lies); }
 
 @media (prefers-reduced-motion: reduce) {
   .lit, .comment, .slip, .why.new span, .given .seal { animation: appear 0.12s both !important; }

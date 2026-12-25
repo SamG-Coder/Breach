@@ -346,21 +346,21 @@ export function cake() {
 // ------------------------------------------------------------ Onto a canvas of its own
 
 /**
- * A canvas `w` by `h` rems with one thing on it, its foot `x`, `y` from the upper left corner. Gives back
- * the canvas and `again(look)`, which draws it once more. `paintOver(g)` may add what is no solid.
+ * A canvas `w` by `h` with one thing on it, its foot `x`, `y` from the upper left corner; one unit is `k` rems. Gives
+ * back the canvas and `again(look)`, which draws it once more. `over(g)` may add what is no solid.
  */
-export function stand(thing, { w, h, x = w / 2, y = h * 0.75, look = {}, dark = 0.34, soft = 0.28, over = null } = {}) {
+export function stand(thing, { w, h, x = w / 2, y = h * 0.75, k = 1, look = {}, dark = 0.34, soft = 0.28, over = null } = {}) {
   const el = document.createElement('canvas');
   el.className = 'toy';
   el.setAttribute('aria-hidden', 'true');
-  el.style.width = `${w}rem`;
-  el.style.height = `${h}rem`;
+  el.style.width = `${w * k}rem`;
+  el.style.height = `${h * k}rem`;
   const me = {
     el,
     /** Where its foot is, in rems from the upper left corner. */
-    foot: [x, y],
+    foot: [x * k, y * k],
     again(more = {}, what = thing) {
-      const px = rem() * Math.min(devicePixelRatio || 1, 3);
+      const px = rem() * k * Math.min(devicePixelRatio || 1, 3);
       const [W, H] = [Math.round(w * px), Math.round(h * px)];
       if (el.width !== W || el.height !== H) [el.width, el.height] = [W, H];
       const g = el.getContext('2d');

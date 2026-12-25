@@ -12,6 +12,7 @@
 //     jolt: (x, y, force) => {},     maybe: the desk jumps
 //     after: (n, took) => {},        maybe: it has let go again
 //     beside: () => [x, y],          maybe: where KEPT goes by itself; otherwise the foot of the sheet
+//     scale: () => 0.8,              maybe: smaller, where there is less room
 //   });
 //   hand.step(dt)            every frame
 //   hand.key(e, act, n)      1 to 5, 0, F, Esc. True if it meant something. `n` is the clause under the cursor
@@ -19,6 +20,7 @@
 //   hand.hang(n)             hold it there, because the cursor has gone there
 //   hand.stop(true)          nothing can be stamped now
 //   hand.demo(n)             somebody else shows how it is done
+//   hand.printed(n)          it was done long ago
 import { luck } from './crack.js';
 import { Print } from './ink.js';
 import { calm, clamp, make } from './parts.js';
@@ -53,42 +55,41 @@ export class Stamping {
     this.place();
   }
 
-  /** One of them, with its tin, its place and something to take hold of. */
+  /** One of them, and something to take hold of. */
   stamp(s) {
     const kind = s.kind ?? 'red';
-    const tin = s.pad ? stand(pad(s.word, kind), { w: wide(s.word) + 5, h: HIGH + 5, y: HIGH / 2 + 2.2, dark: 0.36 }) : null;
     const thing = rubber(s.word, kind);
     const canvas = make('rubber', '', 'canvas');
-    canvas.style.width = `${W}rem`;
-    canvas.style.height = `${H}rem`;
     const grip = make('grip', '', 'button');
     grip.setAttribute('aria-label', s.n === 0 ? `Stamp the whole of it ${s.word.toUpperCase()}` : `The stamp ${s.word.toUpperCase()}. Drag it onto a clause`);
     grip.dataset.grip = kind;
     if (s.n === undefined) grip.tabIndex = -1;
-    const me = { ...s, kind, tin, thing, canvas, grip, wide: wide(s.word), floor: s.pad ? FELT : 0, at: [0, 0, 0], turn: [0, 0, 0], mode: 'rest', act: null, seed: 1 + Math.floor(this.die() * 400) };
-    if (tin) this.box.append(tin.el);
     this.box.append(grip, canvas);
-    me.next = this.inked(me);
-    return me;
+    return { ...s, kind, thing, canvas, grip, wide: wide(s.word), floor: s.pad ? FELT : 0, at: [0, 0, 0], turn: [0, 0, 0], mode: 'rest', act: null, seed: 1 + Math.floor(this.die() * 400) };
   }
   /** Its next print, made in good time. */
   inked(s, press = 1) {
-    return new Print(s.word, s.kind, { high: HIGH, seed: ++s.seed, lean: this.die() * 1.4 - 0.7, press });
+    return new Print(s.word, s.kind, { high: HIGH * this.k, seed: ++s.seed, lean: this.die() * 1.4 - 0.7, press });
   }
-  /** Everything to its place, after the window has changed its size. */
+  /** Everything to its place, after the window has changed its size. From here on one unit is `k` rems. */
   place() {
-    this.rem = rem();
+    const k = this.o.scale?.() ?? 1;
+    const px = rem() * k;
+    const news = px !== this.rem;
+    Object.assign(this, { k, rem: px });
     for (const s of this.all) {
-      const [x, y] = (s.at0 = s.home());
-      const put = (el, l, t) => ((el.style.left = `${l.toFixed(2)}rem`), (el.style.top = `${t.toFixed(2)}rem`));
-      if (s.tin) {
-        s.tin.again();
-        put(s.tin.el, x - s.tin.foot[0], y - s.tin.foot[1]);
+      const [x, y] = (s.at0 = s.home().map((v) => v / k));
+      const put = (el, l, t, w, h) => Object.assign(el.style, { left: `${(l * k).toFixed(2)}rem`, top: `${(t * k).toFixed(2)}rem`, width: `${(w * k).toFixed(2)}rem`, height: `${(h * k).toFixed(2)}rem` });
+      if (s.pad) {
+        s.tin?.el.remove();
+        s.tin = stand(pad(s.word, s.kind), { w: s.wide + 5, h: HIGH + 5, y: HIGH / 2 + 2.2, dark: 0.36, k });
+        put(s.tin.el, x - s.tin.foot[0] / k, y - s.tin.foot[1] / k, s.wide + 5, HIGH + 5);
+        this.box.prepend(s.tin.el);
       }
-      put(s.grip, x - s.wide / 2 - 0.6, y - GRIP.up);
-      s.grip.style.width = `${s.wide + 1.2}rem`;
-      s.grip.style.height = `${GRIP.up + GRIP.down}rem`;
+      put(s.grip, x - s.wide / 2 - 0.6, y - GRIP.up, s.wide + 1.2, GRIP.up + GRIP.down);
+      Object.assign(s.canvas.style, { width: `${W * k}rem`, height: `${H * k}rem` });
       if (s.mode === 'rest') s.at = [x, y, s.floor];
+      if (news || !s.next) s.next = this.inked(s);
       s.drawn = '';
       this.show(s);
     }
@@ -131,7 +132,7 @@ export class Stamping {
     const r = this.o.sheet().getBoundingClientRect();
     const x = r.right / k - s.wide / 2 - 1.5 - this.die() * 1.6;
     if (s.n === 0) {
-      const at = this.o.beside?.();
+      const at = this.o.beside?.().map((v) => v / this.k);
       return this.target(s, at?.[0] ?? x, at?.[1] ?? 0, !!at);
     }
     const li = this.o.clauses().find((c) => +c.dataset.n === n);
@@ -149,7 +150,7 @@ export class Stamping {
     this.aim.hidden = !t;
     if (!t) return;
     this.aim.className = `aim ${s.kind}`;
-    this.aim.style.cssText = `width:${s.wide.toFixed(2)}rem;height:${HIGH}rem;transform:translate(${((t.x - s.wide / 2) * this.rem).toFixed(1)}px,${((t.y - HIGH / 2) * this.rem).toFixed(1)}px)`;
+    this.aim.style.cssText = `width:${(s.wide * this.k).toFixed(2)}rem;height:${HIGH * this.k}rem;transform:translate(${((t.x - s.wide / 2) * this.rem).toFixed(1)}px,${((t.y - HIGH / 2) * this.rem).toFixed(1)}px)`;
     if (!same) this.play('point', 0.35);
   }
 
@@ -256,7 +257,7 @@ export class Stamping {
     this.print(s, t, askew, took);
     this.show(s);
     const next = () => {
-      this.o.jolt?.(t.x, t.y, took ? 1 : 0.7);
+      this.o.jolt?.(t.x * this.k, t.y * this.k, took ? 1 : 0.7);
       if (took) this.leave(s, n, askew);
       else this.thrown(s, n);
     };
@@ -267,8 +268,8 @@ export class Stamping {
     const p = took ? s.next : this.inked(s, 0.36);
     const sheet = this.o.sheet();
     const r = sheet.getBoundingClientRect();
-    p.el.style.left = `${(t.x - r.left / this.rem - p.wide / 2 - 0.55).toFixed(2)}rem`;
-    p.el.style.top = `${(t.y - r.top / this.rem - p.high / 2 - 0.55).toFixed(2)}rem`;
+    p.el.style.left = `${((t.x - r.left / this.rem) * this.k - p.wide / 2 - 0.55).toFixed(2)}rem`;
+    p.el.style.top = `${((t.y - r.top / this.rem) * this.k - p.high / 2 - 0.55).toFixed(2)}rem`;
     p.el.style.rotate = `${askew.toFixed(4)}rad`;
     if (!took) p.el.classList.add('faint');
     sheet.append(p.el);
@@ -314,7 +315,7 @@ export class Stamping {
       s.turn = [-2 * Math.PI * both(clamp(k * 1.06)), way * 0.5 * Math.sin(k * Math.PI), s.turn[2] * 0.9];
     }, () => {
       this.play('mug', 0.4, 1.25);
-      this.o.jolt?.(x, y, 0.16);
+      this.o.jolt?.(x * this.k, y * this.k, 0.16);
       this.run(s, 0.42, (k) => {
         s.turn = [0.17 * Math.sin(k * 19) * (1 - k) ** 2, 0.12 * Math.sin(k * 23) * (1 - k) ** 2, 0];
         s.at = [x, y, s.floor + 0.9 * Math.abs(Math.sin(k * 7)) * (1 - k) ** 2.4];
@@ -324,6 +325,17 @@ export class Stamping {
         s.at = [x, y, s.floor];
       });
     });
+  }
+
+  /** It has been stamped before anybody looked: only the print is there, and it is dry. */
+  printed(n) {
+    const s = this.for(n) ?? this.all[0];
+    const t = this.usual(s, n);
+    if (!t) return;
+    this.print(s, t, 0.012, true);
+    this.wet.pop().dry();
+    s.next = this.inked(s);
+    this.stop(true);
   }
 
   // ------------------------------------------------------------ Time
