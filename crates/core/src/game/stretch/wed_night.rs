@@ -114,11 +114,11 @@ impl Stretch for WedNight {
         true
     }
     fn goal(&self, g: &Game) -> Goal {
-        let him = g.person(Who::Hal).map_or(g.spot("avenue mid"), |i| g.folk[i].pos);
+        let him = g.where_is(Who::Hal);
         match self.at.at {
             At::Wake => Goal::new("Nobody is online", "Somebody is lighting lamps").at(him),
             At::Walk => Goal::new("The Long Avenue", "Walk with him").at(g.spot("avenue mid")),
-            At::Thieves => Goal::new("The Long Avenue", "Keep them off the flame"),
+            At::Thieves => g.who_is_left(Goal::new("The Long Avenue", "Keep them off the flame")),
             At::Last => Goal::new("World's End", "See it to the last one").at(him),
         }
     }

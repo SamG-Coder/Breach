@@ -107,7 +107,7 @@ impl Stretch for Sat {
         match self.at.at {
             At::News if g.up.is_none() => to("Nobody has to be anywhere", "flat door"),
             At::Office => to("There is light on the roof", "stairs"),
-            At::Roof => to("Sit with him for a while", "roof chair"),
+            At::Roof => Goal::new("Saturday", "Sit with him for a while").at(g.where_is(Who::Halvard)),
             _ => Goal::default(),
         }
     }

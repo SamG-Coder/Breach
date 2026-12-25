@@ -41,7 +41,7 @@ struct TueDay {
 
 impl TueDay {
     fn offers_for(&self) -> Vec<Offer> {
-        let all = vec![
+        let all = [
             Offer::new("nell", "Great enemies strike on a beat you can hear.", "I can show you how I count. It's only counting."),
             Offer::new("tam", "New enemies show their weak side once.", "I keep notes. On everything. On EVERYTHING. Do you want to see the notes?"),
             Offer::new("dom", "You get your breath back a fifth faster.", "Coffee. It's terrible. It's always been terrible."),

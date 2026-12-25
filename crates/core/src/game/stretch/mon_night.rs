@@ -53,12 +53,10 @@ struct MonNight {
 }
 
 impl MonNight {
-    /// How many Blots are left to turn back, and where the nearest is.
+    /// How many Blots are left to turn back.
     fn blots(&self, g: &Game) -> Goal {
-        let near = g.foes.iter().filter(|f| f.alive() && f.breed == Breed::Blot).min_by(|a, b| a.pos.distance(g.hero.pos).total_cmp(&b.pos.distance(g.hero.pos)));
         let left = g.foes.iter().filter(|f| f.alive() && f.breed == Breed::Blot).count().min(self.blots);
-        let goal = Goal::new("Landfall", "Turn back the Blots").count((self.blots - left) as u32, self.blots as u32);
-        near.map_or(goal.clone(), |f| goal.at(f.pos))
+        g.who_is_left(Goal::new("Landfall", "Turn back the Blots").count((self.blots - left) as u32, self.blots as u32))
     }
     /// Past him, one way or another.
     fn across(&mut self, g: &mut Game) {
@@ -244,7 +242,7 @@ impl Stretch for MonNight {
             At::Run => to("Tollbridge", "Run", "toll far"),
             At::Hal => Goal::new("The Last Lamplighter", "Stay on your feet"),
             At::Bed if g.week.word("quince").is_some() => to("Threshold", "Go to the door", "inn door"),
-            At::Bed => to("Threshold", "Somebody is waiting for you", "quince"),
+            At::Bed => Goal::new("Threshold", "Somebody is waiting for you").at(g.where_is(Who::Quince)),
             _ => Goal::default(),
         }
     }

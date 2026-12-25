@@ -9,7 +9,8 @@ boards: wickwatcher, 88410: he had an ending. HE HAD AN ENDING.
 
 = sat halvard roof
 halvard: You're up early. Or late.
-halvard: I wrote her a street once, so that she'd find home. They told me nobody ever got to the end of it.
+halvard: I wrote her a street once, so that she'd find home.
+halvard: They told me nobody ever got to the end of it.
 ? Somebody has. -> sat halvard lamp
 
 = sat halvard lamp

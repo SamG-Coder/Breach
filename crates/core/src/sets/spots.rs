@@ -175,7 +175,8 @@ pub(crate) fn fill_in(p: &mut Placer, only: Option<Zone>) {
     let mut put = |name: &'static str, at: Vec2, to: Vec2| {
         if !p.w.spots.contains_key(name) {
             let ground = p.w.terrain.height(at.x, at.y);
-            let pos = Vec3::new(at.x, p.w.floor(Vec3::new(at.x, ground + 6.0, at.y)), at.y);
+            // From above: some of them are on a bridge.
+            let pos = Vec3::new(at.x, p.w.floor(Vec3::new(at.x, ground.max(0.0) + 6.0, at.y)), at.y);
             let d = to - at;
             p.w.spots.insert(name, Spot { pos, yaw: dir_yaw(Vec3::new(d.x, 0.0, d.y)) });
         }

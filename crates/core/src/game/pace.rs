@@ -39,6 +39,11 @@ impl Player {
     pub fn step(&mut self, g: &mut Game) {
         self.press -= DT;
         self.look -= DT;
+        // Points are for spending: strength, health, breath, in turns.
+        while g.sheet.points > 0 {
+            let i = [2, 0, 2, 1][g.sheet.points as usize % 4];
+            g.command(&format!("book stat {i}"));
+        }
         let mut k = Input::default();
         let waits = if let Some(name) = g.up.as_ref().map(|u| u.name) {
             if self.press <= 0.0 {
@@ -202,6 +207,8 @@ fn window(g: &mut Game, name: &str) {
 fn the_week_can_be_played() {
     let mut g = field();
     g.command("new");
+    // Nobody measures the fighting here: that is what `docs/FIGHTING.md` is for.
+    g.command("set ease 0");
     let mut p = Player::default();
     // Minutes in each stretch, and the longest time without anything to do.
     let mut table: Vec<(f32, f32)> = vec![(0.0, 0.0); ORDER.len()];
@@ -221,7 +228,7 @@ fn the_week_can_be_played() {
             (at, since) = (now, 0.0);
         }
         since += DT;
-        assert!(since < 400.0, "stuck in {} at {}: {} (at {:?}, we are at {:.1} in {:?}, {} foes, up {:?}, talk {:?})", ORDER[at.0].key, at.1, g.goal.task, g.goal.at, g.hero.pos, g.hero.act, g.left(), g.up.as_ref().map(|u| u.name), g.talk.as_ref().map(|t| &t.text));
+        assert!(since < 400.0, "stuck in {} at {}: {} (at {:?}, we are at {:.1} in {:?}, foes {:?}, up {:?}, talk {:?})", ORDER[at.0].key, at.1, g.goal.task, g.goal.at, g.hero.pos, g.hero.act, g.foes.iter().map(|f| (f.breed.key(), f.state, f.pos, f.hp as i32)).collect::<Vec<_>>(), g.up.as_ref().map(|u| u.name), g.talk.as_ref().map(|t| &t.text));
     }
     let sum: f32 = table.iter().map(|t| t.0).sum();
     println!("{:12} {:>7} {:>9}", "", "minutes", "idle, s");

@@ -12,6 +12,7 @@
 //! ```
 
 use super::data::Breed;
+use super::flow::Goal;
 use super::foe::{State, BAND};
 use super::folk::{Folk, Habit};
 use super::hero::Act;
@@ -28,6 +29,10 @@ impl Game {
     /// Where in `folk` somebody is.
     pub fn person(&self, who: Who) -> Option<usize> {
         self.folk.iter().position(|f| f.who == who)
+    }
+    /// Where somebody is, for a goal. Whoever is not here is where we are.
+    pub fn where_is(&self, who: Who) -> Vec3 {
+        self.person(who).map_or(self.hero.pos, |i| self.folk[i].pos)
     }
     /// Puts somebody on a spot, doing something there. If they are about already, they are there now.
     pub fn stand(&mut self, who: Who, spot: &str, habit: Habit) -> usize {
@@ -162,8 +167,10 @@ impl Game {
         for i in 0..n {
             let a = i as f32 / n.max(1) as f32 * TAU + self.rng.range(-0.3, 0.3);
             let o = if n == 1 { Vec3::ZERO } else { yaw_dir(a) * r * self.rng.range(0.5, 1.0) };
-            let p = self.world.push_out(s.pos + o, 0.8);
-            let p = p.with_y(self.world.floor(p + Vec3::Y * 1.2));
+            // Nobody begins a fight beside the bridge or on a roof.
+            let level = |p: Vec3| p.with_y(self.world.floor(p + Vec3::Y * 1.2));
+            let near = [1.0, 0.7, 0.45, 0.2, 0.0].map(|k| level(self.world.push_out(s.pos + o * k, 0.8)));
+            let p = near.into_iter().find(|p| (p.y - s.pos.y).abs() < 2.0).unwrap_or(s.pos);
             let yaw = s.yaw + self.rng.range(-0.6, 0.6);
             self.spawn(b, lvl, p, yaw, BAND);
         }
@@ -171,6 +178,15 @@ impl Game {
     /// How many of them still stand.
     pub fn left(&self) -> usize {
         self.foes.iter().filter(|f| f.alive() && !f.ours).count()
+    }
+    /// The same goal, wherever the nearest of them is: nobody has to look for the last one.
+    pub fn who_is_left(&self, goal: Goal) -> Goal {
+        let me = self.hero.pos;
+        let near = self.foes.iter().filter(|f| f.alive() && !f.ours && f.state != State::Sleep).min_by(|a, b| a.pos.distance(me).total_cmp(&b.pos.distance(me)));
+        match near {
+            Some(f) => goal.at(f.pos),
+            None => goal,
+        }
     }
     /// One great one on a spot, asleep until [`Game::wake`].
     pub fn great(&mut self, b: Breed, lvl: u32, spot: &str) {

@@ -207,12 +207,12 @@ impl Stretch for ThuNight {
             At::Bind => to("Threshold", "See the binder", "oona"),
             At::Avenue => to("Threshold", "They are waiting at the east gate", "east gate"),
             At::Mouth => to("The Archive", "Go down", "archive mouth"),
-            At::Ushers => to("The Archive", "You are being shown out", "archive aisle 2"),
+            At::Ushers => g.who_is_left(Goal::new("The Archive", "You are being shown out")),
             At::Drawers => to("The Archive", "The right order", DRAWERS[self.open.min(4)]).count(self.open as u32, 5),
             At::Registrar => Goal::new("The Archive", "The Registrar"),
             At::Oath => to("The Archive", "Read it", "oath"),
             At::Closing => to("The Archive", "Closing time", "archive out"),
-            At::Vantage => to("Outside", "Somebody famous", "archive mouth"),
+            At::Vantage => Goal::new("Outside", "Somebody famous").at(g.where_is(Who::Vantage)),
             At::Forge => to("Threshold", "Take it to Joss", "joss"),
         }
     }

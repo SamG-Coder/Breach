@@ -203,6 +203,8 @@ pub struct Hero {
     bored: f32,
     /// Who hurt the hero last.
     pub by: Option<Breed>,
+    /// The last place with dry feet.
+    dry: Vec3,
     /// Hangs there, wherever the ground may be.
     pub hang: bool,
     /// Not in the picture: we look through these eyes.
@@ -267,6 +269,7 @@ impl Hero {
             say: None,
             bored: 0.0,
             by: None,
+            dry: pos,
             hang: false,
             hidden: false,
             face: None,
@@ -320,8 +323,11 @@ pub fn walkable(w: &World, from: Vec3, to: Vec3) -> Result<(), Stop> {
         return Err(Stop::Edge);
     }
     let d = xz(to).distance(xz(from));
-    let rise = w.terrain.height(to.x, to.z) - w.terrain.height(from.x, from.z);
-    if f > from.y - 0.5 && rise > 1.15 * d && rise > 0.02 && w.terrain.normal(to.x, to.z).y < 0.70 {
+    let ground = w.terrain.height(to.x, to.z);
+    let rise = ground - w.terrain.height(from.x, from.z);
+    // On a bridge it does not matter how steep things are underneath.
+    let bridge = f > ground + 0.3;
+    if !bridge && f > from.y - 0.5 && rise > 1.15 * d && rise > 0.02 && w.terrain.normal(to.x, to.z).y < 0.70 {
         return Err(Stop::Cliff);
     }
     Ok(())
@@ -922,6 +928,16 @@ impl Game {
                     self.kick_dust(p, 4, 0.18, 0.9);
                 }
             }
+        }
+        let h = &mut self.hero;
+        // Knocked off a bridge: back to where there was something underfoot.
+        if h.ground && h.pos.y > -0.95 {
+            h.dry = h.pos;
+        } else if h.pos.y < -1.7 && !inside(h.pos) {
+            let (p, yaw) = (h.dry, h.yaw);
+            self.fx.sound("splash", p, 0.8);
+            self.hero.place(p, yaw);
+            self.hero.hurt = 0.5;
         }
         // Breathe the wading ripples.
         let h = &mut self.hero;

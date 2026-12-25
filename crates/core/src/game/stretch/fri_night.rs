@@ -185,7 +185,7 @@ impl Stretch for FriNight {
             At::Plan => Goal::new("World's End", "Keep him busy with the lamps"),
             At::Crowd => Goal::new("World's End", "Somebody else's light"),
             At::Stay => Goal::new("World's End", "Stay until morning"),
-            At::Dawn => Goal::new("World's End", "").at(g.spot("hal")),
+            At::Dawn => Goal::new("World's End", "He has something to ask").at(g.where_is(Who::Hal)),
             At::Fold => Goal::new("World's End", "There is something on the ground").at(g.spot("worlds end")),
         }
     }

@@ -157,8 +157,8 @@ impl Game {
             if f.hidden {
                 continue;
             }
-            // Nobody poses for an empty street.
-            if f.pos.distance(eye) > 160.0 && f.pos.distance(hero) > 160.0 {
+            // Nobody poses for an empty street. Whoever is on the way somewhere goes on all the same.
+            if f.pos.distance(eye) > 160.0 && f.pos.distance(hero) > 160.0 && f.way.is_empty() {
                 continue;
             }
             let near = f.pos.distance(hero);
@@ -191,6 +191,11 @@ impl Game {
             }
             let step = f.way.last().map_or(Vec3::ZERO, |g| flat(*g - f.pos).normalize_or(Vec3::ZERO));
             let before = near < 0.9 && step.dot(flat(hero - f.pos)) > 0.0;
+            // We stand where they were going. Then this is near enough.
+            if before && f.way.len() == 1 && flat(f.way[0] - f.pos).length() < 1.8 {
+                f.way.clear();
+                f.home = f.pos;
+            }
             let want = if f.way.is_empty() || before { 0.0 } else { f.pace };
             f.speed = damp(f.speed, want, 6.0, dt);
             if f.speed > 0.03 && step != Vec3::ZERO {

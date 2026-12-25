@@ -67,8 +67,17 @@ impl Stage {
         b.mesh.ink();
         (Stage::sketch(b.mesh), b.rig)
     }
+    /// Simpler versions for further away. Something as small and flat as a wing of paper may not get any
+    /// simpler; then it stays as it was.
     fn sketch(mut mesh: SkinMesh) -> SkinMesh {
-        mesh.sketch = SKETCH.map(|c| mesh.sketched(c));
+        let mut last = mesh.idx.clone();
+        mesh.sketch = SKETCH.map(|c| {
+            let s = mesh.sketched(c);
+            if !s.is_empty() && s.len() <= last.len() {
+                last = s;
+            }
+            last.clone()
+        });
         mesh
     }
     pub fn add(&mut self, k: Kind, made: (SkinMesh, Option<Rig>), lib: &mut Library) {

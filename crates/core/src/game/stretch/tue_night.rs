@@ -155,10 +155,11 @@ impl Stretch for TueNight {
     fn goal(&self, g: &Game) -> Goal {
         let to = |head: &'static str, t: &str, s: &str| Goal::new(head, t).at(g.spot(s));
         match self.at.at {
-            At::Town => to("Threshold", "See the smith about your weapon", "joss"),
+            At::Town => Goal::new("Threshold", "See the smith about your weapon").at(g.where_is(Who::Joss)),
             At::Queue => to("The Long Avenue", "Get in line", "avenue head"),
-            At::Quiet => to("Threshold", "Find whoever is shouting", "north gate"),
-            At::Hunt => to("Paperwood", "Follow the folded ones", "paperwood deep"),
+            At::Quiet => Goal::new("Threshold", "Find whoever is shouting").at(g.where_is(Who::Quiet)),
+            At::Hunt if g.left() > 0 => g.who_is_left(Goal::new("Paperwood", "Follow the folded ones")),
+            At::Hunt => to("Paperwood", "Deeper into the wood", "paperwood deep"),
             At::Dogear => Goal::new("Paperwood", "Dogear"),
             At::Cut => to("The Cut", "Take the short way home", "cut duel"),
             At::Duel => Goal::new("The Cut", "A man in a grey coat"),
