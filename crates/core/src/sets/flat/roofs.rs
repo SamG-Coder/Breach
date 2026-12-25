@@ -172,12 +172,12 @@ pub fn town() -> (Mesh, Mesh) {
     let h = |x: f32, z: f32, w: f32, d: f32, eave: f32, rise: f32, wall: u32, roof: u32| House { x, z, w, d, eave, rise, wall, roof };
     // Across the street. The gap is a side street with the tram in it.
     for q in [
-        h(-29.0, -15.0, 9.5, 9.0, -2.3, 3.3, 0xd9b89a, 0x7f8c98),
-        h(-19.2, -14.6, 9.4, 9.5, -1.7, 3.0, 0xe6d6b6, 0xb5654b),
-        h(-9.6, -14.5, 9.2, 10.0, -1.5, 0.0, 0xc9a98c, 0xb5654b),
-        h(4.3, -14.5, 9.6, 9.5, -2.6, 3.4, 0xe9dcc2, 0x8798a6),
-        h(14.0, -14.8, 9.0, 9.0, -1.9, 3.1, 0xd3c0a0, 0xc07a52),
-        h(23.6, -15.0, 9.6, 9.0, -2.4, 3.4, 0xbfc9c4, 0x8a5f58),
+        h(-29.0, -15.0, 9.5, 9.0, -4.6, 3.2, 0xd9b89a, 0x7f8c98),
+        h(-19.2, -14.6, 9.4, 9.5, -4.2, 3.1, 0xe6d6b6, 0xb5654b),
+        h(-9.6, -14.5, 9.2, 10.0, -3.0, 0.0, 0xc9a98c, 0xb5654b),
+        h(4.3, -14.5, 9.6, 9.5, -4.9, 3.3, 0xe9dcc2, 0x8798a6),
+        h(14.0, -14.8, 9.0, 9.0, -4.3, 3.1, 0xd3c0a0, 0xc07a52),
+        h(23.6, -15.0, 9.6, 9.0, -4.8, 3.4, 0xbfc9c4, 0x8a5f58),
     ] {
         q.build(&mut b, &mut l, &mut r, true);
     }
@@ -193,7 +193,7 @@ pub fn town() -> (Mesh, Mesh) {
             let c = x + wide * 0.5;
             if (c - gap).abs() > wide * 0.5 + 2.1 {
                 let flat = r.chance(0.28);
-                h(c, z + r.s() * 1.5, wide - 0.2, 10.0, -1.4 + 1.15 * k as f32 + r.range(-1.0, 2.2), if flat { 0.0 } else { r.range(2.6, 4.0) }, *r.pick(&walls), *r.pick(&roofs)).build(&mut b, &mut l, &mut r, false);
+                h(c, z + r.s() * 1.5, wide - 0.2, 10.0, -4.1 + 0.95 * k as f32 + r.range(-1.0, 1.4), if flat { 0.0 } else { r.range(2.6, 4.0) }, *r.pick(&walls), *r.pick(&roofs)).build(&mut b, &mut l, &mut r, false);
                 x += wide;
             } else {
                 x = if x < gap { (gap + 2.2).max(x + 1.0) } else { x + 1.0 };
@@ -235,7 +235,7 @@ fn side_street(b: &mut Builder, l: &mut Builder) {
 fn far_off(b: &mut Builder, l: &mut Builder, r: &mut Rng) {
     for _ in 0..34 {
         let (x, z) = (r.range(-150.0, 130.0), r.range(-230.0, -115.0));
-        let (w, h) = (r.range(6.0, 15.0), r.range(-2.0, 17.0));
+        let (w, h) = (r.range(6.0, 15.0), r.range(-3.0, 13.0));
         let c = [0xb8c0c6u32, 0xc9bda8, 0xa9b6bc, 0xd0c4b4][r.below(4)];
         block(b, v(x, (h - STREET) * 0.5, z), v(w, (h + STREET) * 0.5, w * 0.8), c);
         for i in 0..14 {
@@ -248,7 +248,7 @@ fn far_off(b: &mut Builder, l: &mut Builder, r: &mut Rng) {
         }
     }
     // The clock tower at the end of the side street.
-    let c = v(-9.6, 0.0, -138.0);
+    let c = v(-9.6, -5.5, -138.0);
     block(b, c + Vec3::Y * 1.0, v(3.0, 16.5, 3.0), 0xd9c6a4);
     block(b, c + Vec3::Y * 17.9, v(3.5, 0.5, 3.5), 0xcbb48c);
     b.with(tone(0x7fa894, 0.95));
@@ -274,19 +274,19 @@ fn far_off(b: &mut Builder, l: &mut Builder, r: &mut Rng) {
     l.pop();
     l.pop();
     // The firm: a slab of glass. On the fourteenth floor there is always one light on.
-    let c = v(19.0, 14.0, -205.0);
-    block(b, c, v(9.5, 14.0 + STREET, 7.0), 0x9db3bd);
-    for i in 0..19 {
-        b.with(tone(0xc9d8dc, 0.85)).cube(c + v(0.0, -26.0 + 2.9 * i as f32, 7.05), v(9.5, 0.28, 0.05), 0.0);
+    let (c, half) = (v(-24.0, 6.5, -205.0), 22.0);
+    block(b, c, v(9.5, half, 7.0), 0x9db3bd);
+    for i in 0..15 {
+        b.with(tone(0xc9d8dc, 0.85)).cube(c + v(0.0, 2.9 * i as f32 - 19.0, 7.05), v(9.5, 0.28, 0.05), 0.0);
     }
-    block(b, c + v(-3.0, 14.0 + STREET + 1.6, 0.0), v(3.6, 1.6, 3.0), 0x8fa4ad);
-    l.with(lit(0xffd48a, 2.2)).cube(c + v(3.4, 15.2, 7.15), v(1.3, 0.95, 0.05), 0.0);
+    block(b, c + v(-3.0, half + 1.6, 0.0), v(3.6, 1.6, 3.0), 0x8fa4ad);
+    l.with(lit(0xffd48a, 2.2)).cube(c + v(3.4, 17.3, 7.15), v(1.3, 0.95, 0.05), 0.0);
     for i in 0..9 {
-        l.with(lit(0xdfe9ff, 0.45)).cube(c + v(-7.6 + 1.9 * i as f32, 15.2, 7.12), v(0.75, 0.85, 0.04), 0.0);
+        l.with(lit(0xdfe9ff, 0.45)).cube(c + v(1.9 * i as f32 - 7.6, 17.3, 7.12), v(0.75, 0.85, 0.04), 0.0);
     }
     l.with(lit(0xff4a3a, 5.0));
     for x in [-5.0f32, -1.0] {
-        l.cube(c + v(x, 14.0 + STREET + 3.7, 2.0), v(0.34, 0.34, 0.34), 0.0);
+        l.cube(c + v(x, half + 3.7, 2.0), v(0.34, 0.34, 0.34), 0.0);
     }
     // Two cranes. There are always two cranes.
     for (x, z, h, a) in [(-46.0f32, -150.0f32, 27.0f32, 0.5f32), (52.0, -170.0, 31.0, 2.5)] {
@@ -302,13 +302,13 @@ fn far_off(b: &mut Builder, l: &mut Builder, r: &mut Rng) {
 /// A sign on the flat roof across the street. The bar itself is down at the corner; the sign is so that
 /// one can find the way home.
 fn noodles(b: &mut Builder, l: &mut Builder) {
-    let (c, h) = (v(-9.3, 0.85, -15.4), 0.92f32);
+    let (c, h) = (v(-9.3, -0.75, -15.4), 0.92f32);
     let wide = pen::width("NOODLES") * h;
     b.with(tone(0x6b6f7a, 0.72));
     for i in 0..5 {
         let x = c.x - wide * 0.5 + wide * i as f32 / 4.0;
-        b.timber(v(x, -1.5, c.z - 0.10), v(x, c.y + 0.80, c.z - 0.10), 0.07);
-        b.timber(v(x, -1.5, c.z - 1.3), v(x, c.y + 0.4, c.z - 0.12), 0.05);
+        b.timber(v(x, -3.0, c.z - 0.10), v(x, c.y + 0.80, c.z - 0.10), 0.07);
+        b.timber(v(x, -3.0, c.z - 1.3), v(x, c.y + 0.4, c.z - 0.12), 0.05);
     }
     for y in [-0.72f32, 0.0, 0.72] {
         b.timber(v(c.x - wide * 0.5 - 0.3, c.y + y, c.z - 0.06), v(c.x + wide * 0.5 + 0.3, c.y + y, c.z - 0.06), 0.05);

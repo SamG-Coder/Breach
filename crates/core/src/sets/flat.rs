@@ -93,9 +93,9 @@ const DAY: [Hour; 10] = [
     Hour { at: 0.0, sun: c(0.40, -0.80, 0.30), way: c(-0.40, 0.62, -0.72), key: c(0.13, 0.20, 0.38), glass: c(0.050, 0.070, 0.135), above: c(0.020, 0.026, 0.050), below: c(0.017, 0.018, 0.030), haze: c(0.036, 0.046, 0.095), town: 0.035 },
     Hour { at: 4.6, sun: c(0.60, -0.45, -0.60), way: c(-0.40, 0.62, -0.72), key: c(0.11, 0.17, 0.32), glass: c(0.050, 0.070, 0.135), above: c(0.020, 0.026, 0.050), below: c(0.017, 0.018, 0.030), haze: c(0.036, 0.046, 0.095), town: 0.035 },
     Hour { at: 5.6, sun: c(0.62, 0.02, -0.78), way: c(0.62, 0.20, -0.78), key: c(0.0, 0.0, 0.0), glass: c(0.34, 0.31, 0.42), above: c(0.062, 0.064, 0.090), below: c(0.056, 0.048, 0.056), haze: c(0.44, 0.33, 0.38), town: 0.24 },
-    Hour { at: 7.2, sun: c(0.52, 0.27, -0.81), way: c(0.50, 0.42, -0.76), key: c(5.0, 3.75, 2.50), glass: c(1.55, 1.62, 1.70), above: c(0.165, 0.185, 0.215), below: c(0.185, 0.155, 0.125), haze: c(0.90, 0.84, 0.78), town: 0.74 },
-    Hour { at: 9.8, sun: c(0.30, 0.62, -0.72), way: c(0.26, 0.66, -0.70), key: c(7.6, 6.7, 5.3), glass: c(2.60, 2.85, 3.05), above: c(0.245, 0.270, 0.300), below: c(0.310, 0.260, 0.200), haze: c(0.80, 0.93, 1.02), town: 1.0 },
-    Hour { at: 14.5, sun: c(-0.34, 0.66, -0.67), way: c(-0.30, 0.68, -0.67), key: c(6.6, 5.9, 4.7), glass: c(2.30, 2.50, 2.65), above: c(0.225, 0.245, 0.270), below: c(0.270, 0.228, 0.180), haze: c(0.82, 0.92, 0.98), town: 0.95 },
+    Hour { at: 7.2, sun: c(0.52, 0.27, -0.81), way: c(0.50, 0.42, -0.76), key: c(5.4, 3.95, 2.55), glass: c(1.75, 1.82, 1.90), above: c(0.190, 0.212, 0.245), below: c(0.225, 0.186, 0.148), haze: c(0.90, 0.84, 0.78), town: 0.74 },
+    Hour { at: 9.8, sun: c(0.30, 0.55, -0.78), way: c(0.24, 0.47, -0.85), key: c(8.4, 7.4, 5.7), glass: c(3.10, 3.35, 3.50), above: c(0.300, 0.325, 0.350), below: c(0.420, 0.345, 0.255), haze: c(0.80, 0.93, 1.02), town: 1.0 },
+    Hour { at: 14.5, sun: c(-0.34, 0.66, -0.67), way: c(-0.30, 0.60, -0.74), key: c(7.0, 6.2, 4.9), glass: c(2.60, 2.80, 2.95), above: c(0.255, 0.277, 0.300), below: c(0.330, 0.275, 0.210), haze: c(0.82, 0.92, 0.98), town: 0.95 },
     Hour { at: 17.6, sun: c(-0.55, 0.22, -0.80), way: c(-0.52, 0.34, -0.78), key: c(6.4, 3.7, 1.75), glass: c(1.45, 1.12, 0.82), above: c(0.150, 0.130, 0.140), below: c(0.190, 0.130, 0.085), haze: c(1.05, 0.74, 0.50), town: 0.70 },
     Hour { at: 19.0, sun: c(-0.62, 0.045, -0.78), way: c(-0.60, 0.20, -0.78), key: c(2.0, 0.78, 0.40), glass: c(0.62, 0.38, 0.42), above: c(0.062, 0.054, 0.086), below: c(0.060, 0.042, 0.050), haze: c(0.68, 0.34, 0.34), town: 0.30 },
     Hour { at: 20.4, sun: c(-0.62, -0.09, -0.78), way: c(-0.40, 0.62, -0.72), key: c(0.0, 0.0, 0.0), glass: c(0.115, 0.145, 0.285), above: c(0.032, 0.038, 0.072), below: c(0.026, 0.026, 0.042), haze: c(0.100, 0.115, 0.235), town: 0.085 },
@@ -280,10 +280,10 @@ pub fn draw(w: &World, eye: Vec3, air: &Air, list: &mut DrawList) {
         let burn = if awake > 1.5 { 1.0 } else { lerp(0.05, 0.15, 0.5 + 0.5 * (air.time * 1.4).sin()) };
         put("visor line", at.glow(burn));
         let p = AT + on(PERCH, furniture::PERCH + v(0.0, 0.05, 0.22));
-        lights.push(Light { size: 0.16, ..Light::new(p, lerp(1.6, 4.8, burn), COLD * 1.9 * burn) });
+        lights.push(Light { size: 0.12, ..Light::new(p, lerp(1.4, 3.6, burn), COLD * 0.80 * burn) });
         if burn > 0.5 {
             // Enough to find one's way to it across the room.
-            lights.push(Light { size: 0.8, ..Light::new(AT + v(-2.3, 0.9, 0.55), 4.6, COLD * 0.55 * burn) });
+            lights.push(Light { size: 0.9, ..Light::new(AT + v(-2.3, 0.9, 0.55), 4.2, COLD * 0.16 * burn) });
         }
     }
 
@@ -340,7 +340,7 @@ const SPOTS: [(&str, Vec3, Vec3); 19] = [
     // Cameras that show the place well, and what they look at.
     ("flat eye", c(3.25, 1.75, 2.35), c(-1.30, 0.85, -1.55)),
     ("flat eye dive", c(0.35, 1.25, -0.45), c(-2.75, 0.75, 1.15)),
-    ("flat eye bed", c(-0.95, 1.15, -1.55), c(-3.10, 0.70, 0.75)),
+    ("flat eye bed", c(-0.40, 1.12, -1.95), c(-3.00, 0.66, 0.70)),
 ];
 
 /// A flat piece of wall, seen from the side `n` points to, whichever way round its corners come.
@@ -366,8 +366,15 @@ fn open_to(mut m: Mesh, out: Vec3) -> Mesh {
     m
 }
 
+/// Distemper, put on with a wide brush. The marks are those of leather, drawn twenty times as large.
 fn limewash(c: u32) -> Mat {
-    Mat::hex(c, layer::PLASTER, 0.95).tint(1.06)
+    Mat::hex(c, layer::LEATHER, 0.95).tint(1.38)
+}
+fn brushed(mut m: Mesh, x: f32, y: f32) -> Mesh {
+    for v in m.verts.iter_mut().filter(|v| v.mat[0] & 31 == layer::LEATHER) {
+        v.uv = [v.uv[0] * x, v.uv[1] * y];
+    }
+    m
 }
 const LOW: u32 = 0x86a79f;
 const HIGH: u32 = 0xf0e7d3;
@@ -393,7 +400,7 @@ fn walls() -> Mesh {
     // The slopes, one of them with a hatch in it.
     let down = Vec3::new(0.0, -1.0, 1.0).normalize();
     let on = |x: f32, z: f32| v(x, roof(z), z);
-    let mut slope = |b: &mut Builder, x0: f32, x1: f32, z0: f32, z1: f32| face(b, down, &[on(x0, z0), on(x1, z0), on(x1, z1), on(x0, z1)]);
+    let slope = |b: &mut Builder, x0: f32, x1: f32, z0: f32, z1: f32| face(b, down, &[on(x0, z0), on(x1, z0), on(x1, z1), on(x0, z1)]);
     slope(&mut b, -W, d0, N, RIDGE);
     slope(&mut b, d0, d1, N + dt - KNEE, RIDGE);
     let [h0, h1, k0, k1] = HATCH;
@@ -455,6 +462,40 @@ fn walls() -> Mesh {
     line(w(-W, S), w(W, S), Vec3::NEG_Z, true);
     line(w(-W, N), w(d0, N), Vec3::Z, true);
     line(w(d1, N), w(W, N), Vec3::Z, true);
+    brushed(b.finish(), 0.045, 0.060)
+}
+
+/// A second skin a hand's breadth outside the first, so that no sun gets in at the corners.
+fn skin() -> Mesh {
+    let mut b = Builder::new();
+    b.with(paint(0x8a8578));
+    let [d0, d1, _, dt] = DORMER;
+    let [p0, p1, y0, y1] = PANE;
+    let [h0, h1, k0, k1] = HATCH;
+    let (o, e) = (0.07, 0.35);
+    // On the roof everything is moved out along its slope.
+    let on = |x: f32, z: f32| v(x, roof(z) + o * 0.707, z - o * 0.707);
+    let down = Vec3::new(0.0, -1.0, 1.0).normalize();
+    for (x0, x1, z0, z1) in [(-W - e, d0, N - e, RIDGE + e), (d0 - e, d1 + e, N + dt - KNEE + 0.02, RIDGE + e), (d1, h0, N - e, RIDGE + e), (h1, W + e, N - e, RIDGE + e), (h0 - e, h1 + e, N - e, k0), (h0 - e, h1 + e, k1, RIDGE + e)] {
+        face(&mut b, down, &[on(x0, z0), on(x1, z0), on(x1, z1), on(x0, z1)]);
+    }
+    face(&mut b, Vec3::NEG_Y, &[v(-W - e, TOP + o, RIDGE - 0.05), v(W + e, TOP + o, RIDGE - 0.05), v(W + e, TOP + o, S + e), v(-W - e, TOP + o, S + e)]);
+    for s in [-1.0f32, 1.0] {
+        let x = s * (W + o);
+        face(&mut b, Vec3::X * -s, &[v(x, -e, S + e), v(x, -e, N - o), v(x, KNEE + 0.03, N - o), v(x, TOP + 0.12, RIDGE), v(x, TOP + 0.12, S + e)]);
+    }
+    for (x0, x1) in [(-W - e, d0), (d1, W + e)] {
+        face(&mut b, Vec3::Z, &[v(x0, -e, N - o), v(x1, -e, N - o), v(x1, KNEE + 0.06, N - o), v(x0, KNEE + 0.06, N - o)]);
+    }
+    // The dormer: lid, cheeks, front.
+    let (back, front) = (N + dt - KNEE + 0.30, GLASS - 0.06);
+    face(&mut b, Vec3::NEG_Y, &[v(d0 - o, dt + o, front), v(d1 + o, dt + o, front), v(d1 + o, dt + o, back), v(d0 - o, dt + o, back)]);
+    for (x, n) in [(d0 - o, Vec3::X), (d1 + o, Vec3::NEG_X)] {
+        face(&mut b, n, &[v(x, -e, front), v(x, -e, back), v(x, dt + o, back), v(x, dt + o, front)]);
+    }
+    for (x0, x1, a, c) in [(d0 - o, p0, -e, dt + o), (p1, d1 + o, -e, dt + o), (d0, d1, -e, y0), (d0, d1, y1, dt + o)] {
+        face(&mut b, Vec3::Z, &[v(x0, a, front), v(x1, a, front), v(x1, c, front), v(x0, c, front)]);
+    }
     b.finish()
 }
 
@@ -471,10 +512,13 @@ fn boards() -> Mesh {
         while z > DORMER[2] {
             let long = r.range(1.1, 2.6) * if z == S { r.range(0.3, 1.0) } else { 1.0 };
             let end = (z - long).max(DORMER[2]);
-            let m = Mat { rough: 0.33, ..wood([0xb98a5c, 0xb08150, 0xc29465, 0xa97b4d][r.below(4)]) }.tint(r.range(0.93, 1.05));
-            b.with(m);
-            let (u, w0) = (r.f() * 7.0, r.f() * 5.0);
-            let q = [(x0, z), (x1, z), (x1, end + 0.0015), (x0, end + 0.0015)].map(|(x, z)| b.vert(v(x, 0.0, z), Vec3::Y, w(u + x - x0, w0 - z)));
+            let c = [0xc1925f, 0xb88955, 0xc99c6b, 0xb07f4e][r.below(4)];
+            // Most are plain; on one in six the grain shows.
+            let grain = r.chance(0.16);
+            let m = if grain { wood(c).tint(0.92) } else { Mat::hex(c, layer::LEATHER, 0.32).tint(1.36) };
+            b.with(Mat { rough: 0.33, ..m }.tint(r.range(0.94, 1.05)));
+            let (u, w0, kx, kz) = (r.f() * 7.0, r.f() * 5.0, if grain { 1.0 } else { 0.55 }, if grain { 1.0 } else { 0.055 });
+            let q = [(x0, z), (x1, z), (x1, end + 0.0015), (x0, end + 0.0015)].map(|(x, z)| b.vert(v(x, 0.0, z), Vec3::Y, w(u + (x - x0) * kx, w0 - z * kz)));
             b.quad_idx(q[0], q[1], q[2], q[3]);
             z = end;
         }
@@ -561,6 +605,7 @@ pub(crate) fn build(p: &mut Placer) {
     let back = Vec3::NEG_Z;
     let zero = (Vec3::ZERO, 0.0);
     fixed(p, "flat walls", walls(), zero);
+    fixed(p, "flat skin", skin(), zero);
     fixed(p, "flat floor", boards(), zero);
     fixed(p, "flat joinery", joinery(), zero);
     fixed(p, "flat bed", furniture::bed(), (c(-0.58, 0.0, -2.40), 0.0));

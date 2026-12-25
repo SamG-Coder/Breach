@@ -587,11 +587,8 @@ pub fn bed_sheet(wide: f32, long: f32) -> Mesh {
                 .collect()
         })
         .collect();
-    net(&mut b, &rows, &|_| Vec3::Z, true, &|i, j| {
-        // Small faded flowers, not quite in rows.
-        let f = hash01(i as i32, j as i32, 92);
-        cloth(if j == 13 { 0xb9c9c2 } else if f > 0.90 { 0xd9a08a } else if f > 0.84 { 0xa9bfa4 } else { 0xefe8d8 })
-    });
+    // Yellow once. There is a hem with two stripes at the bottom.
+    net(&mut b, &rows, &|_| Vec3::Z, true, &|_, j| cloth(if j == 11 || j == 12 { 0xd9917a } else { 0xf2e6c6 }));
     b.with(wood(0xc9a06a));
     for i in 0..=pegs {
         b.cube(v(wide * i as f32 / pegs as f32, 0.002, 0.0), v(0.006, 0.030, 0.009), 0.002);

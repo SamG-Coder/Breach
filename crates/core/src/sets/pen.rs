@@ -88,6 +88,13 @@ pub fn line(b: &mut Builder, text: &str, at: Vec2, h: f32, pen: f32) {
     }
 }
 
+/// Several lines under each other, the first one with its feet at `at`.
+pub fn write_block(b: &mut Builder, text: &[&str], at: Vec2, h: f32, step: f32, pen: f32) {
+    for (i, t) in text.iter().enumerate() {
+        line(b, t, at - Vec2::Y * step * i as f32, h, pen);
+    }
+}
+
 /// One straight stroke of the pen.
 pub fn bar(b: &mut Builder, p: Vec2, q: Vec2, half: f32) {
     let d = (q - p).normalize_or(Vec2::X) * half;
