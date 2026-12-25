@@ -1,191 +1,165 @@
 //! The save file: short lines of `key=value`, kept by the page.
 
 use super::data::*;
-use super::hero::{Act, Hero, Sheet};
-use super::spell::Spell;
-use super::story::{Beat, Story};
-use super::{aldovic::Aldovic, Game};
-use crate::math::*;
-use crate::world::in_crypt;
-use glam::Vec3;
+use super::flow::{part, ORDER};
+use super::hero::Sheet;
+use super::skills::{self, Skill};
+use super::week::Week;
+use super::Game;
 use std::collections::HashMap;
+
+/// Goes up when older files stop making sense.
+const VERSION: &str = "1";
 
 fn nums<T: ToString>(v: &[T]) -> String {
     v.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",")
-}
-fn clean(s: &str) -> String {
-    s.chars().filter(|c| !c.is_control() && *c != '|').collect()
 }
 
 impl Game {
     /// Hands the present state to the page.
     pub fn save(&mut self) {
-        // Nothing to come back to before the first steps, and whoever stands on the hill
-        // behind the title is nobody's hero.
-        if self.title_on || self.story.beat <= Beat::Sword || self.story.past.is_some() {
+        let d = self.store();
+        if d.is_empty() {
             return;
         }
-        let d = self.store();
-        let at = self.place_name();
+        let (at, p) = (self.place_name(), self.part());
+        let text = format!("{}: {}", p.under, p.title);
         self.emit(|j| {
-            j.str("e", "save").str("d", &d).str("at", at);
+            j.str("e", "save").str("d", &d).str("at", at).str("t", &text);
         });
     }
 
+    /// The present state as text. Nothing if there is nothing worth keeping: whoever is behind the
+    /// title is nobody.
     pub fn store(&self) -> String {
-        // What was before the story is not worth keeping.
-        if self.story.past.is_some() {
-            return String::new();
-        }
-        let (s, q) = (&self.sheet, &self.story);
+        let Some(at) = self.stretch.as_ref().filter(|_| !self.title_on).map(|s| s.keep()) else { return String::new() };
+        let s = &self.sheet;
+        let skills = s.skills.iter().map(|k| format!("{}:{}:{}:{}", k.key, k.lvl, k.good, k.uses)).collect::<Vec<_>>().join("|");
+        let arts = s.arts.iter().map(|a| a.unwrap_or("-")).collect::<Vec<_>>().join(",");
         let mut o = vec![
-            "v=1".to_string(),
-            format!("name={}", clean(&s.name)),
+            format!("v={VERSION}"),
+            format!("part={}", self.part().key),
+            format!("at={at}"),
             format!("lvl={}", s.lvl),
             format!("xp={}", s.xp),
             format!("points={}", s.points),
             format!("stats={}", nums(&s.stats)),
-            format!("gold={}", s.gold),
-            format!("items={}", nums(&s.items)),
-            format!("weapon={}", s.weapon),
-            format!("owned={}", s.owned),
+            format!("coin={}", s.coin),
+            format!("things={}", nums(&s.things)),
+            format!("tier={}", s.tier),
             format!("plus={}", s.plus),
-            format!("trinkets={}", s.trinkets),
+            format!("skills={skills}"),
+            format!("arts={arts}"),
             format!("kills={}", nums(&s.kills)),
-            format!("known={}", nums(&s.known)),
-            format!("titles={}", s.titles.iter().map(|t| clean(t)).collect::<Vec<_>>().join("|")),
-            format!("echoes={}", s.echoes.iter().map(|e| format!("{}:{}", e.0.key(), e.1)).collect::<Vec<_>>().join(",")),
-            format!("beat={}", q.beat.key()),
-            format!("count={}", q.count),
-            format!("flags={}", q.flags.iter().map(|t| clean(t)).collect::<Vec<_>>().join("|")),
-            format!("stones={}", q.stones),
-            format!("chests={}", q.chests),
-            format!("home={}", q.home),
-            format!("hour={:.2}", self.hour),
+            format!("titles={}", s.titles.join("|")),
+            format!("clock={:.3}", self.over.full),
             format!("mercy={:.2}", self.mercy),
             format!("harm={:.2}", self.harm),
-            format!("fate={}", self.fate.store()),
-            format!("others={}", self.others.store()),
-            format!("pos={:.2},{:.2},{:.2},{:.2}", self.hero.pos.x, self.hero.pos.y, self.hero.pos.z, self.hero.yaw),
         ];
-        for (i, x) in s.spells.iter().enumerate() {
-            if let Some(x) = x {
-                o.push(format!("spell{i}={}", clean(&x.store())));
-            }
-        }
+        o.extend(self.week.store());
         o.join("\n")
     }
 
     /// Goes on from a stored state. False if it makes no sense; then nothing has changed.
     pub fn restore(&mut self, text: &str) -> bool {
         let map: HashMap<&str, &str> = text.lines().filter_map(|l| l.split_once('=')).collect();
-        if map.get("v") != Some(&"1") {
-            return false;
-        }
-        let Some(mut beat) = map.get("beat").and_then(|b| Beat::from_key(b)) else { return false };
-        let num = |k: &str, or: u32| map.get(k).and_then(|v| v.parse::<u32>().ok()).unwrap_or(or);
-        let real = |k: &str, or: f32| map.get(k).and_then(|v| v.parse::<f32>().ok()).filter(|v| v.is_finite()).unwrap_or(or);
-        let list = |k: &str| -> Vec<f32> { map.get(k).map_or(vec![], |v| v.split(',').filter_map(|x| x.parse::<f32>().ok()).filter(|x| x.is_finite()).collect()) };
-        let words = |k: &str| -> Vec<String> { map.get(k).map_or(vec![], |v| v.split('|').filter(|x| !x.is_empty()).map(|x| x.to_string()).collect()) };
+        let get = |k: &str| map.get(k).copied().unwrap_or("");
+        let Some(i) = part(get("part")).filter(|_| get("v") == VERSION) else { return false };
+        let num = |k: &str, or: u32| get(k).parse::<u32>().unwrap_or(or);
+        let real = |k: &str, or: f32| get(k).parse::<f32>().ok().filter(|v| v.is_finite()).unwrap_or(or);
+        let list = |k: &str| -> Vec<u32> { get(k).split(',').filter_map(|x| x.parse().ok()).collect() };
         let mut s = Sheet {
-            name: map.get("name").map_or("Traveller".into(), |n| n.chars().take(18).collect()),
-            lvl: num("lvl", 1).clamp(1, 60),
+            lvl: num("lvl", 1).clamp(1, TOP),
             xp: num("xp", 0),
-            points: num("points", 0).min(400),
-            gold: num("gold", 0),
-            weapon: (num("weapon", 0) as usize).min(WEAPONS.len() - 1),
-            owned: num("owned", 1) | 1,
-            plus: num("plus", 0).min(5),
-            trinkets: num("trinkets", 0),
-            titles: words("titles"),
+            points: num("points", 0).min(200),
+            coin: num("coin", 0),
+            tier: (num("tier", 0) as usize).min(2),
+            plus: num("plus", 0).min(6),
+            titles: get("titles").split('|').filter(|t| !t.is_empty()).map(String::from).collect(),
             ..Sheet::default()
         };
         for (a, b) in s.stats.iter_mut().zip(list("stats")) {
-            *a = b.clamp(1.0, 200.0) as u32;
+            *a = b.clamp(1, 200);
         }
-        for (a, b) in s.items.iter_mut().zip(list("items")) {
-            *a = b.clamp(0.0, 9999.0) as u32;
+        for (a, b) in s.things.iter_mut().zip(list("things")) {
+            *a = b.min(999);
         }
         for (a, b) in s.kills.iter_mut().zip(list("kills")) {
-            *a = b.max(0.0) as u32;
+            *a = b;
         }
-        for (a, b) in s.known.iter_mut().zip(list("known")) {
-            *a = saturate(b);
+        for k in get("skills").split('|') {
+            let mut it = k.split(':');
+            let (Some(e), lvl, good, uses) = (it.next().and_then(skills::entry), it.next(), it.next(), it.next()) else { continue };
+            let n = |v: Option<&str>, or: u32| v.and_then(|v| v.parse().ok()).unwrap_or(or);
+            s.skills.push(Skill { key: e.key, lvl: n(lvl, 1).clamp(1, 3), good: n(good, 0), uses: n(uses, 0) });
         }
-        s.echoes = map
-            .get("echoes")
-            .map_or("", |v| v)
-            .split(',')
-            .filter_map(|e| {
-                let (b, l) = e.split_once(':')?;
-                let b = Breed::from_key(b).filter(|b| b.binds())?;
-                Some((b, l.parse::<u32>().ok()?.clamp(1, 60)))
-            })
-            .take(6)
-            .collect();
-        for (i, x) in s.spells.iter_mut().enumerate() {
-            *x = map.get(format!("spell{i}").as_str()).and_then(|v| Spell::load(v));
-        }
-        // Nothing has happened yet, so wake up once more.
-        if beat == Beat::Wake {
-            self.new_story(&s.name);
-            return true;
-        }
-        // The last fight starts again at the top of the stairs.
-        let p = list("pos");
-        let mut at = (p.len() == 4).then(|| (Vec3::new(p[0], p[1], p[2]), p[3]));
-        if (Beat::King..=Beat::End).contains(&beat) {
-            beat = Beat::Hall;
-            let q = self.world.spot("hall entry");
-            at = Some((q.pos, q.yaw));
+        for (a, k) in s.arts.iter_mut().zip(get("arts").split(',')) {
+            *a = skills::entry(k).filter(|e| e.art.is_some()).map(|e| e.key);
         }
         self.sheet = s;
-        let mut q = Story { beat, count: num("count", 0), flags: words("flags").into_iter().collect(), ..Story::default() };
-        q.stones = num("stones", 0);
-        q.chests = num("chests", 0);
-        q.home = (num("home", 0) as usize).min(self.world.waystones.len() - 1);
-        q.unlock();
-        self.story = q;
-        self.hour = real("hour", 9.0).rem_euclid(24.0);
+        self.week = Week::restore(&map);
+        (self.week.part, self.week.day) = (i, ORDER[i].day);
+        self.turn = None;
+        self.over = Default::default();
+        self.over.full = real("clock", 0.0).clamp(0.0, 1.0);
         self.mercy = real("mercy", 1.0).clamp(0.5, 2.5);
         self.harm = real("harm", 1.0).clamp(0.2, 2.0);
-        self.reset();
-        self.fate.forget();
-        self.fate.restore(map.get("fate").unwrap_or(&""));
-        self.others.forget();
-        self.others.restore(map.get("others").unwrap_or(&""));
-        self.settle_world();
-        let start = self.world.spot("start");
-        let (pos, yaw) = at.unwrap_or((start.pos, start.yaw));
-        let pos = if in_crypt(pos) || self.world.terrain.height(pos.x, pos.z) > -1.0 { Vec3::new(pos.x, self.world.floor(pos + Vec3::Y * 0.6), pos.z) } else { start.pos };
-        self.hero = Hero::new(&self.stage, &self.sheet, pos, yaw);
-        self.hero.go(Act::Free, 0.0);
-        self.hero.safe = 2.5;
-        self.hero.body.settle(&self.stage);
-        self.cam.jump(pos, yaw);
-        self.aldovic = Aldovic::new(pos + Vec3::Y * 1.8);
-        self.dead_t = 0.0;
+        self.region = "";
+        // The two bodies may have changed: whoever draws them has to hear of it.
+        self.show_bodies();
+        self.begin_part(i, get("at"));
         true
+    }
+
+    /// Has the page bake the two bodies that may change.
+    pub fn show_bodies(&mut self) {
+        for l in [self.week.you.clone(), self.week.avatar.clone()] {
+            self.emit(|j| {
+                j.str("e", "looks").str("slot", l.slot.key()).str("code", &l.code());
+            });
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::game::bout::real_world as game;
+    use super::super::staging::{field, run};
+    use super::*;
 
-    /// The page tells the core about the settings while the title is showing. That must never
-    /// put the figure on the hill in the place of somebody's story.
+    /// Every stretch can be put away and taken up again at each of its steps, and is the same then.
+    #[test]
+    fn a_week_can_be_put_away_anywhere() {
+        let mut g = field();
+        for (i, p) in ORDER.iter().enumerate() {
+            for step in p.steps {
+                g.jump_to(i, step);
+                run(&mut g, 0.1, &[]);
+                let text = g.store();
+                assert!(!text.is_empty(), "{} {step}: nothing to keep", p.key);
+                let at = text.lines().find(|l| l.starts_with("at=")).unwrap_or("").to_string();
+                assert!(g.restore(&text), "{} {step}", p.key);
+                let again = g.store();
+                let secs = |t: &str| t.lines().filter(|l| !l.starts_with("secs=")).map(String::from).collect::<Vec<_>>();
+                assert_eq!(secs(&text), secs(&again), "{} at {at}", p.key);
+            }
+        }
+    }
+
+    /// The page tells the core about the settings while the title is showing. That must never put
+    /// whoever is behind it in the place of somebody's week.
     #[test]
     fn the_title_never_saves() {
-        let mut g = game();
-        let saves = |g: &mut crate::game::Game| g.events().matches("\"e\":\"save\"").count();
-        saves(&mut g);
-        g.command("set ease 2");
-        assert_eq!(saves(&mut g), 1, "a story keeps how hard it is");
+        let mut g = field();
+        g.command("new");
+        run(&mut g, 0.2, &[]);
+        let saves = |g: &mut Game| g.events().matches("\"e\":\"save\"").count();
+        assert!(saves(&mut g) > 0, "a new week is kept");
         g.command("title 1");
-        for line in ["set ease 0", "set shake 1", "set hour 9", "settle", "pause 0"] {
+        for line in ["set ease 0", "set shake 1", "pause 0"] {
             g.command(line);
         }
+        run(&mut g, 1.0, &[]);
         assert_eq!(saves(&mut g), 0);
+        assert!(!g.restore("v=1\npart=nowhere"), "there is no such stretch");
     }
 }

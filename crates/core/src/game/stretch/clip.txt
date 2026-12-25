@@ -1,0 +1,4 @@
+# The clip on your phone. You are Vantage, and he is on duty.
+
+= clip hal lit
+hal: All lit. Good.
