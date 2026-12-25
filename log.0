@@ -1,18 +1,3 @@
-built   405.638835ms: 67 models, 22 placed
+built   71.683797ms: 64749 triangles, 44 joints
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-1 lights, 11 moving
-wrote .work/out/room0.png
-1 lights, 12 moving
-wrote .work/out/room1.png
-5 lights, 13 moving
-wrote .work/out/room2.png
-6 lights, 14 moving
-wrote .work/out/room3.png
-5 lights, 15 moving
-wrote .work/out/room4.png
-1 lights, 11 moving
-wrote .work/out/room5.png
-5 lights, 12 moving
-wrote .work/out/room6.png
-4 lights, 12 moving
-wrote .work/out/room7.png
+wrote .work/out/k1.png
