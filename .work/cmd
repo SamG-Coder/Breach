@@ -1,1 +1,1 @@
-shot looks .work/out/f%.png row=outfit:6-8 turn=0.4,1.9,3.4,5.0 shot=whole cols=6 zoom=1.05 -- row=outfit:9-10 turn=0.4,1.9,3.4,5.0 shot=whole cols=4 zoom=1.05 fast=1 warm=4
+shot who .work/out/lawn%.png who=nell at=0.0,2.7,1.44,1.22 size=960,540 fast=1 warm=4
