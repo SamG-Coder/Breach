@@ -1,0 +1,7 @@
+# The antechamber. Addie is a voice in the small print.
+
+= create addie read
+addie: You read it. Nobody reads it. I'm an Addendum. Addie, if you must.
+
+= create addie unread
+addie: You didn't read it, did you. Nobody does. I'm coming along anyway.

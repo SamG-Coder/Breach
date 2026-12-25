@@ -1,0 +1,37 @@
+# Tuesday, by day. The palm tingles.
+
+= tue_day dom early
+dom: You nod early. It's always early. Everybody does it at first.
+
+= tue_day dom
+dom (tired): Quarter end is Friday. Nobody panic before Thursday, please.
+
+= tue_day nell
+nell: *A sticky note: You looked as if you were winning something. Don't. They'll ask you again.*
+
+= tue_day gwen
+gwen: Next slide. Oh. That was the last one. I had more.
+
+= tue_day osman
+osman: Somebody got Served last night. In the game. Grey glove, big light. Poor devil.
+
+= tue_day tam
+tam (awe): Did you SEE the clip? Forty-seven seconds! Against HIM! Whoever that is has got nerves.
+
+= tue_day break nell
+nell (shy): One, two, three, and. The *and* is where they move. In meetings, too.
+! perk beat
+! thread pencil
+
+= tue_day break tam
+tam (happy): So the lamps have NUMBERS, and the numbers have GAPS, and the gaps are...
+tam: Sorry. Take the short version. It's nine pages.
+! perk wiki
+
+= tue_day break dom
+dom: One gets used to it. That is the sad part.
+! perk coffee
+
+= tue_day break gwen
+gwen: There. You're between the stapler and the plant. That's a good place.
+! perk list
