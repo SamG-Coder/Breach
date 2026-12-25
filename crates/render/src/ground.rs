@@ -1,6 +1,7 @@
 //! Terrain: a quadtree of identical patches whose vertices slide between levels
 //! of detail, so nothing pops.
 
+use crate::fold::Struck;
 use crate::frame::{Volume, CASCADES};
 use crate::gpu::*;
 use glam::{Vec2, Vec3};
@@ -30,8 +31,11 @@ pub struct Ground {
     /// Lowest and highest point of every node, per level.
     minmax: Vec<Vec<[f32; 2]>>,
     pipe: RenderPipeline,
+    /// The same, but one sees the back of it as well: land that tips up has one.
+    both: RenderPipeline,
     shadow: RenderPipeline,
     picked: Vec<(Node, Vec3, Vec3)>,
+    struck: bool,
     ranges: [Range<u32>; CASCADES + 1],
 }
 
@@ -96,13 +100,17 @@ impl Ground {
             VertexBufferLayout { array_stride: 8, step_mode: VertexStepMode::Vertex, attributes: &ga },
             VertexBufferLayout { array_stride: 32, step_mode: VertexStepMode::Instance, attributes: &na },
         ];
-        let pipe = g.pipeline(Pipe {
-            groups: &[group0, mats],
-            buffers: &buffers,
-            targets,
-            depth: Some((true, CompareFunction::Greater)),
-            ..Pipe::new("terrain", &m)
-        });
+        let face = |label, cull| {
+            g.pipeline(Pipe {
+                groups: &[group0, mats],
+                buffers: &buffers,
+                targets,
+                cull,
+                depth: Some((true, CompareFunction::Greater)),
+                ..Pipe::new(label, &m)
+            })
+        };
+        let (pipe, both) = (face("terrain", Some(Face::Back)), face("terrain, both sides", None));
         let shadow = g.pipeline(Pipe {
             groups: &[group0, mats, cascade],
             buffers: &buffers,
@@ -120,8 +128,10 @@ impl Ground {
             nodes: g.buffer("nodes", (MAX_NODES * 32) as u64, BufferUsages::VERTEX),
             minmax,
             pipe,
+            both,
             shadow,
             picked: Vec::new(),
+            struck: false,
             ranges: std::array::from_fn(|_| 0..0),
         }
     }
@@ -148,8 +158,9 @@ impl Ground {
     }
 
     /// Chooses patches for the camera and for every cascade that will be redrawn.
-    pub fn prepare(&mut self, g: &Gpu, cam: Vec3, view: &dyn Volume, beams: [Option<&dyn Volume>; CASCADES]) {
+    pub fn prepare(&mut self, g: &Gpu, cam: Vec3, struck: &[Struck], view: &dyn Volume, beams: [Option<&dyn Volume>; CASCADES]) {
         self.picked.clear();
+        self.struck = !struck.is_empty();
         let k = GRID / ((PATCH as usize) << (LEVELS - 1));
         for y in 0..k {
             for x in 0..k {
@@ -160,7 +171,7 @@ impl Ground {
         for (i, v) in std::iter::once(Some(view)).chain(beams).enumerate() {
             let start = out.len() as u32;
             if let Some(v) = v {
-                out.extend(self.picked.iter().filter(|(_, lo, hi)| v.aabb(*lo, *hi)).map(|p| p.0));
+                out.extend(self.picked.iter().filter(|(_, lo, hi)| v.aabb(*lo, *hi) || struck.iter().any(|s| s.touches(*lo, *hi))).map(|p| p.0));
             }
             self.ranges[i] = start..out.len().min(MAX_NODES) as u32;
         }
@@ -175,7 +186,7 @@ impl Ground {
     }
 
     pub fn draw(&self, p: &mut RenderPass) {
-        p.set_pipeline(&self.pipe);
+        p.set_pipeline(if self.struck { &self.both } else { &self.pipe });
         self.bind(p);
         p.draw_indexed(0..self.count, 0, self.ranges[0].clone());
     }

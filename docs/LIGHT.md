@@ -71,3 +71,30 @@ evening. Indoors the exposure stays put, so what you set is what you get.
 
 **What it costs.** One window is about 40 multiplications for a pixel: nothing next to the shadow of the sun. No pass, no
 texture, no difference on a phone.
+
+# Light at night, on the Marches
+
+**Small flames** go into `list.wicks`, all of them, in any order: the ninety lamps of the Avenue, two hundred lanterns in
+two hundred hands. The nearest twenty (eight on a phone) become real lights, the others only light what stands round them,
+and every one of them has a flame and a halo that can still be counted from the far end. Nobody sees the change.
+
+```rust
+list.wicks.push(Wick { burn: g.wicks[i], ..Wick::new(lamp.top(), 11.0, AMBER * 34.0) });   // a lamp of the Avenue
+list.wicks.push(Wick { size: 0.05, ..Wick::new(hand, 4.2, AMBER * 5.0) });                  // somebody's lantern
+```
+
+- `burn` runs from 0 (out) to 1. Let it go to 1.4 for a tenth of a second when a lamp catches.
+- `edge: 5.2` ends the light 5.2 m from the foot of the lamp, with a line on the ground that one can put one's toes on: the
+  place where the Blots stop on Monday. Use the same number for the rule. `Light` has it, too.
+- `list.lights` stays what it was, for everything else: fires, magic, the lamp on a desk.
+
+**A night without a moon** is `Env::dark`, 0 to 1. Moon, stars and the light of the sky go down to a tenth, people keep a
+thin cold edge, and only what carries a flame can really be seen. It never goes to black.
+
+**The crack** hangs over the east by itself, wherever the Marches are (`Env::breach`). `strength` 1 is every day, up to 2 when
+something is about to happen; `opening` is 0.36 and may go to 1; `pulse` falling from 1 to 0 sends a beat along its edges.
+At night it lights the clouds near it and, faintly, the ground. A splinter of the same sky is modelled with
+`Builder::shard(&cuts)`; its faces show the stars behind them, and move as one walks past.
+
+**Sunrise** needs nothing but the sun: `sun.y` from -0.27 (ink) by -0.16 (grey) and -0.06 (rose) to 0.04 (gold). For the end of
+the raid let the hour run from 4.6 to 6.4 in seventy seconds, with `clouds: 0.25`, and look east.

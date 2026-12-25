@@ -63,13 +63,3 @@ fn window_glint(w: Pane, p: vec3f, r: vec3f, rough: f32) -> f32 {
   let bars = mix(1.0, smoothstep(0.05 - soft, 0.05 + soft, bar), step(1.5, w.count) * sat(1.4 - soft * 2.5 / one));
   return smoothstep(soft, -soft, abs(x) - hw) * smoothstep(soft, -soft, y - hh) * bars;
 }
-/// The sky over whatever stands on the far side of a window, or nothing for the room itself.
-fn beyond(p: vec3f) -> vec3f {
-  var c = vec3f(0.0);
-  if (frame.street.x <= 0.0) { return c; }
-  for (var i = 0; i < i32(frame.room.y); i++) {
-    let w = pane(i);
-    if (dot(p - w.mid, w.into) < -0.02) { c = max(c, w.col * frame.street.x); }
-  }
-  return c;
-}

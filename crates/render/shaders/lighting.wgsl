@@ -1,9 +1,5 @@
 // Deferred lighting: one fullscreen pass over the G-buffer.
 
-struct Light {
-  pos: vec4f,   // xyz, radius of influence
-  col: vec4f,   // rgb intensity, source size
-};
 @group(1) @binding(0) var g_albedo: texture_2d<f32>;
 @group(1) @binding(1) var g_normal: texture_2d<f32>;
 @group(1) @binding(2) var g_mat: texture_2d<f32>;
@@ -12,7 +8,7 @@ struct Light {
 @group(1) @binding(5) var samp_cmp: sampler_comparison;
 @group(1) @binding(6) var ao_tex: texture_2d<f32>;
 @group(1) @binding(7) var<storage, read> lights: array<Light>;
-@group(1) @binding(8) var<storage, read> tiles: array<vec2u>;
+@group(1) @binding(8) var<storage, read> tiles: array<vec2u>;   // 9 and 10 are in lamp.wgsl
 
 // Joint bilateral upsample of half-resolution ambient occlusion.
 fn upsample_ao(px: vec2i, z: f32) -> f32 {
@@ -78,7 +74,7 @@ fn scan_glow(pos: vec3f) -> vec3f {
     let dir = normalize(ray);
     let behind = select(1.0, frame.room.x, frame.ambient.w > 0.5);
     if (behind <= 0.0) { return vec4f(frame.fog_col.rgb, 1.0); }
-    return vec4f(mix(frame.fog_col.rgb, clouds(sky_full(dir), dir), behind), 1.0);
+    return vec4f(mix(frame.fog_col.rgb, clouds(banks(breach(sky_full(dir), dir), dir), dir), behind), 1.0);
   }
   let ga = textureLoad(g_albedo, px, 0);
   let gn = textureLoad(g_normal, px, 0);
@@ -162,19 +158,14 @@ fn scan_glow(pos: vec3f) -> vec3f {
     c += sp * env_brdf(f0, rough, nv) * shiny * ao;
   }
 
-  // ---- Windows by day. Out in the street it is the sky itself.
-  let open = beyond(pos);
-  let street = lum(open) > 0.0;
-  if (street) { c += diff * open * (0.62 + 0.38 * n.y) * mix(ao3, vec3f(1.0), 0.35); }
-  for (var i = 0; i < i32(frame.room.y) && !street; i++) {
+  // ---- Windows by day, lamps, fires and magic: first all of it, then the paint
+  var sum = vec3f(0.0);
+  for (var i = 0; i < i32(frame.room.y); i++) {
     let w = pane(i);
-    let e = facing(daylight(w, pos), n);
-    c += diff * w.col * e * mix(ao3, vec3f(1.0), 0.35);
+    sum += w.col * facing(daylight(w, pos), n);
     // Drawn floors shine more than real ones.
     if (shiny > 0.01) { c += w.col * window_glint(w, pos, r, rough) * env_brdf(max(f0, vec3f(0.09)), rough, nv) * shiny * ao; }
   }
-
-  // ---- Lamps, fires and magic
   let tile = vec2u(v.uv * frame.tiles.xy);
   let mask = tiles[tile.y * u32(frame.tiles.x) + tile.x];
   for (var w = 0u; w < 2u; w++) {
@@ -185,18 +176,15 @@ fn scan_glow(pos: vec3f) -> vec3f {
       let li = lights[w * 32u + b];
       let to = li.pos.xyz - pos;
       let d2 = dot(to, to);
-      let rad = li.pos.w;
-      if (d2 > rad * rad) { continue; }
+      if (d2 > li.pos.w * li.pos.w) { continue; }
       let ld = to / sqrt(d2);
-      let win = sq(sat(1.0 - sq(d2 / (rad * rad))));
-      let att = win / (d2 + li.col.w * li.col.w + 0.05);
-      let nl = dot(n, ld);
-      let e = li.col.rgb * att;
-      let k = 0.12 + 0.88 * smoothstep(-0.15, 0.60, nl);
-      c += diff / PI * k * e * (0.45 + 0.55 * ao);
+      let e = li.col.rgb * lamplight(li, pos, n, d2);
+      sum += e * (0.12 + 0.88 * smoothstep(-0.15, 0.60, dot(n, ld))) / PI;
       if (shiny > 0.01) { c += spec(n, vdir, ld, max(rough, 0.18), f0) * e * ao * shiny; }
     }
   }
+  if (frame.folded.w > 0.5) { sum += textureLoad(lamp_sum, px, 0).rgb; }
+  c += diff * together(sum) * (0.45 + 0.55 * ao);
 
   c += shining(alb, emis);
   c = apply_fog(c, pos);

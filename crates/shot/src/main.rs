@@ -317,6 +317,7 @@ fn who(args: &[String]) {
                 center: Vec3::new(x, 1.0, 0.0),
                 radius: 2.5,
                 face: moods.get(i).copied().unwrap_or(mood),
+                ..Default::default()
             };
             let scale = if let Doll::Human(r) = doll { r.scale } else { 1.0 };
             let world = Mat4::from_scale_rotation_translation(Vec3::splat(scale), Quat::from_rotation_y(PI), Vec3::new(x, 0.0, 0.0));
@@ -391,8 +392,7 @@ fn who(args: &[String]) {
 
 /// One of the places off the map, alone and quickly: `place out%.png at=office eye=0,1.6,4 look=0,1.2,0`.
 /// Everything is measured from the place's own origin; several views are separated by `;`.
-/// `who=nell:-1,0,0.5,3.1;dom:...` puts people into it (x, y, z, yaw, and how high the seat is if they sit),
-/// `hour=10 storm=0 power=1 time=20` set the air, or `hour=8.3;18` a different one for every view.
+/// `who=nell:-1,0,0.5,3.1;dom:...` puts people into it (x, y, z, yaw), `hour=10 storm=0 power=1` set the air.
 /// `list=1` prints the named spots instead.
 fn set(args: &[String]) {
     let name = arg(args, "at").expect("at=office");
@@ -416,22 +416,21 @@ fn set(args: &[String]) {
         people.push((who, b.rig, nums(v)));
     }
     let size = arg(args, "size").map(nums).map_or((960, 540), |v| (v[0] as u32, v[1] as u32));
+    let num = |k: &str, d: f32| arg(args, k).map_or(d, |v| v.parse().unwrap());
     let (gpu, tex) = Headless::open(size);
     let target = tex.create_view(&Default::default());
-    let leaves = LeafAtlas::paint(256);
+    let leaves = LeafAtlas::paint(64);
     let mut r = Renderer::new(gpu, FORMAT, size, quality(args), &world.terrain, &leaves, &mut lib);
-    // One number for all views, or one for each.
-    let of = |k: &str, n: usize, d: f32| arg(args, k).map_or(d, |v| v.split(';').take(n + 1).last().unwrap().parse().unwrap());
+    let air = sets::Air { hour: num("hour", 10.0), storm: num("storm", 0.0), power: num("power", 1.0), time: 20.0 };
     let eyes: Vec<&str> = arg(args, "eye").unwrap_or("0,1.7,5").split(';').collect();
     let looks: Vec<&str> = arg(args, "look").unwrap_or("0,1.2,0").split(';').collect();
     for (n, e) in eyes.iter().enumerate() {
         let v = |s: &str| { let v = nums(s); at + Vec3::new(v[0], v[1], v[2]) };
         let (eye, look) = (v(e), v(looks.get(n).unwrap_or(looks.last().unwrap())));
-        let air = sets::Air { hour: of("hour", n, 10.0), storm: of("storm", n, 0.0), power: of("power", n, 1.0), time: of("time", n, 20.0) };
         let mut list = DrawList {
-            view: View { pos: eye, rot: look_rot(look - eye, Vec3::Y), fov: of("fov", n, 0.9) },
+            view: View { pos: eye, rot: look_rot(look - eye, Vec3::Y), fov: num("fov", 0.9) },
             env: sets::env(eye, &air).unwrap(),
-            time: air.time,
+            time: 20.0,
             dt: 1.0 / 60.0,
             cut: true,
             ..Default::default()
@@ -440,23 +439,11 @@ fn set(args: &[String]) {
         lamps.sort_by(|a, b| a.pos.distance_squared(eye).total_cmp(&b.pos.distance_squared(eye)));
         list.lights = lamps.iter().take(60).map(|l| l.light(1.0)).collect();
         list.props.extend(lamps.iter().take(60).filter_map(|l| world.flame(l, 1.0, eye, 20.0)));
-        sets::live(&world, eye, &air, &mut list);
-        // Things that a stretch would draw: a model that moves, where, and how clearly one sees it.
-        for m in arg(args, "move").unwrap_or("").split(';').filter(|m| !m.is_empty()) {
-            let (key, v) = m.split_once(':').expect("move=clip 0:x,y,z,yaw,clear");
-            let v = nums(v);
-            let mut i = Inst::new(at + Vec3::new(v[0], v[1], v[2]), v.get(3).copied().unwrap_or(0.0), 1.0);
-            i.par[1] = v.get(4).copied().unwrap_or(i.par[1]);
-            list.props.push((*world.moving.get(key).expect("nothing of that name moves here"), i));
-        }
         for (i, (who, rig, p)) in people.iter().enumerate() {
             let start = list.joints.len() as u32;
             let pos = at + Vec3::new(p[0], p[1], p[2]);
             let m = Mat4::from_scale_rotation_translation(Vec3::splat(rig.scale), Quat::from_rotation_y(p.get(3).copied().unwrap_or(0.0)), pos);
-            let s = rig.solve(&match p.get(4) {
-                Some(high) => perched(rig, *high / rig.scale, 4.0 + i as f32),
-                None => anim::bearing(rig, anim::Manner::of(*who), 4.0 + i as f32),
-            });
+            let s = rig.solve(&anim::bearing(rig, anim::Manner::of(*who), 4.0 + i as f32));
             rig.joints(&s, &m, &mut list.joints);
             let mut strings = Strings::default();
             strings.reset(rig, &s, &m);
@@ -478,6 +465,7 @@ fn set(args: &[String]) {
                 center: pos + Vec3::Y,
                 radius: 2.5 * rig.scale,
                 face: Mood::of(*who).still(),
+                ..Default::default()
             });
         }
         for i in 0..warm(args) {
@@ -490,24 +478,6 @@ fn set(args: &[String]) {
         }
         save(&args[1].replace("%", &n.to_string()), size.0, size.1, &read_back(&r.gpu, &tex));
     }
-}
-
-/// Sitting on something `high`: a chair, a stool at a bar.
-fn perched(rig: &rig::Rig, high: f32, time: f32) -> Pose {
-    let mut p = anim::sit(time);
-    let hips = rig.rest[rig::bone::HIPS as usize].y;
-    p.hips.y = (high + 0.095 - hips) / rig.leg_len();
-    p.hips.z = 0.0;
-    p.torso.x = 0.06;
-    p.lean.x = 0.0;
-    p.head.x = 0.02;
-    // Whoever cannot reach the floor finds a rail.
-    let rail = (high - 0.47).max(0.0);
-    for s in 0..2 {
-        p.foot[s].y += rail;
-        p.foot[s].z = if rail > 0.0 { -0.30 } else { -0.44 };
-    }
-    p
 }
 
 /// Models of the world, each by itself: `props out%.png what=cart,barrel,57 yaw=0.6 pitch=-0.25 zoom=1`.
@@ -631,6 +601,7 @@ fn reel(args: &[String]) {
                 center: Vec3::new(x, 1.0, 0.0),
                 radius: 3.0,
                 face: Expression::default(),
+                ..Default::default()
             };
             let place = |scale: f32, turn: f32| Mat4::from_scale_rotation_translation(Vec3::splat(scale), Quat::from_rotation_y(PI + yaw + turn), Vec3::new(x, 0.0, 0.0));
             match &doll {

@@ -1,6 +1,6 @@
 // Light shafts: marches the shadow map through the air at half resolution.
 
-struct Light { pos: vec4f, col: vec4f };
+struct Light { pos: vec4f, col: vec4f, more: vec4f };
 @group(1) @binding(0) var g_depth: texture_depth_2d;
 @group(1) @binding(1) var shadow_map: texture_depth_2d_array;
 @group(1) @binding(2) var samp_cmp: sampler_comparison;
@@ -70,7 +70,7 @@ struct Light { pos: vec4f, col: vec4f };
     let k = clamp(dir.y / 7.0, -0.02, 1.0);
     let depth = select((1.0 - exp(-k * dist)) / k, dist, abs(k) < 1e-4);
     let veil = 1.0 - exp(-max(depth - 5.0, 0.0) * 0.013);
-    col += irradiance(vec3f(0.0, 1.0, 0.0)) / PI * veil * night * 0.26;
+    col += irradiance(vec3f(0.0, 1.0, 0.0)) / PI * veil * night * 0.26 * (1.0 - 0.7 * frame.breach.w);
   }
 
   // Halo around each lamp: closed-form scattering for a point light in even fog.
@@ -86,7 +86,7 @@ struct Light { pos: vec4f, col: vec4f };
     let a0 = atan(-b / h);
     let a1 = atan((dist - b) / h);
     let win = sq(sat(1.0 - h2 / (rad * rad)));
-    col += li.col.rgb * (a1 - a0) / h * win * select(0.0011, 0.0013, indoor) * frame.room.z;
+    col += li.col.rgb * (a1 - a0) / h * win * select(0.0011, 0.0013, indoor) * frame.room.z * li.more.y;
   }
   return vec4f(col, 1.0);
 }
