@@ -1,1 +1,1 @@
-shot place .work/out/c%.png at=archive 'eye=-8.3,2.3,-2.4;0,2.2,-20.5;0.9,2.0,-114.6;12.5,8.6,-87.5;-4.6,2.3,-70.5' 'look=-8.2,2.6,-30;0,5.4,-32;0,1.1,-117.6;-6,2.2,-108;-4.9,1.7,-78.8' fast=1 warm=4
+cg test -- every_shader a_piece_tips frustum cascades

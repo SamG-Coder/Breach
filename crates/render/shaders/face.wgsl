@@ -24,6 +24,8 @@ struct Actor {
   seat: vec4f,     // middle of the head in the body, size of the head
   // What pours off it.
   aura: vec4f,     // colour, reach
+  cracks: vec4f,   // light in the cracks: colour, how far they have run
+  stuff: vec4f,    // how much of it is paper, how big it is
 };
 
 struct Drawn {

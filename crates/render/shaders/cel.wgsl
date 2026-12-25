@@ -6,7 +6,7 @@ struct Figure {
   alb: vec3f,
   n: vec3f,
   kind: u32,     // 0 cloth and metal, 2 skin, 3 hair
-  extra: f32,    // skin: eyeball, hair: ring of light
+  extra: f32,    // skin: eyeball, hair: ring of light, the rest: how much light goes through
   rough: f32,
   metal: f32,    // on skin: it is a face
   ao: f32,
@@ -22,7 +22,8 @@ fn cel(f: Figure, pos: vec3f, vdir: vec3f, uv: vec2f, px: vec2f, z: f32) -> vec3
   let metal = select(0.0, f.metal, f.kind == 0u);
   let right = frame.cam_right.xyz;
   let up = frame.cam_up.xyz;
-  let sky = irradiance(normalize(vec3f(f.n.x * 0.3, 1.0, f.n.z * 0.3)));
+  // In a room they stand in the middle of it all, between the ceiling and the floor.
+  let sky = irradiance(normalize(vec3f(f.n.x * 0.3, select(1.0, 0.2, frame.room.w > 0.5), f.n.z * 0.3)));
   let open = border(f.ao, 0.46, 0.05);
 
   // ---- In the sun or not
@@ -112,6 +113,8 @@ fn cel(f: Figure, pos: vec3f, vdir: vec3f, uv: vec2f, px: vec2f, z: f32) -> vec3
     shade = mix(shade, glint * dim, f.extra * 0.40 * open);
   }
   var c = mix(shade, light, lit) / PI;
+  // Paper: the sun comes through from behind, and where it does the sheet is warm.
+  if (f.kind == 0u && f.extra > 0.0) { c += f.alb * vec3f(1.0, 0.84, 0.62) * sun * f.extra * smoothstep(-0.05, 0.35, dot(-f.n, l)) * 0.42 / PI; }
 
   // ---- Edge: a line of light, equally wide all round, where nothing lies close behind.
   let m = vec2f(dot(f.n, right), -dot(f.n, up));
@@ -122,8 +125,25 @@ fn cel(f: Figure, pos: vec3f, vdir: vec3f, uv: vec2f, px: vec2f, z: f32) -> vec3
   let behind = sat(dot(-vdir, l));
   let glow = sun * toward * (0.16 + 0.55 * behind) * mix(0.35, 1.0, lit) + sky * 0.22 * sat(f.n.y * 0.6 + 0.6);
   c += (f.alb * 0.55 + peak * 0.25 + 0.10) * glow * edge * (1.0 + 2.0 * f.rim) * (1.0 - f.extra * f32(face)) / PI;
+  // On a night without a moon one still sees where somebody ends.
+  c += vec3f(0.055, 0.090, 0.260) * on_screen() * frame.breach.w * edge * 0.55;
   // Whoever shines by themselves does it here.
   c += sky * max(f.rim - 0.03, 0.0) * border(1.0 - max(dot(f.n, vdir), 0.0), 0.62, 0.08) * 0.35 / PI;
+
+  // ---- Windows by day: a light side, a dark side, and a border between them like the sun's
+  for (var i = 0; i < i32(frame.room.y); i++) {
+    let w = pane(i);
+    let arrow = daylight(w, pos);
+    let share = length(arrow);
+    if (share < 1e-4) { continue; }
+    let nl = dot(f.n, arrow / share);
+    let k = mix(0.30, 1.0, border(nl, 0.06, 0.05) * mix(0.55, 1.0, open));
+    var paint = f.alb;
+    // Right beside the border skin is warmest.
+    if (f.kind == 2u) { paint *= mix(vec3f(1.05, 0.84, 0.78), vec3f(1.0), max(border(nl, 0.16, 0.05), f.extra)); }
+    c += paint * w.col * share * k;
+    c += (f.alb * 0.5 + 0.1) * edge * sat(nl + 0.2) * w.col * share * 0.8;
+  }
 
   // ---- Lamps, fires and magic
   let tile = vec2u(uv * frame.tiles.xy);
@@ -138,8 +158,7 @@ fn cel(f: Figure, pos: vec3f, vdir: vec3f, uv: vec2f, px: vec2f, z: f32) -> vec3
       let d2 = dot(to, to);
       let rad = li.pos.w;
       if (d2 > rad * rad) { continue; }
-      let win = sq(sat(1.0 - sq(d2 / (rad * rad))));
-      let att = win / (d2 + li.col.w * li.col.w + 0.35);
+      let att = lamplight(li, pos, vec3f(0.0), d2 + 0.30);
       let nl = dot(f.n, to / sqrt(d2));
       // A light that is there for the ground would paint a figure in its colour: thin rim only.
       let own = select(1.0, 0.10, li.col.w < 0.0);
