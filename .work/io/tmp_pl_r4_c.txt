@@ -1,0 +1,6 @@
+crane=fly 0.0;fly 0.25;fly 0.5;fly 0.75  gap=0.36  up=0.30  at=0.5,1.0,0.62,0.30;3.0,1.0,0.62,0.30
+crane=glide;sit;bristle;bow  gap=0.36  up=0.30  scars=4  stamped=1  at=0.5,1.0,0.62,0.30
+crane=sit;fly 0.2  gap=0.42  up=0.30  scars=4  crooked=1  at=0.4,0.8,0.62,0.30
+crane=lantern  up=0.60  at=0.7,0.9,0.75,0.42
+crane=shield  up=1.0  at=0.5,1.9,1.2,1.0;3.4,1.9,1.2,1.0
+crane=kite  up=1.4  at=0.6,4.4,1.6,2.0;2.6,4.4,1.6,2.0

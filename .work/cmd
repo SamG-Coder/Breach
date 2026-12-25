@@ -1,1 +1,1 @@
-shot place .work/out/tr_e%.png at=tram size=960,540 fast=1 'eye=0.15,1.6,-5.2;-0.62,1.45,-5.0;0.95,1.45,-1.35' 'look=0,1.2,4;3.4,1.1,-4.3;-0.98,1.10,-0.2' 'hour=8.33;18.08;18.08' 'storm=0;0;0' 'time=12;32;2' 'who=you:-0.98,0,-0.19,0,0.46;nell:0.96,0,0.62,1.5708,0.46' warm=4
+shot row .work/out/c%.png jobs=.work/io/tmp_pl_r4_c.txt size=960,540 fast=1 warm=4
