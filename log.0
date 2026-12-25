@@ -1,34 +1,8 @@
-Person(Passer0) 148.376224ms: 74604 triangles, 28 joints
-Person(Passer1) 88.529452ms: 48774 triangles, 145 joints
-Person(Passer2) 131.047784ms: 69792 triangles, 43 joints
-Person(Passer3) 127.530048ms: 68324 triangles, 105 joints
-Person(Passer4) 137.717628ms: 73304 triangles, 43 joints
-Person(Passer5) 102.282298ms: 50284 triangles, 74 joints
-Person(Oona) 200.973942ms: 79162 triangles, 91 joints
-Person(Joss) 306.07893ms: 128044 triangles, 43 joints
-Gear(TinyHammer) 325.08µs: 498 triangles, 1 joints
-Person(Quince) 253.215442ms: 101378 triangles, 108 joints
-Person(Pym) 210.066907ms: 76240 triangles, 75 joints
-Person(Carter) 209.405094ms: 105290 triangles, 81 joints
-Gear(Lantern) 499.728µs: 756 triangles, 1 joints
-Gear(Long0) 712.087µs: 1100 triangles, 1 joints
-Gear(Long0Cut) 777.51µs: 1204 triangles, 1 joints
-Gear(Long1) 1.019214ms: 1648 triangles, 1 joints
-Gear(Long2) 1.415377ms: 2402 triangles, 1 joints
-Gear(Pen) 1.355836ms: 2234 triangles, 1 joints
-Gear(Vantage) 3.266244ms: 5886 triangles, 1 joints
-Gear(Knocker) 3.701771ms: 6468 triangles, 1 joints
-Gear(Twin0) 713.349µs: 1224 triangles, 1 joints
-Gear(Twin0Cut) 732.395µs: 1272 triangles, 1 joints
-Gear(Twin1) 1.099094ms: 1886 triangles, 1 joints
-Gear(Twin2) 1.108902ms: 1818 triangles, 1 joints
-Gear(Card) 677.152µs: 834 triangles, 1 joints
-Gear(Glove) 26.628774ms: 8122 triangles, 1 joints
-Gear(Stub) 713.439µs: 1166 triangles, 1 joints
+Person(Hal) 245.440187ms: 140052 triangles
+Person(Avatar) 103.20925ms: 55960 triangles
+Gear(Lamppole) 4.000635ms: 8704 triangles
+Gear(Long0) 810.635µs: 1656 triangles
+Gear(Lantern) 715.361µs: 1142 triangles
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/t00.png
-wrote .work/out/t01.png
-wrote .work/out/t02.png
-wrote .work/out/t03.png
-wrote .work/out/t04.png
-wrote .work/out/t05.png
+wrote .work/out/d-dark.png
+wrote .work/out/d-ramp.png
