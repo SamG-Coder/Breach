@@ -12,6 +12,8 @@ struct Ring {
 @group(2) @binding(2) var<storage, read_write> args: Args;
 
 fn off_screen(p: vec3f, r: f32) -> bool {
+  // Land that is being folded away may have taken it anywhere.
+  if (frame.folded.x > 0.5) { return false; }
   let q = p - frame.cam.xyz;
   let z = dot(q, frame.cam_fwd.xyz);
   if (z < -r) { return true; }

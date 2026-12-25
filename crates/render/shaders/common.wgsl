@@ -40,6 +40,14 @@ struct Frame {
   impact_col: vec4f,         // its colour, w = how bright the player wants the picture
   lens: vec4f,               // for scenes: sharp this far away, how much the rest blurs, depth of the sharp part, 1 if nothing fades before it
   hero: vec4f,               // the hero's chest, and how much of whatever stands before it thins out
+  room: vec4f,               // indoors: how much of the sky stands behind the openings, how many windows, how much the air catches the light of lamps, 1 if the floor gives light of its own
+  windows: array<vec4f, 12>, // three for each: middle and half width, way into the room and half height, colour and how many side by side
+  breach: vec4f,             // the crack in the sky: strength, opening, beat along its edges; w = how dark a night is in which only lamps show anything
+  blow: vec4f,               // a heavy blow: how far away whoever is hit stands, radius of the blank middle, 1 if flashes hurt; w = how much of the picture is a memory
+  folded: vec4f,             // how many pieces of the land are being folded away, nothing, how many strokes of the eraser there are, 1 if small flames have been added up
+  folds: array<vec4f, 18>,   // three for each: hinge and half its length, way across and how far, cosine, sine and 1 if gone
+  rubs: array<vec4f, 16>,    // two for each: from and to, then width and press
+  dawn: vec4f,               // how much of a sunrise there is, how far it has got (1 grey, 2 rose, 3 gold), what 1 on the screen is worth
 };
 
 @group(0) @binding(0) var<uniform> frame: Frame;
@@ -128,6 +136,12 @@ fn velocity(cur: vec4f, prev: vec4f) -> vec2f { return clip_uv(cur) - clip_uv(pr
 
 // ---- Sky ------------------------------------------------------------------
 
+// The middle of the crack in the sky (breach.wgsl), and the light along its edges.
+const RIFT: vec3f = vec3f(0.84685, 0.52505, 0.08469);
+const RIFT_AZ: f32 = 1.47112;
+const CYAN: vec3f = vec3f(0.212, 0.791, 1.000);
+const VIOLET: vec3f = vec3f(0.392, 0.262, 1.000);
+
 const R_GROUND: f32 = 6360.0;
 const R_TOP: f32 = 6460.0;
 
@@ -203,6 +217,7 @@ fn stroke(q: vec2f, turns: f32, a: f32, b: f32) -> f32 {
   return length(q - d * clamp(dot(q, d), a, b));
 }
 fn opening(q: vec3f) -> f32 {
+  if (frame.window.w <= 0.0) { return 1.0; }
   if (q.z <= 0.0) { return 0.0; }
   let r = length(q.xy);
   let w = 0.006 + q.z * 0.0007;
@@ -238,7 +253,7 @@ fn apply_fog(col: vec3f, pos: vec3f) -> vec3f {
 const CLOUDS: i32 = 26;
 fn clouds(back: vec3f, dir: vec3f) -> vec3f {
   let cover = frame.moon_dir.w;
-  if (dir.y < -0.06 || frame.ambient.w > 0.5) { return back; }
+  if (dir.y < -0.06 || (frame.ambient.w > 0.5 && frame.room.x <= 0.0)) { return back; }
   let night = frame.sun_dir.w;
   let t = frame.cam.w;
   let l = frame.light_dir.xyz;
@@ -259,6 +274,9 @@ fn clouds(back: vec3f, dir: vec3f) -> vec3f {
   let px = frame.cam_up.w * 2.0 * frame.size.w;
   let along = dot(l, vec3f(side.z, 0.0, -side.x));
   let sun = normalize(vec3f(along, l.y + 0.30, -dot(l, side)));
+  // At night the crack is their lamp, too: whatever hangs near it has a cold edge.
+  let rift = normalize(vec3f(dot(RIFT, vec3f(side.z, 0.0, -side.x)), RIFT.y, 0.25 - dot(RIFT, side)));
+  let rift_col = mix(CYAN, VIOLET, 0.35) * night * min(frame.breach.x, 1.5) * smoothstep(0.30, 0.95, dot(dir, RIFT)) * 0.85;
   for (var i = 0; i < CLOUDS; i++) {
     let f = f32(i);
     let k = f / f32(CLOUDS - 1);
@@ -268,10 +286,19 @@ fn clouds(back: vec3f, dir: vec3f) -> vec3f {
     let grow = smoothstep(g.x * 0.75, g.x * 0.75 + 0.22, cover);
     if (grow <= 0.0) { continue; }
     let foot = mix(0.055, 0.46, k * k) + 0.06 * h.y;
-    let w = mix(0.24, 0.46, h.x) * mix(1.20, 0.70, k) * mix(0.4, 1.0, grow);
+    let size = mix(0.24, 0.46, h.x) * mix(1.20, 0.70, k) * mix(0.4, 1.0, grow);
+    if (el <= foot || el >= foot + size) { continue; }
+    // They drift, and before the crack they part: it would not let anything lie in front of it.
+    var at = f * 2.39996 + t * mix(0.0004, 0.0012, k) - RIFT_AZ;
+    at -= TAU * round(at / TAU);
+    let shy = sat(frame.breach.x);
+    // Whoever has to change sides melts away and gathers again over there.
+    let whole = mix(1.0, smoothstep(0.02, 0.14, abs(at)), shy);
+    at += sign(at) * 0.60 * shy * exp(-sq(at / 0.42));
+    let w = size * (0.25 + 0.75 * whole);
     let y = (el - foot) / w;
-    if (y <= 0.0 || y >= 1.0) { continue; }
-    var x = az - f * 2.39996 - t * mix(0.0004, 0.0012, k);
+    if (y >= 1.0 || whole <= 0.0) { continue; }
+    var x = az - RIFT_AZ - at;
     x = (x - TAU * round(x / TAU)) * cos(foot + 0.12) / w;
     if (abs(x) >= 1.0) { continue; }
     let turn = select(-1.0, 1.0, g.y > 0.5);
@@ -285,6 +312,7 @@ fn clouds(back: vec3f, dir: vec3f) -> vec3f {
     p = mix(p, light, smoothstep(0.54, 0.61, d));
     // Against the light the rims burn.
     p += warm * 0.55 * toward * smoothstep(0.75, 0.52, s.a);
+    p += rift_col * smoothstep(0.40, 0.47, dot(n, rift) + (s.z - 0.5) * 0.3);
     // The foot melts into the haze, and so does distance.
     p = mix(p * unit, air, (1.0 - k) * 0.42 + 0.50 * smoothstep(0.30, 0.02, y));
     c = mix(c, p, a);
