@@ -1,10 +1,58 @@
-built   26.150426ms: 96 models, 47 placed, 0 lamps
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/st_c0.png
-wrote .work/out/st_c1.png
-wrote .work/out/st_c2.png
-wrote .work/out/st_c3.png
-wrote .work/out/st_c4.png
-wrote .work/out/st_c5.png
-wrote .work/out/st_c6.png
-wrote .work/out/st_c7.png
+error: use of `Some(x).filter(|_| predicate)`
+   --> crates/core/src/body.rs:475:92
+    |
+475 |                 let next = if here + 1 < first + s.strings.len() { Some(here + 1) } else { Some(first).filter(|_| s.wrap) };
+    |                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: this change will alter the order in which the condition and the value are evaluated
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#some_filter
+    = note: `-D clippy::some-filter` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::some_filter)]`
+help: consider using `bool::then_some` instead
+    |
+475 -                 let next = if here + 1 < first + s.strings.len() { Some(here + 1) } else { Some(first).filter(|_| s.wrap) };
+475 +                 let next = if here + 1 < first + s.strings.len() { Some(here + 1) } else { s.wrap.then_some(first) };
+    |
+
+error: using `chunks_exact` with a constant chunk size
+    --> crates/core/src/city.rs:1425:19
+     |
+1425 |     for t in tris.chunks_exact(3) {
+     |                   ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<3>().0`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+     = note: `-D clippy::chunks-exact-to-as-chunks` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::chunks_exact_to_as_chunks)]`
+
+error: use of `Some(x).filter(|_| predicate)`
+   --> crates/core/src/game/places.rs:530:17
+    |
+530 |             .or(Some(self.aldovic.pos).filter(|_| self.aldovic.speaking()));
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: this change will alter the order in which the condition and the value are evaluated
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#some_filter
+help: consider using `bool::then_some` instead
+    |
+530 -             .or(Some(self.aldovic.pos).filter(|_| self.aldovic.speaking()));
+530 +             .or(self.aldovic.speaking().then_some(self.aldovic.pos));
+    |
+
+error: using `chunks_exact` with a constant chunk size
+   --> crates/core/src/mesh.rs:300:27
+    |
+300 |         for t in self.idx.chunks_exact(3) {
+    |                           ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<3>().0`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+
+error: using `chunks_exact` with a constant chunk size
+   --> crates/core/src/mesh.rs:321:27
+    |
+321 |         for t in self.idx.chunks_exact(3) {
+    |                           ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<3>().0`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+
+error: could not compile `breach-core` (lib) due to 5 previous errors
+error: could not compile `breach-core` (lib) due to 5 previous errors
