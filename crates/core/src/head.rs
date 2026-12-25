@@ -52,6 +52,67 @@ pub struct Face {
     pub glow: f32,
     /// Colour inside long ears, if it is not that of blood.
     pub inner: Option<u32>,
+    /// The colours lines are drawn in on this skin. Nothing: what its own colour asks for.
+    pub ink: Option<Ink>,
+    /// The left eye, if it has a colour of its own.
+    pub odd: Option<[u32; 2]>,
+    /// How far the upper lids hang by nature, and how far the lower ones are drawn up.
+    pub droop: f32,
+    pub squint: f32,
+    /// The fold over the lids: 1 as usual, 0 none.
+    pub fold: f32,
+    /// Lashes: 0 as `grace` says, 1 a plain stroke, 2 with points, 3 with points below as well.
+    pub points: u8,
+    /// 1 a cut goes through one of the brows, 2 one is always raised.
+    pub quirk: u8,
+    /// How full the lips are, 1 being usual; one corner of the mouth up; a tooth that shows.
+    pub full: f32,
+    pub smirk: f32,
+    pub fang: bool,
+    /// Width of the nose, 1 being usual, and its back: over 0 it has a hump, below it is hollow.
+    pub broad: f32,
+    pub bridge: f32,
+    /// Corners of the jaw: 0 as usual, 1 square, -1 none at all.
+    pub square: f32,
+    /// Cheeks: 1 round, -1 hollow.
+    pub cheek: f32,
+    /// What years of laughing and frowning leave, besides `age`: 0 to 1.
+    pub lined: f32,
+    /// Size of round ears, 1 being usual. They never stop growing.
+    pub lobe: f32,
+    /// Two marks by their numbers in `face.wgsl`, 0 being none, and the colour of what is painted.
+    pub marks: [u8; 2],
+    pub paint: u32,
+}
+
+/// The colours of the lines on a skin, each chosen for itself: what is a clear line on a pale face
+/// is lost on a dark one if it is only the same skin with less light.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ink {
+    /// Beside the nose, over the lids.
+    pub shade: u32,
+    /// The darkest: between the lips.
+    pub line: u32,
+    pub blush: u32,
+    /// Light on the bridge of the nose, and how much of it, in hundredths.
+    pub gleam: u32,
+    pub shine: u8,
+}
+
+impl Ink {
+    /// Shade, line, blush and gleam for the shader, and how strong the gleam is.
+    fn colours(own: Option<Ink>, skin: u32) -> ([Vec3; 4], f32) {
+        if let Some(k) = own {
+            return ([hex(k.shade), hex(k.line), hex(k.blush), hex(k.gleam)], k.shine as f32 * 0.01);
+        }
+        let c = hex(skin);
+        let deep = smoothstep(0.34, 0.07, c.dot(v3(0.2126, 0.7152, 0.0722)));
+        let mix = |a: Vec3, b: Vec3| c * a.lerp(b, deep);
+        (
+            [mix(v3(0.62, 0.36, 0.32), v3(0.34, 0.24, 0.26)), mix(v3(0.26, 0.10, 0.10), v3(0.07, 0.04, 0.06)), mix(v3(1.04, 0.62, 0.60), v3(1.30, 0.66, 0.74)), c.lerp(v3(1.0, 0.86, 0.72), 0.34)],
+            0.75 * deep,
+        )
+    }
 }
 
 impl Default for Face {
@@ -81,6 +142,24 @@ impl Default for Face {
             age: 0.0,
             glow: 0.0,
             inner: None,
+            ink: None,
+            odd: None,
+            droop: 0.0,
+            squint: 0.0,
+            fold: 1.0,
+            points: 0,
+            quirk: 0,
+            full: 1.0,
+            smirk: 0.0,
+            fang: false,
+            broad: 1.0,
+            bridge: 0.0,
+            square: 0.0,
+            cheek: 0.0,
+            lined: 0.0,
+            lobe: 1.0,
+            marks: [0; 2],
+            paint: 0x20222e,
         }
     }
 }
@@ -112,10 +191,12 @@ impl Face {
         if y < -0.012 { -0.012 + (y + 0.012) * self.chin } else { y }
     }
     /// `seat` is the middle of the head in the body, `size` its size.
-    fn features(&self, seat: Vec3, size: f32) -> Features {
+    pub(crate) fn features(&self, seat: Vec3, size: f32) -> Features {
         let mm = |x: f32| x * 0.001;
         let c = |h: u32, w: f32| hex(h).extend(w).to_array();
         let (e, b, m) = (self.eye, self.brow, self.mouth);
+        let ([shade, line, blush, gleam], shine) = Ink::colours(self.ink, self.skin);
+        let odd = self.odd.unwrap_or(self.iris);
         [
             c(self.iris[0], self.slit),
             c(self.iris[1], self.lash),
@@ -127,6 +208,15 @@ impl Face {
             [self.blush, self.grace, self.age, mm(self.tip)],
             c(self.lips, self.flick),
             seat.extend(size).to_array(),
+            c(odd[0], self.odd.is_some() as u8 as f32),
+            c(odd[1], self.droop),
+            shade.extend(self.full).to_array(),
+            line.extend(self.smirk).to_array(),
+            blush.extend(self.broad).to_array(),
+            gleam.extend(shine).to_array(),
+            c(self.paint, self.marks[0] as f32),
+            [self.marks[1] as f32, self.points as f32, self.quirk as f32, self.fang as u8 as f32],
+            [self.fold, self.squint, self.lined, (-self.cheek).max(0.0)],
         ]
     }
 }
@@ -174,11 +264,13 @@ fn ring(t: f32) -> [f32; 7] {
 }
 
 /// A point on the head, `t` rings down from the crown and `a` radians round from the front.
-fn surface(k: &Face, t: f32, a: f32) -> Vec3 {
+pub(crate) fn surface(k: &Face, t: f32, a: f32) -> Vec3 {
     let [yf, f, ys, w, zs, yb, b] = ring(t);
-    let w = w * lerp(1.0, k.jaw, smoothstep(-0.018, -0.060, ys));
+    let corner = smoothstep(9.0, 11.0, t) * smoothstep(14.6, 12.4, t);
+    let round = smoothstep(7.4, 9.4, t) * smoothstep(12.8, 10.4, t);
+    let w = w * lerp(1.0, k.jaw, smoothstep(-0.018, -0.060, ys)) * (1.0 + 0.080 * k.square * corner + 0.050 * k.cheek * round);
     let (yf, ys) = (k.down(yf), k.down(ys));
-    let n = lerp(lerp(2.0, 2.95, smoothstep(4.4, 6.5, t)), 1.68 + 0.52 * (k.jaw - 1.0).max(0.0) * 4.0, smoothstep(8.0, 13.0, t));
+    let n = lerp(lerp(2.0, 2.95, smoothstep(4.4, 6.5, t)), 1.68 + 0.52 * (k.jaw - 1.0).max(0.0) * 4.0 + 0.34 * k.square, smoothstep(8.0, 13.0, t));
     let (sn, cs) = a.sin_cos();
     let e = 2.0 / if cs > 0.0 { n } else { 2.0 };
     let (sx, cz) = (sn.abs().powf(e) * sn.signum(), cs.abs().powf(e));
@@ -186,13 +278,15 @@ fn surface(k: &Face, t: f32, a: f32) -> Vec3 {
     if cs > 0.0 && t > 5.0 {
         let near = |x: f32, y: f32, rx: f32, ry: f32| (-((p.x.abs() - x) / rx).powi(2) - ((p.y - y) / ry).powi(2)).exp();
         // Hollow of the eyes under the edge of the brow, fullness of the cheeks.
-        let dent = 0.0062 * near(0.044, -0.008, 0.023, 0.012) - 0.0016 * near(0.036, 0.015, 0.026, 0.008) - 0.0030 * near(0.048, -0.034, 0.020, 0.015);
+        let dent = 0.0062 * near(0.044, -0.008, 0.023, 0.012) - 0.0016 * near(0.036, 0.015, 0.026, 0.008) - (0.0030 + 0.0040 * k.cheek) * near(0.048, -0.034, 0.020, 0.015);
         // The nose: a ridge that rises towards the tip and ends at once.
         let end = k.tip * 0.001;
         let up = saturate((p.y - 0.004) / (end - 0.004));
         let y = p.y;
-        let rise = if y > end { up.powf(1.45) } else { smoothstep(end - 0.0085, end, y) };
-        let wide = lerp(0.0045, 0.0080, up);
+        // Its back is hollow like a child's, straight, or has seen something.
+        let hump = k.bridge * (0.27 * (-((up - 0.44) / 0.20).powi(2)).exp() - 0.10 * (-((up - 0.98) / 0.16).powi(2)).exp());
+        let rise = if y > end { (up.powf(1.45) + hump).max(0.0) } else { smoothstep(end - 0.0085, end, y) * (1.0 + hump) };
+        let wide = lerp(0.0045, 0.0080, up) * lerp(1.0, k.broad, up);
         p.z += dent - 0.0145 * k.nose * rise * (-(p.x / wide).powi(2)).exp();
         // Two lips, the fold under them and the chin.
         let m = k.mouth[0] * 0.001;
@@ -234,12 +328,12 @@ pub(crate) fn front(x: f32, y: f32) -> f32 {
     lerp(-r[4], r[1], q) * 1000.0
 }
 
-const SKULL: Vec3 = Vec3::new(0.0, 0.016, 0.016);
-const SKULL_R: Vec3 = Vec3::new(0.0745, 0.0900, 0.0940);
+pub(crate) const SKULL: Vec3 = Vec3::new(0.0, 0.016, 0.016);
+pub(crate) const SKULL_R: Vec3 = Vec3::new(0.0745, 0.0900, 0.0940);
 
 /// Direction from the middle of the skull: degrees round from the front, right being
 /// positive, and degrees up from the horizon.
-fn toward(az: f32, el: f32) -> Vec3 {
+pub(crate) fn toward(az: f32, el: f32) -> Vec3 {
     let (a, e) = (az.to_radians(), el.to_radians());
     v3(a.sin() * e.cos(), e.sin(), -a.cos() * e.cos())
 }
@@ -278,10 +372,12 @@ pub struct Lock {
     pub fine: f32,
     /// Rises out of the rest: round rather than flat, and broad where it leaves it.
     pub spike: bool,
+    /// Waves: how far to either side and how long one is, in millimetres.
+    pub wave: [f32; 2],
 }
 
 pub fn lock(root: [f32; 2], tip: [f32; 3], w: f32, puff: f32) -> Lock {
-    Lock { root, tip: tip.into(), w, puff, bend: 0.0, split: 1, fan: 0.0, flip: 0.0, hold: 0.0, tone: 1.0, dyed: false, fine: 0.0, spike: false }
+    Lock { root, tip: tip.into(), w, puff, bend: 0.0, split: 1, fan: 0.0, flip: 0.0, hold: 0.0, tone: 1.0, dyed: false, fine: 0.0, spike: false, wave: [0.0; 2] }
 }
 impl Lock {
     /// Ends in `n` points, `fan` millimetres from the first to the last.
@@ -310,6 +406,13 @@ impl Lock {
     }
     pub fn spike(self) -> Lock {
         Lock { fine: 1.0, spike: true, hold: 0.38, ..self }
+    }
+    pub fn wave(self, far: f32, long: f32) -> Lock {
+        Lock { wave: [far, long], ..self }
+    }
+    /// Cut straight across.
+    pub fn blunt(self) -> Lock {
+        Lock { fine: 0.0, hold: 0.94, ..self }
     }
 }
 /// Fringe: every strand is where its tip hangs over the face, and its half width.
@@ -418,17 +521,21 @@ pub struct Hair {
     pub glow: f32,
     /// Colour of the strands that are dyed.
     pub streak: u32,
+    /// How much of every end has been dipped into that colour, 0 to 1.
+    pub dip: f32,
 }
 
 impl Default for Hair {
     fn default() -> Self {
-        Hair { root: 0x17161b, tip: 0x34323c, recede: 0.0, body: 7.0, full: 0.0, part: 0.0, cap: true, glow: 0.0, streak: 0xd97757 }
+        Hair { root: 0x17161b, tip: 0x34323c, recede: 0.0, body: 7.0, full: 0.0, part: 0.0, cap: true, glow: 0.0, streak: 0xd97757, dip: 0.0 }
     }
 }
 
 impl Hair {
     pub fn mat(&self, t: f32) -> Mat {
-        Mat::new(hex(self.root).lerp(hex(self.tip), saturate(t)), layer::NONE, 0.6).model(model::LOCK).emissive(self.glow * saturate(t))
+        let c = hex(self.root).lerp(hex(self.tip), saturate(t));
+        let c = if self.dip > 0.0 { c.lerp(hex(self.streak) * lerp(0.82, 1.0, saturate(t)), smoothstep(0.90 - self.dip, 1.04 - self.dip, t)) } else { c };
+        Mat::new(c, layer::NONE, 0.6).model(model::LOCK).emissive(self.glow * saturate(t))
     }
 }
 
@@ -437,7 +544,7 @@ fn wrap_deg(a: f32) -> f32 {
 }
 
 /// How high the hair begins, degrees over the horizon.
-fn hairline(az: f32, recede: f32) -> f32 {
+pub(crate) fn hairline(az: f32, recede: f32) -> f32 {
     const LINE: [[f32; 2]; 10] = [[0.0, 43.0], [26.0, 41.0], [44.0, 32.0], [57.0, 10.0], [68.0, -10.0], [90.0, -15.0], [104.0, -7.0], [125.0, -24.0], [150.0, -42.0], [180.0, -48.0]];
     let a = az.abs().min(180.0);
     let i = (0..9).rev().find(|&i| LINE[i][0] <= a).unwrap_or(0);
@@ -459,23 +566,23 @@ fn hairline(az: f32, recede: f32) -> f32 {
 
 /// How a blade of hair is cut.
 #[derive(Clone, Copy)]
-struct Cut {
+pub(crate) struct Cut {
     /// Half width and thickness, in metres.
-    w: f32,
-    thick: f32,
+    pub w: f32,
+    pub thick: f32,
     /// How broad it is at the root, and how long it keeps its full width.
-    root: f32,
-    hold: f32,
+    pub root: f32,
+    pub hold: f32,
     /// How much of its own shape it shows instead of that of the head.
-    own: f32,
+    pub own: f32,
     /// 0 it ends round like a leaf, 1 it runs out into a long point.
-    fine: f32,
+    pub fine: f32,
     /// How much closer together its points lie towards the end.
-    dense: f32,
+    pub dense: f32,
 }
 impl Cut {
     /// How far along its `n` pieces begin and end.
-    fn even(&self, n: usize) -> Vec<f32> {
+    pub fn even(&self, n: usize) -> Vec<f32> {
         (0..=n).map(|i| 1.0 - (1.0 - i as f32 / n as f32).powf(self.dense)).collect()
     }
     /// How broad it is there, 1 being its full width.
@@ -485,7 +592,7 @@ impl Cut {
     }
     /// The same for a strand that bends: its pieces are the shorter, the more it turns there or
     /// the faster it narrows, so that its outline shows no corners.
-    fn along(&self, n: usize, path: &dyn Fn(f32) -> Vec3) -> Vec<f32> {
+    pub fn along(&self, n: usize, path: &dyn Fn(f32) -> Vec3) -> Vec<f32> {
         const M: usize = 44;
         let p: Vec<Vec3> = (0..=M).map(|i| path(i as f32 / M as f32)).collect();
         let d: Vec<Vec3> = p.windows(2).map(|q| q[1] - q[0]).collect();
@@ -538,6 +645,12 @@ fn blade(b: &mut Builder, ts: &[f32], pts: &[Vec3], out: &[Vec3], cut: Cut, id: 
             b.quad_idx(a, a + 1, a + 9, a + 8);
         }
     }
+}
+
+/// The same for whoever cuts hair elsewhere: a weapon has a blade, too.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn strand(b: &mut Builder, ts: &[f32], pts: &[Vec3], out: &[Vec3], cut: Cut, id: usize, ball: &dyn Fn(Vec3) -> Vec3, high: &dyn Fn(Vec3) -> f32, mat: &dyn Fn(f32) -> Mat) {
+    blade(b, ts, pts, out, cut, id, ball, high, mat);
 }
 
 impl Body {
@@ -648,7 +761,7 @@ impl Body {
                 } else {
                     // An ear stands off the head: a leaf with a rim, the hollow under the rim, and
                     // the bowl before it.
-                    let s = 0.001 * hs * lerp(0.84, 1.0, saturate((k.jaw - 0.90) / 0.10));
+                    let s = 0.001 * hs * k.lobe * lerp(0.84, 1.0, saturate((k.jaw - 0.90) / 0.10));
                     b.at(at(v3(x * 0.0715, -0.024, 0.017)), Quat::from_rotation_y(x * 0.56) * Quat::from_rotation_z(-x * 0.12) * Quat::from_rotation_x(0.14));
                     const LEAF: [[f32; 2]; 13] = [[-10.0, 8.0], [-9.0, 19.0], [-2.0, 27.5], [8.0, 30.0], [16.0, 25.0], [19.0, 14.0], [17.0, 2.0], [11.5, -8.0], [6.5, -17.0], [1.0, -25.5], [-6.0, -27.5], [-10.5, -20.0], [-11.0, -6.0]];
                     let leaf = |t: f32| {
@@ -802,10 +915,13 @@ impl Body {
                 }
                 c[3] += away * l.flip * 0.001;
                 let n = if l.fine > 0.0 { if self.coarse > 1.2 { 12 } else { 15 } } else if self.coarse > 1.2 { 9 } else { 12 };
+                let n = if l.wave[0] > 0.0 { n + 9 } else { n };
                 // Hair combed back begins in points along the forehead.
                 let start = if l.spike { 1.0 } else if l.dyed || l.hold > 0.0 || (l.tip.z < -40.0 && l.root[0].abs() < 75.0 && l.root[1] < 60.0) { 0.06 } else { 0.55 };
                 let cut = Cut { w: w * 0.001 * hs, thick: w * if l.spike { 0.62 } else if k.full > 0.0 { 0.30 } else { 0.42 } * 0.001 * hs, root: start, hold, own: if k.full > 0.0 { 0.38 } else { 0.42 }, fine: l.fine, dense: lerp(1.0, 1.35, l.fine) };
-                let path = |t: f32| { let p = curve(&c, t); at(p + (p - SKULL).normalize_or(Vec3::Y) * puff) };
+                // Neighbours wave together, or it would be a mop.
+                let sway = |p: Vec3, t: f32| if l.wave[0] > 0.0 { across * l.wave[0] * 0.001 * (p.y * 1000.0 * TAU / l.wave[1] + which as f32 * 0.55).sin() * smoothstep(0.14, 0.52, t) } else { Vec3::ZERO };
+                let path = |t: f32| { let p = curve(&c, t); at(p + (p - SKULL).normalize_or(Vec3::Y) * puff + sway(p, t)) };
                 let ts = cut.along(n, &path);
                 let pts: Vec<Vec3> = ts.iter().map(|&t| path(t)).collect();
                 let outs: Vec<Vec3> = pts.iter().map(|p| ball(*p)).collect();
@@ -938,7 +1054,7 @@ impl Body {
         self.hang(b, base, from, dir, len, links, 0.8);
     }
 
-    fn hair_chain(&mut self, from: Vec3, dir: Vec3, len: f32, links: usize, stiff: f32) -> u8 {
+    pub(crate) fn hair_chain(&mut self, from: Vec3, dir: Vec3, len: f32, links: usize, stiff: f32) -> u8 {
         let pts: Vec<Vec3> = (0..=links).map(|i| from + dir * len * i as f32 / links as f32).collect();
         self.rig.chains.push(Chain { parent: HEAD, pts, stiff, drag: 2.2, gravity: 0.9, wind: 0.35, keep: Keep::Back(0.012), swing: 0.9, next: None });
         self.rig.chain_base(self.rig.chains.len() - 1)
@@ -946,7 +1062,7 @@ impl Body {
 
     /// Binds whatever was modelled along a chain to its links.
     #[allow(clippy::too_many_arguments)]
-    fn hang(&mut self, b: Builder, base: u8, from: Vec3, dir: Vec3, len: f32, links: usize, pen: f32) {
+    pub(crate) fn hang(&mut self, b: Builder, base: u8, from: Vec3, dir: Vec3, len: f32, links: usize, pen: f32) {
         let mut out = b.finish().rigid(HEAD);
         for v in &mut out.verts {
             let x = (Vec3::from(v.v.pos) - from).dot(dir) / len * links as f32;

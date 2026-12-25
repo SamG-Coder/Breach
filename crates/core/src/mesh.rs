@@ -113,7 +113,7 @@ impl SkinVertex {
 pub const PEN: i8 = 127;
 
 /// How a face is drawn, in the order of `face.wgsl`. Lengths are metres on a head of size one.
-pub type Features = [[f32; 4]; 10];
+pub type Features = [[f32; 4]; 19];
 
 /// Surface description used while modelling.
 #[derive(Clone, Copy, Debug)]
