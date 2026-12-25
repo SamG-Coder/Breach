@@ -1,36 +1,27 @@
-
-running 10 tests
-. 1/10
-monsters::creases::tests::the_sheet_becomes_a_wolf_without_tearing --- FAILED
-..... 7/10
-monsters::blots::tests::a_blot_keeps_its_joints --- FAILED
-monsters::blots::tests::nothing_crosses_the_edge_of_the_light --- FAILED
-.
-failures:
-
----- monsters::creases::tests::the_sheet_becomes_a_wolf_without_tearing stdout ----
-
-thread 'monsters::creases::tests::the_sheet_becomes_a_wolf_without_tearing' (2456) panicked at crates/core/src/monsters/creases.rs:806:9:
-on the wolf it gives by 0.133569
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
----- monsters::blots::tests::a_blot_keeps_its_joints stdout ----
-0: 15896 triangles
-
-thread 'monsters::blots::tests::a_blot_keeps_its_joints' (2452) panicked at crates/core/src/monsters/blots.rs:826:13:
-assertion failed: m.tris() < 13_000
-
----- monsters::blots::tests::nothing_crosses_the_edge_of_the_light stdout ----
-
-thread 'monsters::blots::tests::nothing_crosses_the_edge_of_the_light' (2453) panicked at crates/core/src/monsters/blots.rs:849:21:
-kind 0, joint 13: -0.3352917
-
-
-failures:
-    monsters::blots::tests::a_blot_keeps_its_joints
-    monsters::blots::tests::nothing_crosses_the_edge_of_the_light
-    monsters::creases::tests::the_sheet_becomes_a_wolf_without_tearing
-
-test result: FAILED. 7 passed; 3 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.04s
-
-error: test failed, to rerun pass `-p breach-core --lib`
+TRIS face 15244
+TRIS scalp 17098
+TRIS mane 46218
+TRIS cap 59834
+TRIS coat+pants 93238
+TRIS braid 99934
+TRIS belts+epaulettes 108782
+TRIS tails 111950
+TRIS gloves 126314
+Person(Quiet) 192.39209ms: 146634 triangles, 63 joints
+Gear(Knocker) 2.393415ms: 6468 triangles, 1 joints
+Gear(Door) 1.955758ms: 5092 triangles, 1 joints
+Person(Oona) 142.019324ms: 79162 triangles, 91 joints
+Person(Pym) 146.619124ms: 76240 triangles, 75 joints
+Person(Wick) 171.358785ms: 139140 triangles, 170 joints
+Gear(Candlestaff) 1.909408ms: 4702 triangles, 1 joints
+Person(Joss) 206.524828ms: 128044 triangles, 43 joints
+Gear(TinyHammer) 218.598µs: 498 triangles, 1 joints
+Person(Quince) 194.676299ms: 101222 triangles, 108 joints
+Person(Carter) 156.201377ms: 105290 triangles, 81 joints
+gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
+wrote .work/out/q00.png
+wrote .work/out/q01.png
+wrote .work/out/q02.png
+wrote .work/out/q03.png
+wrote .work/out/q04.png
+wrote .work/out/q05.png
