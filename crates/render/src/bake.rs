@@ -27,7 +27,7 @@ const SKY_SIZE: (u32, u32) = (192, 144);
 impl Atmosphere {
     pub fn new(g: &Gpu, samp: &Sampler) -> Self {
         let m = g.shader("atmo", src::ATMO);
-        let uniform = g.buffer("atmo", size_of::<crate::frame::Atmo>() as u64, BufferUsages::UNIFORM);
+        let uniform = g.buffer("atmo", 80, BufferUsages::UNIFORM);
         let env = g.buffer("env", 160, BufferUsages::STORAGE | BufferUsages::COPY_SRC);
         let lut = |label, w, h| view(&g.texture(Tex::new(label, w, h, HDR, TextureUsages::STORAGE_BINDING)));
         let trans = lut("transmittance", 256, 64);

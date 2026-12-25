@@ -15,7 +15,6 @@ struct Atmo {
   light: vec4f,   // direction to whichever light is casting shadows
   light_col: vec4f,
   indoor: vec4f,  // flat ambient, w = 1 indoors
-  bounce: vec4f,  // what comes back up from the floor, w = 1 if there is any
 };
 struct Env { sh: array<vec4f, 9>, exposure: vec4f };
 
@@ -203,8 +202,7 @@ fn sky(dir: vec3f) -> vec3f {
     }
     // Eyes get used to the dark. This fills shade at night and leaves the sky itself black.
     l += atmo.night.r * vec3f(0.0200, 0.0520, 0.1050) * (0.8 + 0.2 * d.y);
-    let room = mix(atmo.indoor.rgb * (0.8 + 0.4 * d.y), mix(atmo.bounce.rgb, atmo.indoor.rgb, 0.5 + 0.5 * d.y), atmo.bounce.w);
-    l = mix(l, room, atmo.indoor.w);
+    l = mix(l, atmo.indoor.rgb * (0.8 + 0.4 * d.y), atmo.indoor.w);
     c[0] += l;
     c[1] += l * d.y;
     c[2] += l * d.z;
