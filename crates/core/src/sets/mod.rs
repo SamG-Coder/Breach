@@ -11,9 +11,11 @@ use glam::{Vec2, Vec3};
 
 pub mod ante;
 pub mod archive;
+mod bills;
+mod block;
 pub mod flat;
 pub mod office;
-pub mod pen;
+mod rain;
 pub mod roof;
 pub mod street;
 pub mod tram;
@@ -98,14 +100,12 @@ pub fn env(eye: Vec3, air: &Air) -> Option<Env> {
     })
 }
 
-/// Whatever in the place around `eye` depends on the hour, the weather or a knob: hands of clocks,
-/// lamps, rain, the lights of the city. It goes on top of what always stands there.
-pub fn draw(w: &World, eye: Vec3, air: &Air, list: &mut DrawList) {
-    if zone(eye) == Zone::Flat {
-        flat::draw(w, eye - flat::AT, air, list);
-    }
-    if zone(eye) == Zone::Ante {
-        ante::draw(w, eye - ante::AT, air, list);
+/// What moves or changes there by itself, and the lamps that go with the hour: for every picture.
+pub fn live(w: &World, eye: Vec3, air: &Air, list: &mut DrawList) {
+    match zone(eye) {
+        Zone::Tram => tram::live(w, air, &tram::ride(air.time), list),
+        Zone::Street => street::live(w, air, list),
+        _ => {}
     }
 }
 
