@@ -384,14 +384,21 @@ pub(super) fn lobby(lit: &mut Builder) -> Mesh {
     // ---- Halvard's end.
     let keys = Face::new(v(-X, 0.0, -7.55), Vec3::X);
     keys.pen(&mut b, 0.0, 0.0, 0.0);
-    b.with(wood(0xb98f5f));
-    block(&mut b, (-0.42, 0.42), (1.28, 1.92), (0.0, 0.022), 0.006);
+    b.with(wood(0xc9a06f));
+    block(&mut b, (-0.45, 0.45), (1.24, 1.95), (0.0, 0.018), 0.006);
+    b.with(paint(0x4f7675));
+    block(&mut b, (-0.42, 0.42), (1.27, 1.92), (0.0, 0.022), 0.0);
     for row in 0..3 {
         for i in 0..7 {
             let (x, y) = (-0.33 + 0.11 * i as f32, 1.80 - 0.19 * row as f32);
             b.with(brass()).cylinder(v(x, y, 0.02), v(x, y, 0.05), 0.004, 0.004, 5, true);
-            // One hook is empty, and has been for three years.
-            if row == 1 && i == 4 {
+            b.with(paint(PAPER));
+            card(&mut b, v(x - 0.032, y - 0.020, 0.0225), 0.034, 0.024);
+            b.with(paint(INK));
+            let n = 1 + i + 7 * row;
+            write_at(&mut b, v(x - 0.032, y - 0.020, 0.0230), &n.to_string(), 0.016, 0.16);
+            // The hook of number 14 is empty, and has been for three years.
+            if n == 14 {
                 continue;
             }
             b.with(if (i + row) % 3 == 0 { steel(0xb9c2c4) } else { brass() });
@@ -447,7 +454,9 @@ pub(super) fn lobby(lit: &mut Builder) -> Mesh {
     b.with(paint(PAPER));
     write_at(&mut b, v(0.0, 0.085, 0.0135), "ROOF", 0.060, 0.16);
     // Four steps going up.
-    line(&mut b, &[(-0.10, -0.12), (-0.05, -0.12), (-0.05, -0.08), (0.0, -0.08), (0.0, -0.04), (0.05, -0.04), (0.05, 0.0), (0.10, 0.0)].map(|p: (f32, f32)| Vec2::new(p.0, p.1)), 0.006);
+    b.at(Vec3::Z * 0.0135, Quat::IDENTITY);
+    line(&mut b, &[(-0.10, -0.12), (-0.05, -0.12), (-0.05, -0.08), (0.0, -0.08), (0.0, -0.04), (0.05, -0.04), (0.05, 0.0), (0.10, 0.0)].map(|p: (f32, f32)| Vec2::new(p.0, p.1 + 0.02)), 0.008);
+    b.pop();
     b.pop();
     // Nine switches, one for every row, and a request.
     let sw = Face::new(v(LOBBY - 0.05, 0.0, -5.75), Vec3::NEG_X);

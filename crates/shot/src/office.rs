@@ -163,16 +163,10 @@ pub fn run(args: &[String]) {
                 key: i as u32 + 1,
                 mesh: mesh as u16,
                 joints: (start, list.joints.len() as u32 - start),
-                tint: Vec3::ONE,
-                spectral: 0.0,
-                dissolve: 0.0,
-                flash: 0.0,
-                glow: Vec3::ONE,
-                rim: 0.0,
-                aura: Vec4::ZERO,
                 center: s.pos + Vec3::Y,
                 radius: 2.5 * rig.scale,
                 face: Mood::of(*who).still(),
+                ..Default::default()
             });
         }
         for i in 0..warm(args) {

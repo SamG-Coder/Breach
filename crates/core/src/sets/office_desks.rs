@@ -300,7 +300,7 @@ pub(super) fn folder() -> Mesh {
         let o = [0.004f32, -0.003, 0.006, -0.001, 0.003][i];
         b.cube(v(o, y, 0.002 - o), v(w - 0.008, (t - 0.012) * 0.1, d - 0.005), 0.0);
     }
-    let old = 0xd9b767;
+    let old = 0xdcc07c;
     b.with(paint(old));
     b.cube(v(0.0, 0.003, 0.0), v(w, 0.003, d), 0.0);
     b.cube(v(0.0, t - 0.0025, 0.0), v(w, 0.0025, d), 0.0);
@@ -543,6 +543,8 @@ pub(super) fn osman(b: &mut Builder, lit: &mut Builder) {
     b.pop();
     sheet(b, on(0.10, -0.46) + Vec3::Y * 0.002, 0.06, 0.21, 0.297, PAPER, 8);
     mug(b, on(-0.60, -0.50), 2.0, 0xd9574a, Some(0x9c6b46));
+    let light = arm_lamp(b, on(0.02, -1.00), -0.5, 0xe9a24f);
+    bulb(lit, b.xf, light, -0.5);
     // An umbrella, indoors, all year.
     b.with(cloth(0x4f7f9a));
     b.cylinder(v(0.835, 0.12, -0.60), v(0.835, 0.62, -0.60), 0.012, 0.032, 8, true);
@@ -803,15 +805,19 @@ pub(super) fn dom(b: &mut Builder, lit: &mut Builder) {
     terminal(b, lit, on(-0.62, -0.92), 0.42, 0.42, Shown::Letter, 81);
     keyboard(b, on(-0.10, -0.52), 0.0, 0xdfe4df);
     // The stack. It has been measured.
-    b.with(paint(PAPER)).cube(on(0.66, -0.90) + Vec3::Y * 0.145, v(0.106, 0.145, 0.150), 0.0);
-    b.with(paint(0xdcd5c4));
-    for i in 1..22 {
+    let high = 0.196;
+    b.with(paint(0xf1ead9)).cube(on(0.66, -0.90) + Vec3::Y * high * 0.5, v(0.106, high * 0.5, 0.150), 0.0);
+    for i in 1..31 {
+        let y = high * i as f32 / 31.0;
+        b.with(paint(if i % 10 == 0 { 0xd98c64 } else if i % 2 == 0 { 0xc6bca4 } else { 0xddd4bf }));
         for (n, half) in [(Vec3::Z, 0.106f32), (Vec3::X, 0.150), (Vec3::NEG_X, 0.150), (Vec3::NEG_Z, 0.106)] {
             let f = Face::new(on(0.66, -0.90) + n * if n.z.abs() > 0.5 { 0.1505 } else { 0.1065 }, n);
-            f.pane(b, (-half, half), (0.0130 * i as f32, 0.0130 * i as f32 + 0.0016), 0.0);
+            f.pane(b, (-half, half), (y - 0.0011, y + if i % 10 == 0 { 0.0022 } else { 0.0009 }), 0.0);
         }
     }
-    b.with(brass()).cube(on(0.66, -0.90) + Vec3::Y * 0.297, v(0.040, 0.007, 0.040), 0.004);
+    sheet(b, on(0.66, -0.90) + Vec3::Y * (high + 0.0006), 0.0, 0.206, 0.294, 0xfaf5e8, 9);
+    b.with(brass()).cube(on(0.66, -0.94) + Vec3::Y * (high + 0.009), v(0.036, 0.008, 0.036), 0.004);
+    b.cylinder(on(0.66, -0.94) + Vec3::Y * (high + 0.016), on(0.66, -0.94) + Vec3::Y * (high + 0.034), 0.010, 0.014, 12, true);
     // White cards in a stand, face down. He writes them by hand.
     b.at(on(0.30, -0.95), Quat::IDENTITY);
     b.with(brass()).cube(v(0.0, 0.006, 0.0), v(0.056, 0.006, 0.026), 0.003);

@@ -502,6 +502,15 @@ pub(super) fn city() -> City {
         let rings = [700.0f32, 800.0, 900.0, 1010.0, 1130.0, 1270.0, 1430.0, 1620.0, 1850.0, 2150.0, 2600.0];
         let start = b.mesh.verts.len() as u32;
         let p = |i: usize, r: f32| { let a = i as f32 / N as f32 * TAU; Vec2::new(a.sin(), a.cos()) * r };
+        // How high the ground lies that was really laid there, between the rings and their corners.
+        let lies = |q: Vec2| {
+            let far = q.length();
+            let k = rings.iter().rposition(|r| *r <= far).unwrap_or(0).min(rings.len() - 2);
+            let a = (q.x.atan2(q.y) / TAU).rem_euclid(1.0) * N as f32;
+            let (i, t) = (a as usize, saturate((far - rings[k]) / (rings[k + 1] - rings[k])));
+            let edge = |r: f32| lerp(hill(p(i, r)), hill(p(i + 1, r)), a.fract());
+            lerp(edge(rings[k]), edge(rings[k + 1]), t)
+        };
         for r in rings {
             for i in 0..=N {
                 let q = p(i, r);
@@ -526,8 +535,8 @@ pub(super) fn city() -> City {
         for _ in 0..520 {
             let a = r.f() * TAU;
             let q = Vec2::new(a.sin(), a.cos()) * r.range(740.0, 1500.0);
-            let y = hill(q);
-            if q.x + 12.0 > coast(q.y) || y > 120.0 || y < 3.0 {
+            let y = lies(q) - 1.2;
+            if q.x + 12.0 > coast(q.y) || y > 120.0 || y < 2.0 {
                 continue;
             }
             let s = r.range(3.5, 6.0);
@@ -539,7 +548,7 @@ pub(super) fn city() -> City {
         }
         // The mast every city by the sea has on the hill in the west.
         let q = Vec2::new(-1010.0, 560.0);
-        let y = hill(q);
+        let y = lies(q) - 1.0;
         for i in 0..6 {
             b.with(paint(if i % 2 == 0 { 0xd4604c } else { 0xf4efe4 }));
             b.cylinder(v(q.x, y + 24.0 * i as f32, q.y), v(q.x, y + 24.0 * (i + 1) as f32, q.y), 3.6 - 0.55 * i as f32, 3.05 - 0.55 * i as f32, 6, false);
@@ -587,6 +596,11 @@ fn sea() -> Mesh {
             let (z0, z1) = (f(k as f32 / 10.0 - 1.0, 0.0, 5200.0), f((k + 1) as f32 / 10.0 - 1.0, 0.0, 5200.0));
             mat(&mut b, x0, x1, z0, z1, y);
         }
+    }
+    // And on, as far as there is a horizon.
+    let (near, far) = (5200.0f32, 60000.0f32);
+    for (x, z) in [((-far, far), (near, far)), ((-far, far), (-far, -near)), ((near, far), (-near, near))] {
+        mat(&mut b, x.0, x.1, z.0, z.1, y);
     }
     let mut r = Rng::new(21);
     for _ in 0..340 {

@@ -51,7 +51,7 @@ pub(super) const KITCHEN: (f32, f32) = (1.3, -4.7);
 /// The west and the south wall of the meeting room, how far the west one is solid, and its door.
 pub(super) const MEET: (f32, f32) = (7.0, -2.4);
 pub(super) const SOLID: f32 = -5.5;
-pub(super) const DOOR: (f32, f32) = (7.3, 8.45);
+pub(super) const DOOR: (f32, f32) = (7.22, 8.68);
 /// The windows to the east: meeting room, end of the aisle, Dom.
 pub(super) const EAST: [f32; 3] = [-5.7, -0.4, 5.6];
 /// The place on the ledge that has cushions.
@@ -98,15 +98,15 @@ const fn c(r: f32, g: f32, b: f32) -> Vec3 {
     Vec3::new(r, g, b)
 }
 const DAY: [Look; 9] = [
-    Look { hour: 5.0, sun: (-1.45, 0.02), key: c(0.0, 0.0, 0.0), glass: c(0.12, 0.16, 0.30), above: c(0.045, 0.055, 0.095), below: c(0.028, 0.030, 0.045), haze: c(0.10, 0.14, 0.24) },
+    Look { hour: 5.0, sun: (-1.45, -0.20), key: c(0.0, 0.0, 0.0), glass: c(0.12, 0.16, 0.30), above: c(0.045, 0.055, 0.095), below: c(0.028, 0.030, 0.045), haze: c(0.10, 0.14, 0.24) },
     Look { hour: 7.0, sun: (-1.05, 0.22), key: c(6.4, 4.1, 2.5), glass: c(1.90, 1.90, 2.20), above: c(0.31, 0.34, 0.41), below: c(0.38, 0.34, 0.32), haze: c(0.86, 0.76, 0.74) },
     Look { hour: 9.0, sun: (-0.80, 0.48), key: c(7.6, 6.7, 5.3), glass: c(2.80, 3.02, 3.20), above: c(0.43, 0.49, 0.53), below: c(0.54, 0.52, 0.48), haze: c(0.92, 1.03, 1.10) },
     Look { hour: 12.5, sun: (-0.10, 0.92), key: c(7.8, 7.3, 6.4), glass: c(3.00, 3.22, 3.40), above: c(0.46, 0.52, 0.56), below: c(0.56, 0.55, 0.52), haze: c(0.90, 1.05, 1.14) },
     Look { hour: 15.5, sun: (0.62, 0.62), key: c(7.8, 6.9, 5.3), glass: c(2.95, 3.05, 3.05), above: c(0.45, 0.50, 0.53), below: c(0.59, 0.54, 0.46), haze: c(0.98, 1.04, 1.04) },
     Look { hour: 17.4, sun: (0.92, 0.27), key: c(9.4, 5.5, 2.3), glass: c(3.00, 2.25, 1.62), above: c(0.35, 0.34, 0.38), below: c(0.54, 0.41, 0.28), haze: c(1.15, 0.82, 0.55) },
-    Look { hour: 18.8, sun: (1.20, 0.06), key: c(4.4, 1.7, 0.8), glass: c(0.92, 0.70, 0.88), above: c(0.13, 0.13, 0.19), below: c(0.12, 0.10, 0.11), haze: c(0.55, 0.36, 0.42) },
-    Look { hour: 19.9, sun: (1.45, 0.02), key: c(0.0, 0.0, 0.0), glass: c(0.15, 0.19, 0.35), above: c(0.040, 0.050, 0.088), below: c(0.030, 0.034, 0.052), haze: c(0.065, 0.085, 0.17) },
-    Look { hour: 24.0, sun: (1.45, 0.02), key: c(0.0, 0.0, 0.0), glass: c(0.09, 0.12, 0.24), above: c(0.026, 0.034, 0.064), below: c(0.018, 0.022, 0.036), haze: c(0.034, 0.048, 0.100) },
+    Look { hour: 18.6, sun: (1.20, 0.045), key: c(4.4, 1.7, 0.8), glass: c(0.92, 0.70, 0.88), above: c(0.13, 0.13, 0.19), below: c(0.12, 0.10, 0.11), haze: c(0.55, 0.36, 0.42) },
+    Look { hour: 19.9, sun: (1.45, -0.17), key: c(0.0, 0.0, 0.0), glass: c(0.15, 0.19, 0.35), above: c(0.040, 0.050, 0.088), below: c(0.030, 0.034, 0.052), haze: c(0.065, 0.085, 0.17) },
+    Look { hour: 24.0, sun: (1.90, -0.60), key: c(0.0, 0.0, 0.0), glass: c(0.09, 0.12, 0.24), above: c(0.026, 0.034, 0.064), below: c(0.018, 0.022, 0.036), haze: c(0.034, 0.048, 0.100) },
 ];
 
 fn look(hour: f32) -> Look {
@@ -152,12 +152,13 @@ pub fn env(eye: Vec3, air: &Air) -> Env {
     let l = look(air.hour);
     let storm = saturate(air.storm);
     let flash = lightning(air);
-    let sun = Vec3::new(-l.sun.0.sin() * l.sun.1.cos(), l.sun.1.sin().max(0.05), l.sun.0.cos() * l.sun.1.cos());
+    let sun = Vec3::new(-l.sun.0.sin() * l.sun.1.cos(), l.sun.1.sin(), l.sun.0.cos() * l.sun.1.cos());
+    let up = smoothstep(0.0, 0.06, sun.y);
     // Under the storm it is all one grey, and a third of what it was.
     let grey = |c: Vec3, k: f32| c.lerp(Vec3::new(0.80, 1.00, 1.18) * c.dot(Vec3::new(0.25, 0.60, 0.15)) * k, storm);
     // After sunset a moon stands over the bay and draws the windows on the carpet.
     let moon = smoothstep(19.4, 20.8, l.hour) * (1.0 - storm);
-    let (key, key_color) = if moon > 0.0 { (Vec3::new(0.46, 0.58, 0.74), Vec3::new(0.34, 0.52, 0.95) * 0.85 * moon) } else { (sun, l.key * (1.0 - storm)) };
+    let (key, key_color) = if moon > 0.0 { (Vec3::new(0.46, 0.58, 0.74), Vec3::new(0.34, 0.52, 0.95) * 0.85 * moon) } else { (sun.with_y(sun.y.max(0.05)), l.key * up * (1.0 - storm)) };
     let glass = grey(l.glass, 0.30) + Vec3::new(5.0, 6.0, 8.0) * flash;
     // No window shines round two corners. In the cupboard and behind reception it is a shade darker.
     let inner = smoothstep(-6.2, -6.9, eye.z) * smoothstep(-4.8, -5.3, eye.x);
@@ -199,7 +200,7 @@ pub const LAMPS: [&[(Vec3, f32)]; 9] = [
     &[(c(4.2, 2.20, -5.75), 0.9), (c(3.3, 2.50, -7.80), 0.6), (c(5.1, 2.50, -7.80), 0.6)],
     &[(c(5.3, 2.60, 0.60), 0.8), (c(-3.0, 2.50, -4.60), 0.8), (c(-0.8, 2.50, -4.60), 0.8)],
     &[(c(2.55, 2.58, 5.95), 0.9), (c(2.55, 2.58, 4.35), 0.9), (c(1.45, 2.58, 5.95), 0.9), (c(1.45, 2.58, 4.35), 0.9)],
-    &[(c(-10.5, 2.60, -7.10), 0.8), (c(-10.9, 2.60, -2.25), 0.9), (c(-8.7, 2.40, -3.60), 0.7), (c(-10.5, 2.60, 1.20), 0.8)],
+    &[(c(-10.5, 2.60, -7.10), 0.8), (c(-10.9, 2.60, -2.25), 0.9), (c(-8.7, 3.02, -3.60), 0.7), (c(-10.5, 2.60, 1.20), 0.8)],
     &[(c(1.9, 2.60, 0.60), 0.8), (c(-1.5, 2.60, 0.60), 0.8)],
     &[(c(-10.4, 2.60, 5.40), 0.8), (c(-6.4, 2.60, 0.60), 0.7)],
     &[(c(-3.75, 2.58, 4.35), 0.9), (c(-3.75, 2.58, 5.95), 0.9), (c(-4.85, 2.58, 4.35), 0.9)],
@@ -239,24 +240,27 @@ pub fn draw(w: &World, eye: Vec3, air: &Air, list: &mut DrawList) {
     };
     // A row goes out within a fifth of a second.
     let row = |i: usize| saturate((i as f32 + 1.0 - out) * 5.0);
-    let mut burning = 0.0;
+    let yours = burn(YOURS, w.knob("your lamp").unwrap_or(1.0));
+    let burning = yours + LAMPS.iter().enumerate().map(|(i, r)| r.iter().map(|(p, k)| burn(*p, k * row(i))).sum::<f32>()).sum::<f32>();
+    // Whoever is the last lamp has the whole night to itself, and the eye gets used to it.
+    let alone = smoothstep(6.0, 1.0, burning) * gone;
     let mut lamp = |p: Vec3, k: f32| {
         if k <= 0.01 {
             return;
         }
-        burning += k;
-        list.props.push((id("globe"), here(p, 0.0).glow(lerp(0.62, 1.0, gone) * k.min(1.0))));
-        let k = k * lerp(1.5, 7.0, gone);
-        list.lights.push(Light { size: 0.45, ..Light::new(AT + p - Vec3::Y * 0.22, lerp(4.5, 7.5, gone), LAMPLIGHT * k) });
+        list.props.push((id("globe"), here(p, 0.0).glow(lerp(lerp(0.62, 1.0, gone), 1.25, alone) * k.min(1.0))));
+        let k = k * lerp(lerp(1.5, 4.6, gone), 8.5, alone);
+        list.lights.push(Light { size: 0.45, ..Light::new(AT + p - Vec3::Y * 0.30, lerp(lerp(4.5, 7.0, gone), 10.5, alone), LAMPLIGHT * k) });
     };
     for (i, r) in LAMPS.iter().enumerate() {
         r.iter().for_each(|(p, k)| lamp(*p, burn(*p, k * row(i))));
     }
-    lamp(YOURS, burn(YOURS, w.knob("your lamp").unwrap_or(1.0)));
+    lamp(YOURS, yours);
     // What they send back from walls and ceiling.
     let back = burning / 24.0 * gone;
-    list.env.ambient += LAMPLIGHT * Vec3::new(0.110, 0.115, 0.125) * back;
-    list.env.bounce += LAMPLIGHT * Vec3::new(0.105, 0.090, 0.075) * back;
+    list.env.ambient += LAMPLIGHT * Vec3::new(0.080, 0.084, 0.092) * back;
+    list.env.bounce += LAMPLIGHT * Vec3::new(0.080, 0.070, 0.060) * back;
+    list.env.dust = list.env.dust.max(0.9 * alone);
     for (i, name) in LIT.iter().enumerate() {
         let k = row(i) * air.power;
         if k > 0.02 {

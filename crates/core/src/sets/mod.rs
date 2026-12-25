@@ -21,6 +21,7 @@ mod office_rooms;
 mod office_shell;
 mod office_town;
 pub mod roof;
+mod roof_things;
 pub mod street;
 pub mod tram;
 

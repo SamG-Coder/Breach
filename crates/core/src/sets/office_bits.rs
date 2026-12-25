@@ -782,7 +782,15 @@ pub(super) fn power_strip(b: &mut Builder) {
         b.pop();
         if i % 3 != 2 {
             b.with(paint([0xefe9da, 0x6b777d][i % 2])).cube(v(x, 0.050, z), v(0.014, 0.014, 0.017), 0.004);
-            b.tube(&[v(x, 0.058, z), v(s * 0.060, 0.060, z), v(s * 0.095, 0.020, z - 0.02), v(s * 0.17, 0.006, z - 0.07), v(s * 0.20, 0.006, z - 0.20)], &[0.0045; 5], 5, 1.0, Vec3::Y, true);
+            // All of them go north, close to the strip, and over the edge of whatever it lies on.
+            let k = (i / 2) as f32;
+            let way = [
+                v(x, 0.060, z), v(x + s * 0.010, 0.088, z - 0.012), v(x + s * 0.030, 0.062, z - 0.050), v(s * (0.052 + 0.004 * k), 0.012, z - 0.090),
+                v(s * (0.054 + 0.006 * k), 0.005, -0.150), v(s * (0.058 + 0.010 * k), -0.026, -0.190), v(s * (0.070 + 0.020 * k), -0.041, -0.270),
+                v(s * (0.150 - 0.030 * k), -0.041, -0.420), v(s * (0.030 + 0.050 * k), -0.041, -0.600), v(0.10 + s * 0.05, -0.041, -0.900),
+            ];
+            let way: Vec<Vec3> = (0..=30).map(|q| curve(&way, q as f32 / 30.0)).collect();
+            b.tube(&way, &[0.0042; 31], 6, 1.0, Vec3::Y, true);
         }
     }
 }
