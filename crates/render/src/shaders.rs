@@ -22,6 +22,14 @@ pub const FX: &[&str] = &[COMMON_WGSL, include_str!("../shaders/fx.wgsl")];
 pub const POST: &[&str] = &[COMMON_WGSL, include_str!("../shaders/post.wgsl")];
 pub const EXPOSURE: &[&str] = &[include_str!("../shaders/exposure.wgsl")];
 
+/// Where the water lies, for `water.wgsl`.
+pub fn pools() -> String {
+    let all = breach_core::terrain::WATERS;
+    let one = all.iter().map(|(a, b, y, ink)| format!("vec4f({:?}, {:?}, {:?}, {:?}), vec4f({y:?}, {:?}, 0.0, 0.0)", a.x, a.y, b.x, b.y, *ink as u8 as f32));
+    let n = all.len() * 2;
+    format!("const POOLS = array<vec4f, {n}>({});\n", one.collect::<Vec<_>>().join(", "))
+}
+
 /// Joins the files of a module.
 pub fn join(parts: &[&str]) -> String {
     let mut src = String::from("diagnostic(off, derivative_uniformity);\n");
@@ -60,7 +68,7 @@ mod tests {
         ];
         let mut bad = String::new();
         for (name, parts) in all {
-            let src = join(parts);
+            let src = if *name == "water" { join(&[&[pools().as_str()], *parts].concat()) } else { join(parts) };
             match naga::front::wgsl::parse_str(&src) {
                 Err(e) => bad += &format!("--- {name}\n{}\n", e.emit_to_string(&src)),
                 Ok(m) => {

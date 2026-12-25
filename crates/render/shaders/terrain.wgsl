@@ -30,8 +30,6 @@ fn place(v: VIn) -> vec3f {
   return o;
 }
 
-const VILLAGE: vec2f = vec2f(0.0, 20.0);
-
 // Worn ground is painted in long strokes along the way people go, with ruts where the carts
 // went. Its coarse map tells the way: across is where it falls off.
 fn worn(p: vec2f, gx: vec2f, gy: vec2f, dist: f32, wander: f32, turn: f32) -> vec3f {
@@ -75,6 +73,7 @@ fn worn(p: vec2f, gx: vec2f, gy: vec2f, dist: f32, wander: f32, turn: f32) -> ve
   let big = textureSample(noise_tex, samp, p.xz / 61.0);
   let mid = textureSample(noise_tex, samp, p.xz / 13.0);
   let vast = textureSample(noise_tex, samp, p.xz / 470.0);
+  let kind = land_at(p.xz, 1);
 
   // Two scales break up tiling.
   let far = smoothstep(18.0, 70.0, dist);
@@ -96,7 +95,10 @@ fn worn(p: vec2f, gx: vec2f, gy: vec2f, dist: f32, wander: f32, turn: f32) -> ve
   let tw = 0.025 + 0.10 * smoothstep(20.0, 90.0, dist);
   let on = smoothstep(0.42 - tw, 0.42 + tw, trod);
   if (max(b.r, bare) > 0.004) {
-    let earth = worn(uv, dpdx(uv), dpdy(uv), dist, fine.g * 0.35 + mid.r * 0.65, big.b);
+    var earth = worn(uv, dpdx(uv), dpdy(uv), dist, fine.g * 0.35 + mid.r * 0.65, big.b);
+    // Dust takes after the rock it was.
+    earth = mix(earth, earth * vec3f(1.22, 0.74, 0.60), kind.r);
+    earth = mix(earth, vec3f(lum(earth)) * vec3f(0.92, 0.94, 1.04), kind.b * 0.8);
     // Stones lie together, not everywhere.
     let stone = smoothstep(0.56, 0.62, dirt.h) * smoothstep(0.585, 0.61, mid.g * 0.72 + fine.b * 0.28) * smoothstep(45.0, 25.0, dist);
     dirt.alb = mix(earth, dirt.alb, stone);
@@ -107,19 +109,9 @@ fn worn(p: vec2f, gx: vec2f, gy: vec2f, dist: f32, wander: f32, turn: f32) -> ve
   s.alb *= 1.0 - 0.9 * on * (1.0 - on) * smoothstep(40.0, 15.0, dist);
   let gravel = lay(4, uv * 0.42);
   s = lay_over(s, gravel, b.b);
-  let vd = distance(p.xz, VILLAGE);
-  var cobble = lay(6, uv * 0.34);
-  // The square is laid out in rings with a star between them.
-  let hub = p.xz - vec2f(0.0, 22.0);
-  let hd = length(hub);
-  if (hd < 12.0) {
-    let ray = abs(fract(atan2(hub.x, hub.y) / TAU * 8.0) - 0.5) * 2.0;
-    let star = step(hd, mix(4.6, 8.7, ray * ray));
-    var tone = mix(vec3f(0.90, 0.93, 1.02), vec3f(1.16, 1.10, 1.00), star);
-    tone = mix(tone, vec3f(1.12, 0.66, 0.54), step(abs(hd - 9.15), 0.42) + step(abs(hd - 4.05), 0.30));
-    cobble.alb *= mix(vec3f(1.0), tone, step(hd, 9.6));
-  }
-  s = lay_over(s, cobble, smoothstep(22.0, 17.5, vd + (mid.r - 0.5) * 5.0));
+  // Paving, wherever somebody has laid some.
+  let cobble = lay(6, uv * 0.34);
+  s = lay_over(s, cobble, smoothstep(0.40, 0.60, kind.a + (mid.r - 0.5) * 0.30));
 
   // Cliffs are textured from the side so that strata stay level. From afar rock and grass are
   // broad patches.
@@ -137,26 +129,20 @@ fn worn(p: vec2f, gx: vec2f, gy: vec2f, dist: f32, wander: f32, turn: f32) -> ve
   let cs = vec2f(0.095, 0.050);
   let ct = vec2f(0.034, 0.018);
   var rock = lay_mix(lay_grad(3, ruv * cs, gxr * cs, gyr * cs), lay_grad(3, ruv * ct + 0.4, gxr * ct, gyr * ct), 0.40 + 0.3 * far);
-  rock.alb = mix(rock.alb, vec3f(0.400, 0.385, 0.430), 0.25);
-  // Far cliffs are planes of one colour: the grain is for near ones.
-  rock.alb = mix(rock.alb, vec3f(0.400, 0.405, 0.480), calm * 0.90);
+  // The texture knows facets and cracks, the layers know the colour. The grain is for near cliffs.
+  let layers = strata(p, kind.r, kind.b);
+  rock.alb = layers * mix(vec3f(1.0), rock.alb / 0.42, 0.62 * (1.0 - calm * 0.9));
   rock.ao = mix(rock.ao, 1.0, calm);
   rock.alb *= 0.86 + 0.30 * smoothstep(0.42, 0.58, vast.r);
   // Growth clings to the gentler ledges.
   let broad = textureSampleLevel(noise_tex, samp, p.xz / 233.0, 3.0);
   let growth = mix(big.b * 0.70 + mid.r * 0.20 + fine.r * 0.10, broad.b, calm) + 0.10 * smoothstep(0.30, 0.20, lie) - 0.16 * smoothstep(0.24, 0.42, lie);
   let gw = 0.006 + 0.05 * smoothstep(40.0, 300.0, dist);
-  rock.alb = mix(rock.alb, gc * mix(0.62, 0.92, smoothstep(0.55 - gw, 0.55 + gw, growth)), smoothstep(0.50 - gw, 0.50 + gw, growth) * smoothstep(330.0, 200.0, p.y));
+  rock.alb = mix(rock.alb, gc * mix(0.62, 0.92, smoothstep(0.55 - gw, 0.55 + gw, growth)), smoothstep(0.50 - gw, 0.50 + gw, growth) * smoothstep(330.0, 200.0, p.y) * (1.0 - 0.75 * kind.r));
   s = lay_over(s, rock, nw);
 
-  let snow_line = 318.0 + (vast.g - 0.5) * 190.0 + (broad.r - 0.5) * 60.0;
-  let blur = 0.18 * (1.0 + 60.0 * calm);
-  let snow = lay_grad(5, uv * 0.18, gx.xz * blur, gy.xz * blur);
-  // It lies by the lie of the land, not on every ledge.
-  s = lay_over(s, snow, smoothstep(snow_line, snow_line + 9.0, p.y + (broad.g - 0.5) * 70.0) * smoothstep(0.500, 0.465, 1.0 - nb.y + (broad.b - 0.5) * 0.22));
-
   // Wet margin along the water.
-  let wet = smoothstep(0.55, 0.05, p.y) * (1.0 - nw * 0.5);
+  let wet = smoothstep(0.9, 0.05, p.y - SEA) * (1.0 - nw * 0.4);
   s.alb *= mix(1.0, 0.45, wet);
   s.r = mix(s.r, 0.28, wet * 0.8);
   s.r = mix(s.r, 0.35, frame.wind.w * 0.5 * sat(1.2 - s.h));

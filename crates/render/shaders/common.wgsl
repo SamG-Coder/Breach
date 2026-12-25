@@ -4,6 +4,8 @@ const PI: f32 = 3.14159265;
 const TAU: f32 = 6.2831853;
 const WORLD: f32 = 4096.0;
 const GRID: f32 = 2048.0;
+// Height of the sea, as in terrain.rs.
+const SEA: f32 = -31.0;
 
 struct Frame {
   view_proj: mat4x4f,        // jittered; depth is reversed, far plane at infinity
@@ -304,19 +306,6 @@ fn gust(p: vec2f, t: f32) -> f32 {
   let a = textureSampleLevel(noise_tex, samp, (p - w * t * 5.0) / 83.0, 0.0).r;
   let b = textureSampleLevel(noise_tex, samp, (p - w * t * 8.0) / 27.0 + 0.37, 0.0).g;
   return (a * 0.7 + b * 0.3) * frame.wind.z;
-}
-
-// Shared so that blades of grass and the ground under them agree at a distance.
-fn grass_color(p: vec2f) -> vec3f {
-  let a = textureSampleLevel(noise_tex, samp, p / 210.0, 0.0);
-  let b = textureSampleLevel(noise_tex, samp, p / 37.0 + 0.21, 0.0);
-  // Three pots of green, laid on in patches with a clean edge.
-  let lush = vec3f(0.215, 0.440, 0.078);
-  let sunny = vec3f(0.370, 0.500, 0.092);
-  let deep = vec3f(0.110, 0.325, 0.080);
-  var c = mix(lush, sunny, smoothstep(0.545, 0.595, a.r * 0.65 + b.g * 0.35) * 0.85);
-  c = mix(c, deep, smoothstep(0.450, 0.400, a.g * 0.8 + b.b * 0.2) * 0.85);
-  return c;
 }
 
 struct GBuf {

@@ -1,5 +1,0 @@
-who=quiet:own:Knocker:Door  at=0.35,4.4,1.8,1.30;2.6,4.4,1.8,1.30
-who=quiet:own:Knocker:Door  at=0.25,1.9,2.05,1.93;1.35,2.0,2.0,1.93;2.75,2.2,2.1,1.80
-who=quiet:guard:Knocker:Door;quiet:run@0:Knocker:Door;quiet:slash1@0.4:Knocker:Door  gap=2.3  at=0.45,7.0,1.9,1.05
-who=quiet:pair;nell:pair  gap=1.4  at=0.0,3.4,1.6,1.35
-who=quiet:own:Knocker:Door;regards:own:Pen;wick:own:Candlestaff;vantage:own:Vantage  gap=1.75  dark=1  at=0.10,7.6,1.8,1.25
