@@ -92,6 +92,46 @@ jobs:
         with:
           path: dist
 
+  # Test pictures of people and places, for whoever wants to see what a change has done. They hang on the run.
+  pictures:
+    name: Pictures
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_INCREMENTAL: 1
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Rust
+        run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/debs
+            target
+          key: quick-${{ runner.os }}-${{ env.RUST }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: quick-${{ runner.os }}-${{ env.RUST }}-
+      - name: A graphics driver made of software
+        run: |
+          mkdir -p ~/debs
+          if ! ls ~/debs/*.deb >/dev/null 2>&1; then
+            sudo apt-get update -q
+            sudo apt-get install -yq --no-install-recommends --download-only -o APT::Keep-Downloaded-Packages=true mesa-vulkan-drivers libvulkan1
+            cp /var/cache/apt/archives/*.deb ~/debs/
+          fi
+          sudo dpkg -i ~/debs/*.deb
+          [ -d ~/debs/py ] || pip install -q --target ~/debs/py pillow
+      - name: Take them
+        run: sh tools/pictures.sh
+      - name: Have the tests ready for the next one
+        run: cargo test --no-run --profile quick -p breach-core -p breach-render -p breach-serve
+      - uses: actions/upload-artifact@v6
+        with:
+          name: pictures
+          path: shots
+          retention-days: 14
+
   deploy:
     name: GitHub Pages
     needs: [test, lint, web]

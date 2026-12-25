@@ -2,6 +2,7 @@
 // something happens to it, and goes again two and a half after the last time. In a calm picture there is
 // nothing here but a hairline at the top.
 import { fracture, points } from './crack.js';
+import { hand, writes } from './hand.js';
 import { icon } from './icons.js';
 import { kbd, touched } from './keys.js';
 import { word } from './letters.js';
@@ -251,7 +252,7 @@ export class Night {
     once(perks, JSON.stringify([h.perks, h.steady]), () => {
       const all = [...(h.perks ?? [])];
       if (h.steady) all.push(['steady', 'Steady hands', h.steady]);
-      perks.innerHTML = all.map(([k, n, left]) => `<div class="flag f-${esc(k)}"><span>${esc(n)}</span>${left > 1 ? `<b>${left}</b>` : ''}</div>`).join('');
+      perks.innerHTML = all.map(([k, n, left]) => `<div class="flag f-${esc(k)}">${hand(n, writes(k) ? k : 'nell')}${left > 1 ? `<b>${left}</b>` : ''}</div>`).join('');
       this.wake('perks');
     });
     const t = h.timer ?? h.tally;

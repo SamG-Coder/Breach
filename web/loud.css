@@ -1,6 +1,7 @@
 /* What goes right across the picture: see loud.js. */
 #loud { position: fixed; inset: 0; z-index: 24; pointer-events: none; overflow: hidden; }
 #loud.off { visibility: hidden; }
+#loud.hushed :is(.promises, .states) { opacity: 0 !important; animation: none !important; }
 .lane { position: absolute; }
 .lane.leave { animation: goes 0.42s ease-in both !important; }
 
@@ -88,8 +89,9 @@ body:has(#fade.black) .l-black { color: rgb(var(--paper)); }
 
 /* Strangers, live. */
 .l-posts { position: absolute; right: calc(var(--side) + var(--sr)); top: 24vh; width: 21rem; display: grid; gap: 0.5rem; justify-items: end; }
-.l-posts p { padding: 0.5rem 1rem 0.55rem; background: #fff; color: rgb(var(--ink)); border-radius: 0.9rem 0.9rem 0.2rem 0.9rem; font: 1.12rem/1.32 var(--f-cond); font-stretch: 88%; font-weight: 500; box-shadow: 0 0.15rem 0.5rem rgb(0 0 0 / 0.35); animation: comes 0.18s both; }
-.l-posts b { display: block; font-size: 0.95rem; color: rgb(var(--dry)); }
+/* The very rows one knows from the phone, on strips of their own. */
+.l-posts p { padding: 0.42rem 1rem 0.5rem 0.9rem; background: #fbf8f1; color: rgb(var(--ink)); font: 1.16rem/1.32 var(--f-book); box-shadow: 0 0.12rem 0.4rem rgb(0 0 0 / 0.4); animation: slides 0.2s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.l-posts b { display: block; font: 700 1rem/1.25 var(--f-cond); font-stretch: 78%; }
 .l-posts .leave { animation: goes 0.35s both; }
 
 /* ------------------------------------------------------------ Said while it is done */
@@ -136,10 +138,10 @@ body:has(#fade.black) .l-black { color: rgb(var(--paper)); }
 .dead { position: absolute; inset: 0; background: var(--grain), rgb(var(--paper)); animation: appear 0.5s both; color: rgb(var(--dry)); }
 .dead canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.2; filter: grayscale(1) contrast(2.6) brightness(1.7); mix-blend-mode: multiply; }
 .dead .in { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.5rem; }
-.dead h1 { position: relative; font: italic 700 3.9rem/1.15 var(--f-hand); max-width: 46rem; text-align: center; text-wrap: balance; }
-.dead h1 span { display: block; animation: draws 0.5s 0.35s linear both; }
-.dead h1 svg { position: absolute; left: -2%; bottom: -1.2rem; width: 104%; height: 1.3rem; overflow: visible; fill: none; stroke: rgb(var(--dry)); stroke-width: 4.5; stroke-linecap: round; animation: draws 0.25s 0.85s ease-out both; }
-.dead h1 svg path { vector-effect: non-scaling-stroke; }
+.dead h1 { position: relative; font: 4.9rem/1.08 var(--f-hand); max-width: 46rem; text-align: center; text-wrap: balance; }
+.dead h1 > span { display: block; animation: draws 0.5s 0.35s linear both; }
+.dead h1 > svg { position: absolute; left: -2%; bottom: -1.2rem; width: 104%; height: 1.3rem; overflow: visible; fill: none; stroke: rgb(var(--dry)); stroke-width: 4.5; stroke-linecap: round; animation: draws 0.25s 0.85s ease-out both; }
+.dead h1 > svg path { vector-effect: non-scaling-stroke; }
 .dead .score svg { width: 15rem; height: 3.8rem; overflow: visible; fill: none; stroke: rgb(var(--ink) / 0.16); stroke-width: 3.4; stroke-linecap: round; margin-top: 1rem; }
 .dead .score .on { stroke: rgb(var(--ink) / 0.85); }
 .dead .go { display: grid; justify-items: center; gap: 1.1rem; font: 1.2rem/1.3 var(--f-book); color: rgb(var(--ink)); }

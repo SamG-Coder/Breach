@@ -1,0 +1,46 @@
+/* An oath in the air. Where it hangs is decided by .table in paper.css, together with the desk. */
+.hangs { background: radial-gradient(90% 80% at 38% 48%, rgb(var(--glass) / 0.35), rgb(var(--glass) / 0.82)); }
+.hangs .deed { animation: hangs-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1) both, floats 5s 0.22s ease-in-out infinite; }
+.hangs .leafs { filter: drop-shadow(0 0 0.1rem rgb(var(--cyan) / 0.8)) drop-shadow(0 0 1.4rem rgb(var(--violet) / 0.5)) drop-shadow(0 1.6rem 1.8rem rgb(0 0 0 / 0.55)); }
+@keyframes hangs-in { from { opacity: 0; transform: translateY(-1.6rem) scale(1.03); } }
+@keyframes floats { 50% { transform: translateY(0.42rem); } }
+
+/* One of the clauses, and the stamp above it, not down yet. */
+.hangs .clause { position: relative; }
+.hangs .clause:disabled { cursor: default; }
+.hangs .calls .clause:disabled .words, .calls .is-harmless .words, .calls .is-broken .words, .calls .is-cracked .words { opacity: 0.62; }
+.hangs .clause:focus { background: linear-gradient(90deg, transparent, rgb(var(--dry) / 0.13) 9% 90%, transparent); }
+.hangs .clause:focus .words { text-decoration: underline 0.09em rgb(var(--dry)); text-underline-offset: 0.24em; }
+.hangs .ghost { position: absolute; right: -1.6rem; top: 50%; translate: 0 -50%; rotate: -5deg; --size: 4.3rem; opacity: 0; pointer-events: none; }
+.hangs .clause:focus .ghost { opacity: 0.34; }
+.hangs .clause.struck .ghost, .hangs .clause.struck:focus .ghost { opacity: 1; animation: lands 0.16s cubic-bezier(0.55, 0, 0.9, 0.45) both; }
+
+.deed li:has(.taught) .words { padding-right: 3.3rem; }
+.deed .taught { position: absolute; right: -0.7rem; top: 50%; translate: 0 -50%; font: 1.3rem/1 var(--f-hand); color: rgb(var(--pen)); }
+
+/* What speaks about it stands on the right, in the night's own voice. */
+.thinks { display: grid; justify-items: start; gap: 1.1rem; color: #fff; text-shadow: var(--night-edge); animation: slides 0.24s 0.06s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.thinks h2 { font: 700 2.3rem/1.12 var(--f-cond); font-stretch: 75%; }
+.hangs .hint { font: 1.9rem/1.14 var(--f-hand); color: rgb(var(--amber)); text-shadow: none; filter: drop-shadow(0 0 0.12rem rgb(var(--ink))) drop-shadow(0 0 0.3rem rgb(var(--ink))); }
+.thinks .feet, .thinks .how { margin-top: 0.8rem; font: 600 1.25rem/1.3 var(--f-cond); font-stretch: 78%; }
+.round.big { width: 8.2rem; height: 8.2rem; }
+.round.big b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 3.4rem/1 var(--f-cond); font-stretch: 75%; color: #fff; text-shadow: none; }
+.round.big .left { transition: stroke-dashoffset 0.12s linear; }
+.round.late .left { stroke: rgb(var(--stamp)); }
+.round.late b { animation: breathe 0.5s infinite; }
+.reads { display: grid; gap: 1.2rem; align-self: end; padding-bottom: 2rem; color: #fff; text-shadow: var(--night-edge); font: 1.35rem/1.4 var(--f-old); }
+.reads .feet { font: 600 1.15rem/1.3 var(--f-cond); font-stretch: 78%; }
+.hangs > .shut { position: absolute; right: calc(1rem + var(--sr)); top: calc(0.8rem + var(--st)); color: #fff; }
+
+.low .thinks { gap: 0.5rem; grid-template-columns: auto 1fr; align-items: center; }
+.low .thinks h2 { font-size: 1.6rem; }
+.low .thinks .hint, .low .thinks .feet, .low .thinks .how { grid-column: 1 / 3; }
+.low .hangs .hint { font-size: 1.6rem; }
+.low .round.big { width: 5.2rem; height: 5.2rem; }
+.low .round.big b { font-size: 2.2rem; }
+.low .hangs .ghost { --size: 3.2rem; }
+.touch .hangs .clause { min-height: 44px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hangs .deed { animation: appear 0.12s both; }
+}

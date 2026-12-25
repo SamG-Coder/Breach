@@ -1,0 +1,49 @@
+/* Badges on pegs, in the dark of the title. Whichever one means comes a little closer, the others step back. */
+.weeks { background: rgb(0 0 0 / 0.94); color: rgb(var(--paper)); }
+.weeks header { position: absolute; left: 3.2rem; right: 2rem; top: 1.9rem; display: flex; justify-content: space-between; z-index: 1; }
+.weeks h2 { font: 1.9rem/1.2 var(--f-old); }
+.weeks footer { position: absolute; left: 3.2rem; right: 3.2rem; bottom: 1.5rem; display: flex; justify-content: space-between; gap: 2rem; font: 500 1.05rem/1.3 var(--f-cond); font-stretch: 80%; color: rgb(var(--paper) / 0.8); }
+.pegs { position: absolute; inset: 0; display: flex; justify-content: center; gap: 4.6rem; }
+.peg { position: relative; width: 17rem; padding-top: 11.5rem; transform-origin: 50% -4rem; transition: filter 0.18s; }
+.pegs:has(.peg:focus-within) .peg:not(:focus-within) { filter: brightness(0.62); }
+.strap { position: absolute; left: 50%; top: 0; width: 7.4rem; height: 12.6rem; translate: -50% 0; }
+.strap .front { fill: rgb(var(--teal)); }
+.strap .behind { fill: color-mix(in srgb, rgb(var(--teal)) 58%, #000); }
+.strap.spare path { fill: rgb(var(--paper) / 0.2); }
+.hook { position: absolute; left: 50%; top: 11.7rem; z-index: 1; width: 1.1rem; height: 2.1rem; translate: -50% 0; background: linear-gradient(90deg, #6e7682, #d6dbe2 40%, #8c94a0); clip-path: polygon(20% 0, 80% 0, 100% 30%, 100% 100%, 0 100%, 0 30%); }
+.pass { position: relative; display: grid; justify-items: center; width: 100%; padding: 2.7rem 1.2rem 0; background: linear-gradient(rgb(var(--teal)) 0 1.9rem, #fbf8f1 1.9rem); color: rgb(var(--ink)); border-radius: 0.6rem; overflow: hidden; text-align: center; }
+.pass .slot { position: absolute; left: 50%; top: 0.62rem; width: 3.2rem; height: 0.7rem; translate: -50% 0; border-radius: 0.35rem; background: #000; }
+.pass .face { width: 9.4rem; height: 10.34rem; box-shadow: none; background: #e6e0d2; }
+.pass h3 { font: 700 2rem/1.1 var(--f-book); margin-top: 0.8rem; overflow-wrap: anywhere; }
+.pass .known { font: 500 1.1rem/1.25 var(--f-cond); font-stretch: 78%; margin-top: 0.2rem; overflow-wrap: anywhere; }
+.pass dl { width: 100%; margin: 0.8rem 0 0.9rem; padding-top: 0.7rem; border-top: 1px solid rgb(var(--ink) / 0.25); font: 500 1.05rem/1.35 var(--f-cond); font-stretch: 78%; min-height: 6rem; }
+.pass dt { font-weight: 700; }
+.pass dd { margin: 0; color: rgb(var(--ink) / 0.78); }
+.pass em { display: block; align-self: end; width: calc(100% + 2.4rem); padding: 0.62rem 0; background: rgb(var(--ink) / 0.09); font: 700 1.3rem/1.2 var(--f-cond); font-stretch: 76%; }
+.pass:focus em { background: rgb(var(--stamp)); color: rgb(var(--ink)); }
+.peg:focus-within .pass { box-shadow: 0 0 0 0.16rem rgb(var(--paper)), 0 0 2.6rem rgb(var(--paper) / 0.16); }
+.peg.spare .pass { min-height: 19rem; align-content: center; gap: 0.4rem; background: none; box-shadow: inset 0 0 0 0.12rem rgb(var(--paper) / 0.42); color: rgb(var(--paper)); padding: 2.4rem 1.4rem 1.6rem; }
+.peg.spare .slot { background: rgb(var(--paper) / 0.3); }
+.peg.spare .pass b { font: 1.7rem/1.2 var(--f-old); font-weight: 400; }
+.peg.spare .pass span { font: 500 1.12rem/1.3 var(--f-cond); font-stretch: 80%; opacity: 0.85; }
+.peg.spare .pass:focus { background: rgb(var(--paper)); color: rgb(var(--ink)); }
+.weeks .more { display: flex; justify-content: space-between; margin-top: 0.9rem; min-height: 2.2rem; }
+.weeks .more button { padding: 0.3rem 1.3rem 0.28rem 0.7rem; font: 600 1.12rem/1.2 var(--f-cond); font-stretch: 78%; color: rgb(var(--paper) / 0.86); }
+.weeks .more button:focus { background: rgb(var(--paper)); color: rgb(var(--ink)); clip-path: var(--shard); }
+
+.low .weeks header { left: 1.4rem; right: 0.8rem; top: 0.7rem; }
+.low .weeks h2 { font-size: 1.45rem; max-width: 9rem; }
+.low .weeks footer { display: none; }
+.low .pegs { gap: 1.6rem; padding: 0 9rem 0 11rem; }
+.low .peg { width: 15.5rem; padding-top: 2.6rem; }
+.low .strap { height: 3.7rem; width: 5rem; }
+.low .hook { top: 2.8rem; }
+.low .pass { padding: 2rem 0.9rem 0; }
+.low .pass { background: linear-gradient(rgb(var(--teal)) 0 1.5rem, #fbf8f1 1.5rem); }
+.low .pass .slot { top: 0.4rem; }
+.low .pass .face { width: 5.4rem; height: 5.94rem; }
+.low .pass h3 { font-size: 1.5rem; margin-top: 0.4rem; }
+.low .pass dl { margin: 0.4rem 0 0.5rem; padding-top: 0.4rem; min-height: 4.2rem; }
+.low .pass em { width: calc(100% + 1.8rem); }
+.low .weeks .more { margin-top: 0.4rem; }
+.touch .weeks .more button { min-height: 38px; }

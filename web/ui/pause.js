@@ -1,14 +1,15 @@
 // Pause: where one is, what was said, the settings, the keys, the hints. By day it is a folder with tabs along its
 // upper edge, by night a slab with a list to the left of the crack. The pages in it are the same.
 import { slab } from '../crack.js';
-import { ACTIONS, barred, bind, cap, keyed, keysOf, padded, relabel, touched, useKeys } from '../keys.js';
+import { ACTIONS, barred, bind, cap, handheld, keyed, keysOf, padded, relabel, touched, useKeys } from '../keys.js';
 import { DEFAULTS, OPTIONS, rows, says } from '../options.js';
 import { gamepad } from '../pad.js';
-import { attr, esc, feet, lean, make, shut } from '../parts.js';
+import { hand } from '../hand.js';
+import { sticky } from '../paper.js';
+import { attr, esc, feet, make, shut } from '../parts.js';
 import { face } from '../faces.js';
 import { ago, lasted } from '../saves.js';
 import { lesson } from '../touch.js';
-import { handheld } from '../keys.js';
 
 /** The three ways to play. */
 const WAYS = [['keys', 'Keyboard and mouse'], ['pad', 'Gamepad'], ['glass', 'Fingers']];
@@ -20,7 +21,7 @@ export default (ui) => board(ui, 'rest');
 export function board(ui, part, alone = false) {
   const { app } = ui;
   const day = app.skin === 'day';
-  const el = make(`board ${alone ? 'alone' : ''}`, `<div class="body">${slab(14, 27, 22, { twigs: 4 })}<nav class="tabs"></nav><div class="leaf"><header><h2></h2>${shut}</header><div class="page scroll"></div><footer></footer></div><nav class="exits"></nav></div>`);
+  const el = make(`board ${alone ? 'alone' : ''}`, `<div class="body">${document.body.classList.contains('low') ? slab(14, 19.5, 16, { twigs: 4 }) : slab(14, 27, 22, { twigs: 4 })}<nav class="tabs"></nav><div class="leaf"><header><h2></h2>${shut}</header><div class="page scroll"></div><footer></footer></div><nav class="exits"></nav></div>`);
   const $ = (s) => el.querySelector(s);
   const [nav, title, page, foot, exits] = [$('.tabs'), $('h2'), $('.page'), $('footer'), $('.exits')];
   let tab = Object.keys(OPTIONS)[0];
@@ -29,13 +30,22 @@ export function board(ui, part, alone = false) {
 
   // ---------------------------------------------------------- The pages
 
+  /** By day one is a badge on a lanyard, by night a face and a level. */
+  const me = () => {
+    const { h } = app;
+    const when = `${esc(h.day ?? '')}${h.time ? `, ${esc(h.time)}` : ''}`;
+    if (day) return `<div class="me card"><i class="slot"></i>${face('you', h.name ?? '')}<div><small>Breach Notices</small><h3>${esc(h.name ?? '')}</h3><p>${when}</p></div><i class="bars"></i></div>`;
+    return `<div class="me">${face('you', h.name ?? '')}<div><h3>${esc(h.name ?? '')}</h3><p>${h.lvl ? `Level ${h.lvl}. ` : ''}${when}</p></div></div>`;
+  };
   const rest = () => {
     const { h } = app;
     const s = app.saves.get(app.saves.slot);
-    const lines = ui.talk.lines.slice(-6);
-    return `<div class="rest"><div class="me">${face('you', h.name ?? '')}<div><h3>${esc(h.name ?? '')}</h3><p>${esc(h.day ?? '')}${h.time ? `, ${esc(h.time)}` : ''}</p></div></div>
-      <dl><dt>Where</dt><dd>${esc(h.place ?? '')}</dd>${h.goal ? `<dt>Now</dt><dd>${lean(keyed(h.goal.t))}</dd>` : ''}<dt>Played</dt><dd>${lasted(app.secs)}</dd><dt>Kept</dt><dd>${s?.when ? esc(ago(s.when)) : 'not yet'}</dd></dl>
-      <div class="lately"><h4>Said lately</h4>${lines.length ? lines.map((l) => `<p>${l.name ? `<b>${esc(l.name)}</b>` : ''}${esc(l.text)}</p>`).join('') : '<p>Nobody has said anything yet.</p>'}</div></div>`;
+    const lines = ui.talk.lines.slice(-5);
+    const task = h.goal ? keyed(h.goal.t).replaceAll('*', '') : '';
+    return `<div class="rest"><div class="left">${me()}
+      ${day && task ? sticky('you', hand(task), 'jot').outerHTML : ''}
+      <dl><dt>Where</dt><dd>${esc(h.place ?? '')}</dd>${!day && task ? `<dt>To do</dt><dd>${esc(task)}</dd>` : ''}<dt>Played</dt><dd>${lasted(app.secs)}</dd><dt>Kept</dt><dd>${s?.when ? esc(ago(s.when)) : 'not yet'}</dd></dl></div>
+      <div class="lately"><h4>Said lately</h4>${lines.length ? lines.map((l) => `<div class="line">${face(l.who, l.name)}<p>${l.name ? `<b>${esc(l.name)}</b>` : ''}${esc(l.text)}</p></div>`).join('') : '<p>Nobody has said anything yet.</p>'}</div></div>`;
   };
   /** What a setting does. The screen cannot always be filled. */
   const what = (o) => (o.key === 'full' && !document.fullscreenEnabled ? (handheld ? 'This browser has no such mode. From the home screen, the game has the whole screen to itself.' : 'This page may not fill the screen. F11 may help.') : says(o, app.settings[o.key]));

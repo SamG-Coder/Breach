@@ -2,6 +2,7 @@
 // They are used on both sides of the week, because an oath by night is the same sheet in the same place as a
 // contract by day. How they look is in paper.css.
 import { fracture, luck, points } from './crack.js';
+import { hand, writes } from './hand.js';
 import { paths } from './letters.js';
 import { esc, lean, make, roman } from './parts.js';
 
@@ -97,8 +98,8 @@ export function stamp(word, kind = 'red', cls = '') {
 export const tape = (t, cls = '') => `<span class="tape ${cls}">${esc(t)}</span>`;
 /** Holds things together, mostly at the top. */
 export const clip = (cls = '') => `<svg class="clip ${cls}" viewBox="0 0 26 64" aria-hidden="true"><path class="u" d="M7 20V9a6 6 0 0 1 12 0v40a9 9 0 0 1-18 0V17"/><path d="M7 20V9a6 6 0 0 1 12 0v40a9 9 0 0 1-18 0V17"/></svg>`;
-/** A note in somebody's own hand. Who it is decides the paper and the pen. */
-export const sticky = (who, html, cls = '') => make(`sticky by-${esc(who)} ${cls}`, `<div class="hand">${html}</div>`);
+/** A note in somebody's own hand. Who it is decides the paper and the pen. A plain text is really written, see hand.js. */
+export const sticky = (who, html, cls = '') => make(`sticky by-${esc(who)} ${cls}`, `<div class="hand">${/[<&]/.test(html) || !writes(who) ? html : hand(html, who)}</div>`);
 /** A line that somebody drew round something with a red pencil. */
 export const loop = '<svg class="loop" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M58 2.500C30-1 4 5 2 18S24 39 55 38 99 30 98 17 74 1 36 4.500"/></svg>';
 /** Somebody's name in a hurry, across a dotted line. The same name is always signed the same way. */
@@ -128,8 +129,9 @@ export function signature(name) {
  * numbers in the margin, and the same keys: whoever has read one by day can read the other by night.
  *
  * `kind`: `contract` or `oath`. `clauses`: `[{n, t, s, why}]` as the core sends them; `s` only means
- * something on an oath, `why` (it was stamped, and bounced off) on both. With `pick` the clauses are
- * buttons with `data-clause`.
+ * something on an oath, `why` (it was stamped, and bounced off) on both, and `case` is the number of the case
+ * that taught it, which goes into the margin in one's own hand. With `pick` the clauses are buttons with
+ * `data-clause`.
  */
 export function deed({ kind = 'contract', no = '', title = '', sub = '', clauses = [], foot = '', pick = false }) {
   const oath = kind === 'oath';
@@ -139,7 +141,7 @@ export function deed({ kind = 'contract', no = '', title = '', sub = '', clauses
     // What nobody has read yet is blacked out, as long as a sentence usually is.
     const words = hidden ? `<span class="black" aria-label="${s === 'torn' ? 'Torn off' : 'Not known yet'}">${[38, 27, 33].map((w, i) => `<i style="width:${w + ((c.n * 7 + i * 5) % 9)}%"></i>`).join('')}</span>` : lean(c.t);
     const tag = pick ? 'button' : 'div';
-    return `<li class="is-${s}${hidden ? ' hidden' : ''}" data-n="${c.n}"><${tag} class="clause" ${pick ? `data-clause="${c.n}"` : ''}><span class="no">${oath ? seal(c.n, s) : c.n}</span><span class="words">${words}</span></${tag}>${c.why ? `<p class="why">${lean(c.why)}</p>` : ''}</li>`;
+    return `<li class="is-${s}${hidden ? ' hidden' : ''}" data-n="${c.n}"><${tag} class="clause" ${pick ? `data-clause="${c.n}"` : ''}><span class="no">${oath ? seal(c.n, s) : c.n}</span><span class="words">${words}</span></${tag}>${c.case ? `<p class="taught">${hand(`case ${c.case}`)}</p>` : ''}${c.why ? `<p class="why">${lean(c.why)}</p>` : ''}</li>`;
   };
   const el = make(`deed ${kind}`, `<div class="leafs"><div class="sheet"><header>${no ? `<small>${esc(no)}</small>` : ''}<h2>${esc(title)}</h2>${sub ? `<p>${lean(sub)}</p>` : ''}</header><ol>${clauses.map(row).join('')}</ol>${foot ? `<footer>${foot}</footer>` : ''}</div></div>`, 'article');
   if (oath) el.querySelector('.sheet').style.clipPath = ragged(clauses.length * 17 + title.length, 0.3, clauses.at(-1)?.s === 'torn' ? 'trl' : 'trbl');

@@ -1,6 +1,7 @@
 // Conversations. Everybody speaks out of a frame of their own (see balloon.js), and what one could answer
 // stands beside it in pencil. Also a list of everything that has been said lately, for whoever was not listening.
 import { fit, frame, shouts, voiceOf } from './balloon.js';
+import { hand } from './hand.js';
 import { icon } from './icons.js';
 import { doing, keyed } from './keys.js';
 import { esc, make, replay } from './parts.js';
@@ -77,6 +78,7 @@ export class Talk {
       this.picks = '';
       this.sel = 0;
       this.shown = -1;
+      this.wrote = null;
       this.note(t.k, t.w, t.t);
       voice?.say(t.t, { who: t.k });
     }
@@ -85,7 +87,8 @@ export class Talk {
       this.shown = upto;
       const all = [...keyed(t.t)];
       const n = t.d ? all.length : t.c;
-      this.p.innerHTML = `${part(all, 0, n)}<i>${part(all, n)}</i>`;
+      if (voiceOf(t.k) === 'you') this.scribble(t, n);
+      else this.p.innerHTML = `${part(all, 0, n)}<i>${part(all, n)}</i>`;
     }
     // The paper is as large as all of the words will need, from the first letter on.
     const size = `${this.box.offsetWidth}x${this.box.offsetHeight}|${t.at ?? ''}`;
@@ -98,11 +101,17 @@ export class Talk {
     const key = picks.join('\n');
     if (key !== this.picks) {
       this.picks = key;
-      this.ol.innerHTML = picks.map((x, i) => `<li><b>${i + 1}</b><span>${esc(x)}${loop}</span></li>`).join('');
+      this.ol.innerHTML = picks.map((x, i) => `<li><b>${i + 1}</b><span>${hand(x)}${loop}</span></li>`).join('');
       this.select(0, true);
     }
     this.more.classList.toggle('on', !!t.d && !picks.length);
     this.now = t;
+  }
+  /** A thought is written down, a word at a time. */
+  scribble(t, n) {
+    if (this.wrote !== t.n) this.p.innerHTML = hand(t.t.replaceAll('*', ''));
+    this.wrote = t.n;
+    for (const w of this.p.querySelectorAll('.hw')) w.style.visibility = +w.dataset.at < n ? '' : 'hidden';
   }
   select(i, quiet) {
     const n = this.ol.children.length;

@@ -1,0 +1,51 @@
+/* Cards on the table, square and side by side. */
+.offers { background: rgb(60 48 28 / 0.46); display: grid; place-items: center; }
+.night .offers { background: rgb(var(--glass) / 0.6); }
+.offers .in { display: grid; gap: 1.5rem; max-width: 96vw; }
+.offers header { position: relative; display: flex; align-items: baseline; gap: 1.6rem; color: #fff; text-shadow: 0 0.06rem 0.5rem rgb(30 18 0 / 0.75), 0 0 0.12rem rgb(30 18 0 / 0.7); }
+.offers h2 { font: 700 2.6rem/1.1 var(--f-book); }
+.offers header p { font: italic 1.5rem/1.3 var(--f-book); }
+.offers .shut { margin-left: auto; align-self: center; }
+.offers footer { color: #fff; font: 1.1rem/1.3 var(--f-book); text-shadow: 0 0 0.4rem rgb(30 18 0 / 0.9), 0 0 0.12rem rgb(30 18 0 / 0.8); justify-self: end; }
+.offers footer kbd { box-shadow: none; margin: 0; background: rgb(var(--ink)); color: rgb(var(--paper)); }
+.cards { display: grid; grid-auto-flow: column; grid-auto-columns: 20rem; gap: 1.6rem; align-items: stretch; }
+.cards.n2 { grid-auto-columns: 24rem; }
+.cards.n4 { grid-auto-columns: 18rem; gap: 1.1rem; }
+.offer-card { position: relative; display: flex; flex-direction: column; padding: 2.1rem 0 0; background: var(--grain), color-mix(in srgb, rgb(var(--paper)) 50%, #fff); color: rgb(var(--ink)); box-shadow: var(--lies); transition: box-shadow 0.14s, transform 0.14s; animation: laid 0.22s ease-out both; }
+.offer-card:nth-child(2) { animation-delay: 0.07s; }
+.offer-card:nth-child(3) { animation-delay: 0.14s; }
+.offer-card:nth-child(4) { animation-delay: 0.21s; }
+.offer-card .clip { position: absolute; z-index: 1; left: 2.2rem; top: -0.9rem; }
+.offer-card .who- { display: grid; justify-items: center; gap: 0.9rem; padding: 0 1.6rem; }
+.offer-card .face { width: 11rem; height: 12.1rem; box-shadow: none; background: none; }
+.offer-card .key { position: absolute; right: 0.9rem; top: 0.8rem; font-style: normal; opacity: 0.55; }
+.offer-card .key kbd { box-shadow: none; background: none; color: rgb(var(--ink)); font-size: 1.1rem; }
+.offer-card .nm { position: relative; }
+.offer-card .tape { font-size: 1.12rem; }
+.offer-card .loop { inset: -0.55rem -1.3rem -0.6rem; width: calc(100% + 2.6rem); height: calc(100% + 1.15rem); }
+.offer-card:focus .loop { opacity: 0.94; animation: draws 0.22s ease-out; }
+.offer-card .says { flex: 1; display: block; padding: 1.4rem 1.5rem 1.6rem; font: 1.72rem/1.16 var(--f-hand); text-align: center; text-wrap: balance; }
+.offer-card .printed { font: italic 1.36rem/1.36 var(--f-book); }
+.offer-card .tonight { display: block; min-height: 5.4rem; padding: 0.75rem 1.5rem 0.95rem; background: linear-gradient(rgb(110 80 0 / 0.16), transparent 0.7rem), rgb(var(--note)); font: 1.16rem/1.34 var(--f-book); text-wrap: pretty; }
+.offer-card .tonight b { display: block; font: 700 0.98rem/1.4 var(--f-cond); font-stretch: 75%; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--dry)); }
+.offer-card:focus { box-shadow: var(--lifted); transform: translateY(-0.55rem); }
+.cards:has(:focus) .offer-card:not(:focus) { filter: brightness(0.9) saturate(0.9); }
+/* One of them is taken, the others are put away. */
+.picked .offer-card:not(.mine) { opacity: 0; transform: translateY(1.2rem); transition: opacity 0.22s, transform 0.22s; animation: none; }
+.picked .mine .loop { opacity: 0.94; }
+
+.low .offers .in { gap: 0.6rem; }
+.low .offers h2 { font-size: 1.7rem; }
+.low .offers header p { font-size: 1.2rem; }
+.low .offers footer { display: none; }
+.low .cards { grid-auto-columns: 18.5rem; gap: 0.9rem; }
+.low .cards.n4 { grid-auto-columns: 14.6rem; gap: 0.6rem; }
+.low .offer-card { padding-top: 0.8rem; }
+.low .offer-card .clip { top: -0.6rem; left: 0.6rem; height: 2.2rem; width: 0.9rem; }
+.low .offer-card .who- { gap: 0.4rem; padding: 0 0.8rem; }
+.low .offer-card .face { width: 5.6rem; height: 6.16rem; }
+.low .offer-card .key { display: none; }
+.low .offer-card .says { padding: 0.5rem 0.9rem 0.6rem; font-size: 1.44rem; }
+.low .offer-card .printed { font-size: 1.16rem; }
+.low .offer-card .tonight { min-height: 4.2rem; padding: 0.4rem 0.9rem 0.5rem; font-size: 1.06rem; line-height: 1.26; }
+.low .cards.n4 .says { font-size: 1.3rem; }

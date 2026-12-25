@@ -1,5 +1,6 @@
 // What goes right across the picture, or stands in it for a moment: BREACH, SERVED, a name before a fight and
 // the finding after it, where one is, a day of the week. Big things are few, and there is one at a time.
+import { hand } from './hand.js';
 import { fracture, points, slab } from './crack.js';
 import { icon } from './icons.js';
 import { kbd } from './keys.js';
@@ -164,7 +165,7 @@ export class Loud {
     const old = this.states.querySelector(`[data-k="${CSS.escape(e.k)}"]`);
     if (e.off) return away(old, 500);
     old?.remove();
-    const el = make(`state${e.first ? ' first' : ''}`, `<i></i><div class="peek">${slab(9, 78, 70, { twigs: 1 })}<h3>${esc(e.t)}</h3><p>${lean(e.x ?? '')}</p></div>`);
+    const el = make(`state${e.first ? ' first' : ''}`, `<i></i><div class="peek">${slab(9, 93, 87, { twigs: 1 })}<h3>${esc(e.t)}</h3><p>${lean(e.x ?? '')}</p></div>`);
     el.dataset.k = e.k;
     this.states.append(el);
     this.app.sound.play('tick', 0.8);
@@ -225,7 +226,7 @@ export class Loud {
     show(this.dead, d);
     if (!d) return;
     const [head, score, go] = this.dead.lastElementChild.children;
-    once(head, d.why, () => (head.innerHTML = `<span>${lean(d.why)}</span><svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 12C60 5 120 16 180 9S270 6 297 11"/></svg>`));
+    once(head, d.why, () => (head.innerHTML = `<span>${hand(d.why)}</span><svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 12C60 5 120 16 180 9S270 6 297 11"/></svg>`));
     const n = Math.max(0, Math.min(d.of, Math.floor(d.of - d.left + 0.001)));
     once(score, n, () => (score.innerHTML = `<svg viewBox="0 0 ${d.of * 14 + 20} 40">${Array.from({ length: d.of }, (_, i) => (i % 5 === 4 ? `<path class="${i < n ? 'on' : ''}" d="M${(i - 4) * 14 + 4} 30 ${i * 14 + 6} 9"/>` : `<path class="${i < n ? 'on' : ''}" d="M${i * 14 + 14} 5 ${i * 14 + 11} 35"/>`)).join('')}</svg>`));
     once(go, d.help, () => (go.innerHTML = `${d.help ? `<span class="strip">Shall we practise that one? In ink, slowly. ${kbd('Q')}</span>` : ''}<span>${kbd('E')} go on</span>`));
