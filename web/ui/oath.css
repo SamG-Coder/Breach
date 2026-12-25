@@ -44,4 +44,3 @@
 @media (prefers-reduced-motion: reduce) {
   .hangs .deed { animation: appear 0.12s both; }
 }
-html.still .hangs .deed { animation: appear 0.12s both; }

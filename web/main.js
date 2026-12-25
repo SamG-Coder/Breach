@@ -9,7 +9,7 @@ import { Looks } from './looks.js';
 import { CORE, DEFAULTS, TEXT } from './options.js';
 import { buttons, rumble, scroll, steer } from './pad.js';
 import { inkwell } from './paper.js';
-import { $, attr, clamp, make, replay } from './parts.js';
+import { $, attr, clamp, make, replay, settle } from './parts.js';
 import { Saves } from './saves.js';
 import { Sound } from './sound.js';
 import { eye, glass, stay } from './touch.js';
@@ -733,6 +733,7 @@ function letters() {
   root.style.setProperty('--reach', settings.reach);
   root.classList.toggle('lefty', !!settings.hand);
   root.classList.toggle('still', !!settings.still);
+  settle(!!settings.still);
   hud.resize();
 }
 function size() {

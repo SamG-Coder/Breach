@@ -356,7 +356,7 @@ fn noise2_many(x: &[f32], y: &[f32], seed: u32, out: &mut [f32]) {
             f32x4_mul(f32x4_mul(f32x4_mul(t, t), t), k)
         };
         let mix = |a: v128, b: v128, t: v128| f32x4_add(a, f32x4_mul(f32x4_sub(b, a), t));
-        for ((x, y), out) in x.chunks_exact(4).zip(y.chunks_exact(4)).zip(out.chunks_exact_mut(4)) {
+        for ((x, y), out) in x.as_chunks::<4>().0.iter().zip(y.as_chunks::<4>().0).zip(out.as_chunks_mut::<4>().0) {
             let (x, y) = (f32x4(x[0], x[1], x[2], x[3]), f32x4(y[0], y[1], y[2], y[3]));
             let (xf, yf) = (f32x4_floor(x), f32x4_floor(y));
             let (x0, y0) = (i32x4_trunc_sat_f32x4(xf), i32x4_trunc_sat_f32x4(yf));

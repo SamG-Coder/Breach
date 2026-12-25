@@ -102,7 +102,9 @@ html.touch {
 .touch .great { top: calc(var(--st) + 0.3rem); width: auto; min-width: 0; left: calc(var(--sl) + min(14rem, 27vw) + 6.2rem); right: calc(var(--sr) + 4 * clamp(38px, 9.8vmin, 46px) + 2.6rem); translate: none; }
 .touch .great header { min-height: 1.6rem; margin-bottom: 0.15rem; }
 .touch .great h2 { font-size: 1.2rem; }
-.touch .oath .seal { width: 1.55rem; height: 1.55rem; }
+/* Name and bars reach as far as the four buttons, so the seals hang below. */
+.touch .great .oath { position: absolute; right: 0; top: calc(100% + 0.25rem); }
+.touch .oath .seal { width: 1.7rem; height: 1.7rem; }
 .touch .great .hp { height: 0.7rem; }
 .touch .nights .call { bottom: calc(var(--sb) + var(--tu) * 0.5); }
 .touch .call .round { width: calc(var(--tu) * 1.5); height: calc(var(--tu) * 1.5); }
@@ -123,8 +125,8 @@ html.touch {
 .touch .l-name h1 { font-size: 2.9rem; }
 .touch .l-case { top: calc(var(--st) + 10.4rem); font-size: 1.5rem; }
 .touch .l-finding { top: calc(var(--st) + 9.6rem); --size: 3.6rem; }
-.touch .l-odds { bottom: calc(var(--sb) + var(--tu) * 1.2); right: auto; left: 50%; translate: -50% 0; text-align: center; font-size: 1.4rem; }
-.touch .l-place { bottom: calc(var(--sb) + var(--tu) + 1rem); left: 50%; translate: -50% 0; text-align: center; }
+.touch .l-odds { bottom: calc(var(--sb) + 1.2rem); right: auto; left: 47%; translate: -50% 0; text-align: center; font-size: 1.4rem; }
+.touch .l-place { bottom: auto; top: 37%; left: calc(var(--sl) + 1rem); max-width: 22rem; }
 .touch .l-place h2 { font-size: 2.6rem; }
 .touch .l-place p { font-size: 1.2rem; }
 .touch .l-world h2 { font-size: 2rem; }
@@ -132,6 +134,14 @@ html.touch {
 .touch .l-art, .touch .l-sentence { right: 50%; translate: 50% 0; top: 60%; max-width: 40vw; text-align: center; justify-items: center; }
 .touch .l-breach p { font-size: 1.36rem; bottom: 5vh; max-width: 42vw; }
 .touch .state .peek { top: 40%; }
+/* The thumbs are where the Boards would be, so there is one post at a time, up in the middle. */
+.touch .l-posts { left: 50%; right: auto; translate: -50% 0; top: calc(var(--st) + 4.8rem); width: max-content; justify-items: center; }
+.touch .l-posts p:not(:last-child) { display: none; }
+.touch .l-posts b { display: inline; margin-right: 0.6rem; }
+/* A name needs the corner to itself. */
+.touch:has(.l-name) .task { opacity: 0; }
+.touch .swear { bottom: auto; top: calc(var(--st) + 5.4rem); }
+.touch .swear ol { flex-direction: column; gap: 0.1rem; }
 .touch .promises { top: calc(var(--st) + 4rem); }
 .touch .dead h1 { font-size: 2.8rem; }
 .touch .dead .in { gap: 0.9rem; }

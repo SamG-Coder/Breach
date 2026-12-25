@@ -89,8 +89,9 @@ body:has(#fade.black) .l-black { color: rgb(var(--paper)); }
 
 /* Strangers, live. */
 .l-posts { position: absolute; right: calc(var(--side) + var(--sr)); top: 24vh; width: 21rem; display: grid; gap: 0.5rem; justify-items: end; }
-.l-posts p { padding: 0.5rem 1rem 0.55rem; background: #fff; color: rgb(var(--ink)); border-radius: 0.9rem 0.9rem 0.2rem 0.9rem; font: 1.12rem/1.32 var(--f-cond); font-stretch: 88%; font-weight: 500; box-shadow: 0 0.15rem 0.5rem rgb(0 0 0 / 0.35); animation: comes 0.18s both; }
-.l-posts b { display: block; font-size: 0.95rem; color: rgb(var(--dry)); }
+/* The very rows one knows from the phone, on strips of their own. */
+.l-posts p { padding: 0.42rem 1rem 0.5rem 0.9rem; background: #fbf8f1; color: rgb(var(--ink)); font: 1.16rem/1.32 var(--f-book); box-shadow: 0 0.12rem 0.4rem rgb(0 0 0 / 0.4); animation: slides 0.2s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.l-posts b { display: block; font: 700 1rem/1.25 var(--f-cond); font-stretch: 78%; }
 .l-posts .leave { animation: goes 0.35s both; }
 
 /* ------------------------------------------------------------ Said while it is done */
