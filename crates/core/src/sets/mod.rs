@@ -5,21 +5,16 @@
 //! everything is measured from `AT`: x to the right, y up, z towards whoever looks at the plan from
 //! the south. Named spots (see `docs/ARCHITECTURE.md`) are how the story finds its way about.
 
-use crate::scene::{DrawList, Env};
-use crate::world::{Placer, World};
+use crate::scene::Env;
+use crate::world::Placer;
 use glam::{Vec2, Vec3};
 
 pub mod ante;
 pub mod archive;
 pub mod flat;
 pub mod office;
-mod office_bits;
-mod office_city;
-mod office_desks;
-mod office_lobby;
-mod office_rooms;
-mod office_shell;
 pub mod roof;
+pub mod spots;
 pub mod street;
 pub mod tram;
 
@@ -40,6 +35,10 @@ impl Zone {
     /// One of the places by day, where nobody fights.
     pub fn real(self) -> bool {
         matches!(self, Zone::Tram | Zone::Street | Zone::Office | Zone::Roof | Zone::Flat)
+    }
+    /// What scripts and tools call it.
+    pub fn key(self) -> &'static str {
+        ZONES.iter().find(|z| z.0 == self).map_or("marches", |z| z.1)
     }
 }
 
@@ -75,6 +74,11 @@ pub fn zone(p: Vec3) -> Zone {
     ZONES.iter().find(|z| Vec2::new(p.x - z.2.x, p.z - z.2.z).length() < 1200.0).map_or(Zone::Marches, |z| z.0)
 }
 
+/// One of the places off the map.
+pub fn inside(p: Vec3) -> bool {
+    zone(p) != Zone::Marches
+}
+
 /// Height of the floor there. Nothing on the Marches, which have their own.
 pub fn floor(p: Vec3) -> Option<f32> {
     Some(match zone(p) {
@@ -101,14 +105,6 @@ pub fn env(eye: Vec3, air: &Air) -> Option<Env> {
         Zone::Ante => ante::env(eye - ante::AT, air),
         Zone::Archive => archive::env(eye - archive::AT, air),
     })
-}
-
-/// Whatever in the place around `eye` depends on the hour, the weather or a knob: hands of clocks,
-/// lamps, rain, the lights of the city. It goes on top of what always stands there.
-pub fn draw(w: &World, eye: Vec3, air: &Air, list: &mut DrawList) {
-    if zone(eye) == Zone::Office {
-        office::draw(w, eye - office::AT, air, list);
-    }
 }
 
 pub(crate) fn build(p: &mut Placer) {

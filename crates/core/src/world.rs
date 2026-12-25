@@ -1,16 +1,16 @@
 //! Puts the built world on the terrain and answers "can I stand here?".
 
 use crate::built::*;
-use crate::{city, foliage, halls, kit, sets, wilds};
+use crate::{foliage, halls, kit, sets, wilds};
 use crate::kit::*;
 use crate::market::{self, Trade};
 use crate::math::*;
 use crate::mesh::Mesh;
-use crate::scene::{DrawList, Env, Inst, Library, Light, Model, Part};
+use crate::scene::{Inst, Library, Light, Model, Part};
 use crate::terrain::{place, paths, Terrain};
 use crate::town::{self, Kind, Paint, Sign, TIMBER};
 use crate::wild::{Post, Wild};
-use glam::{Quat, Vec2, Vec3, Vec4};
+use glam::{Quat, Vec2, Vec3};
 use std::collections::HashMap;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -21,10 +21,8 @@ pub enum LampKind {
     Always,
     /// Flickers, throws sparks.
     Fire,
-    /// Blue ghost-fire in the crypt.
+    /// Cold fire: blue, and always on.
     Ghost,
-    /// The throne hall's fires, which light one after another.
-    Hall(u8),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -123,22 +121,12 @@ impl Spot {
     }
 }
 
-/// Models the game itself moves around.
+/// Models the game itself moves around. Those of the places are in [`World::moving`], by name.
 #[derive(Clone, Copy, Default)]
 pub struct Movers {
     pub sails: u16,
-    pub chest: u16,
-    pub chest_open: u16,
-    pub door: u16,
-    pub herb: u16,
-    /// The clock window by night and by day, its short and its long hand.
-    pub clock: [u16; 4],
-    /// The measuring stone, what is left of it, its needle, and the note on it.
-    pub assayer: [u16; 4],
     /// First drawing of a blue and of a warm fire; the others follow.
     pub flames: [u16; 2],
-    /// What the scenes in the other places move about.
-    pub sets: city::Sets,
 }
 
 pub struct World {
@@ -153,13 +141,11 @@ pub struct World {
     pub movers: Movers,
     pub sails_at: Spot,
     pub spots: HashMap<&'static str, Spot>,
-    /// Models that stand nowhere by themselves, by name: a stretch draws them, or [`sets::draw`].
+    /// Models that a stretch of the week moves about or changes: a drawer, a parcel, the visor.
     pub moving: HashMap<&'static str, u16>,
-    /// How things stand that a stretch may move without drawing them itself, by name. What nobody has
-    /// touched is not in here and does what it does by itself. Each place says which ones it knows.
-    pub knobs: HashMap<&'static str, f32>,
-    pub chests: Vec<Spot>,
-    pub waystones: Vec<(&'static str, Spot)>,
+    /// The lamps of the Avenue in the order he lights them: where each stands and how high it burns.
+    /// How brightly is the game's affair, see `Game::wicks`.
+    pub avenue: Vec<Post>,
     grid: HashMap<(i32, i32), Vec<u32>>,
 }
 
@@ -170,72 +156,6 @@ const WALL: u32 = 1 << 31;
 /// Yaw that turns a +Z front towards `d`.
 pub fn face(d: Vec2) -> f32 {
     d.x.atan2(d.y)
-}
-
-/// The crypt lies far outside the valley, on the other side of the Gate.
-pub const CRYPT: Vec3 = Vec3::new(6000.0, 0.0, 6000.0);
-pub fn crypt(x: f32, y: f32, z: f32) -> Vec3 {
-    CRYPT + Vec3::new(x, y, z)
-}
-pub fn in_crypt(p: Vec3) -> bool {
-    p.x > 4000.0
-}
-/// Floor of the throne hall relative to the entrance.
-pub const HALL_Y: f32 = -6.0;
-/// The throne stands this much higher than the hall.
-pub const THRONE_Y: f32 = halls::STEPS[5].0;
-/// Holes in the first two vaults: centre and radius.
-const OCULI: [(Vec3, f32); 2] = [(Vec3::new(0.0, 15.75, -8.0), 1.9), (Vec3::new(0.0, 18.4, -56.0), 2.9)];
-/// Middle of the great clock.
-const ROSE: Vec3 = Vec3::new(0.0, HALL_Y + 15.0, -151.72);
-
-/// What the clock over the throne shows.
-#[derive(Clone, Copy, Debug)]
-pub struct Clock {
-    /// Morning behind it, not the moon.
-    pub day: bool,
-    pub light: f32,
-    /// Minutes after twelve.
-    pub minutes: f32,
-}
-
-impl Default for Clock {
-    fn default() -> Self {
-        Clock { day: false, light: 1.0, minutes: -5.0 }
-    }
-}
-
-/// The air of the crypt around `eye`. One light falls in from outside: through a hole in the
-/// first vault, through another in the second, and then through the clock.
-pub fn crypt_env(eye: Vec3, clock: &Clock) -> Env {
-    let mut e = Env::crypt();
-    let z = eye.z - CRYPT.z;
-    let k = smoothstep(0.5, 5.0, (z + 30.0).abs().min((z + 86.0).abs())) * clock.light;
-    if z > -86.0 {
-        let (p, r) = OCULI[(z < -30.0) as usize];
-        e.key = Vec3::new(0.10, 1.0, 0.07);
-        e.window = (CRYPT + p).extend(r);
-        e.key_color = Vec3::new(0.66, 0.86, 1.12) * 4.6 * k;
-    } else {
-        e.key = Vec3::new(0.0, 0.505, -1.0);
-        e.window = (CRYPT + ROSE).extend(halls::ROSE);
-        e.dial = Vec4::new(clock.minutes / 720.0, clock.minutes / 60.0, 1.0, 0.0);
-        e.key_color = if clock.day { Vec3::new(1.50, 1.02, 0.62) } else { Vec3::new(0.62, 0.84, 1.20) } * 4.8 * k;
-    }
-    e
-}
-
-fn crypt_floor(p: Vec3) -> f32 {
-    let l = p - CRYPT;
-    if l.z > -72.0 {
-        0.0
-    } else if l.z > -96.0 {
-        HALL_Y * saturate((-72.0 - l.z) / 24.0)
-    } else {
-        // The steps up to the throne.
-        let d = Vec2::new(l.x, l.z + 145.0).length();
-        HALL_Y + halls::STEPS.iter().rev().find(|s| d < s.1).map_or(0.0, |s| s.0)
-    }
 }
 
 /// Puts models, walls, lamps and named spots into the world while it is being built.
@@ -252,14 +172,15 @@ impl Placer<'_> {
     pub fn shell(&mut self, name: &'static str, m: Mesh, far: f32) -> u16 {
         self.lib.add(Model { shell: true, ..Model::simple(name, m, far) })
     }
-    /// A model that only waits to be moved about: see [`World::moving`].
-    pub fn mover(&mut self, name: &'static str, m: Mesh, far: f32) -> u16 {
-        let id = self.model(name, m, far);
-        self.w.moving.insert(name, id);
-        id
-    }
     pub fn ground(&self, p: Vec2) -> Vec3 {
         self.w.terrain.at(p)
+    }
+    /// A model that a stretch will move about, under a name.
+    #[allow(dead_code)]
+    pub fn moving(&mut self, name: &'static str, m: Mesh, far: f32) -> u16 {
+        let m = self.model(name, m, far);
+        self.w.moving.insert(name, m);
+        m
     }
     pub fn put(&mut self, m: u16, p: Vec2, yaw: f32, s: f32) -> Vec3 {
         let g = self.ground(p);
@@ -294,8 +215,6 @@ fn flames(p: &mut Placer) {
 }
 
 const WARM: Vec3 = Vec3::new(1.0, 0.56, 0.22);
-const GHOST: Vec3 = Vec3::new(0.27, 0.66, 1.0);
-const CORAL: Vec3 = Vec3::new(1.0, 0.36, 0.20);
 
 impl World {
     fn bare(terrain: Terrain) -> World {
@@ -311,9 +230,7 @@ impl World {
             sails_at: Spot::default(),
             spots: HashMap::new(),
             moving: HashMap::new(),
-            knobs: HashMap::new(),
-            chests: vec![],
-            waystones: vec![],
+            avenue: vec![],
             grid: HashMap::new(),
         }
     }
@@ -323,6 +240,7 @@ impl World {
         let mut p = Placer { w: &mut w, lib };
         flames(&mut p);
         sets::build_one(&mut p, Some(z));
+        sets::spots::fill_in(&mut p, Some(z));
         w.index();
         w
     }
@@ -339,11 +257,10 @@ impl World {
         ruins(&mut p);
         camp(&mut p);
         den(&mut p, &wild);
-        crypt_rooms(&mut p);
-        elsewhere(&mut p);
-        sets::build(&mut p);
-        landmarks(&mut p);
         wayside(&mut p, &wild);
+        causeway(&mut p);
+        sets::build(&mut p);
+        sets::spots::fill_in(&mut p, None);
         w.index();
         w
     }
@@ -377,12 +294,6 @@ impl World {
     pub fn floor(&self, p: Vec3) -> f32 {
         if let Some(y) = sets::floor(p) {
             return self.stand(p, y);
-        }
-        if in_crypt(p) {
-            return crypt_floor(p);
-        }
-        if city::away(p) {
-            return city::floor(p);
         }
         self.stand(p, self.terrain.height(p.x, p.z))
     }
@@ -474,7 +385,7 @@ impl World {
         for i in 1..=n {
             let t = i as f32 / n as f32;
             let p = a.lerp(b, t);
-            let ground = if let Some(y) = sets::floor(p) { y } else if in_crypt(p) { crypt_floor(p) } else if city::away(p) { city::floor(p) } else { self.terrain.height(p.x, p.z).max(-0.1) };
+            let ground = sets::floor(p).unwrap_or_else(|| self.terrain.height(p.x, p.z).max(-0.1));
             let hit = p.y < ground + r
                 || self.near(p).iter().any(|&i| if i & WALL != 0 { self.walls[(i & !WALL) as usize].holds(p, r) } else { blocks(&self.posts[i as usize], p) });
             if hit {
@@ -505,22 +416,7 @@ impl World {
         Some((first + i, Inst::new(p, face(xz(eye - p)), h * (0.25 + 0.75 * k)).glow(0.4 + 0.6 * k)))
     }
 
-    /// The great clock behind the throne.
-    pub fn draw_clock(&self, list: &mut DrawList, clock: &Clock) {
-        let c = CRYPT + ROSE;
-        let [night, dawn, short, long] = self.movers.clock;
-        list.props.push((if clock.day { dawn } else { night }, Inst::new(c, 0.0, 1.0).glow(clock.light)));
-        let hand = |a: f32, z: f32| Inst::posed(c + Vec3::Z * z, Quat::from_rotation_z(-a * TAU), 1.0);
-        list.props.push((short, hand(clock.minutes / 720.0, 0.40)));
-        list.props.push((long, hand(clock.minutes / 60.0, 0.58)));
-        let color = if clock.day { Vec3::new(1.5, 0.95, 0.5) } else { Vec3::new(0.42, 0.66, 1.25) };
-        list.lights.push(Light { size: 3.0, ..Light::new(c + Vec3::new(0.0, -1.0, 7.0), 34.0, color * 30.0 * clock.light) });
-    }
-
-    pub fn knob(&self, name: &str) -> Option<f32> {
-        self.knobs.get(name).copied()
-    }
-
+    /// Somewhere the week needs. Asking for a place nobody has promised is a mistake in the code.
     pub fn spot(&self, name: &str) -> Spot {
         self.spots.get(name).copied().unwrap_or_else(|| panic!("no spot called {name}"))
     }
@@ -558,17 +454,6 @@ fn village(p: &mut Placer, wild: &Wild) {
         let q = hall + to * (4.9 + at.z - 0.10) + side * at.x * s;
         p.lib.place(m, Inst::new(p.ground(hall) + (p.ground(q) - p.ground(hall)) * Vec3::new(1.0, 0.0, 1.0) + Vec3::Y * (at.y - 0.12), yaw, 1.0));
     }
-    p.spot("maren", hall + to * 10.6 + side * 1.1, c);
-    let q = hall + to * 11.2 + side * 2.35;
-    p.spot("assayer", q, q - to);
-    let foot = p.ground(q);
-    p.post(foot, 0.30, 1.3);
-    p.w.movers.assayer = [
-        p.model("measuring stone", market::assayer(false), 180.0),
-        p.model("broken measuring stone", market::assayer(true), 180.0),
-        p.model("needle", market::needle(), 60.0),
-        p.model("note", market::assayer_note(), 60.0),
-    ];
 
     let smith = Vec2::new(18.5, 0.5);
     let to = (c - smith).normalize();
@@ -591,7 +476,6 @@ fn village(p: &mut Placer, wild: &Wild) {
     let m = p.model("weapon rack", market::weapon_rack(), 160.0);
     let q = p.put(m, at(3.9, 1.0), yaw - 0.5, 1.0);
     p.post(q, 0.7, 1.4);
-    p.spot("dagna", at(1.0, 0.9), c);
     p.w.smoke.push(p.ground(at(-1.6, -1.62)) + Vec3::Y * 7.0);
 
     // ---- Houses: position, what they look at, size, kind and colours.
@@ -696,7 +580,6 @@ fn village(p: &mut Placer, wild: &Wild) {
         let side = v(to.y, -to.x);
         match i {
             0 => {
-                p.spot("sylwen", pos + to * 7.0 + side * 1.4, c);
                 // Her herbs.
                 for k in 0..3 {
                     let c = pos - side * 6.9 + to * (k as f32 * 1.9 - 1.6);
@@ -705,7 +588,6 @@ fn village(p: &mut Placer, wild: &Wild) {
                 }
             }
             1 => {
-                p.spot("innkeep", pos + to * 6.0 + side * 0.6, c);
                 for (k, (x, z)) in [(3.4f32, 7.2f32), (6.0, 6.0)].into_iter().enumerate() {
                     let m = p.model("inn table", market::inn_table(7 + k as u64), 200.0);
                     let c = pos + to * z - side * x;
@@ -758,14 +640,12 @@ fn village(p: &mut Placer, wild: &Wild) {
         let g = p.put(m, pos, yaw, 1.0);
         p.wall(pos + (c - pos).normalize() * 0.25, v(1.65, 0.6), yaw, g.y - 1.0, g.y + 1.2);
         if i == 1 {
-            p.spot("mikka", pos - (c - pos).normalize() * 0.75, c);
         }
     }
     let m = p.model("notice board", notice_board(), 260.0);
     let pos = v(-18.5, 11.5);
     let g = p.put(m, pos, face((c - pos).normalize()), 1.0);
     p.wall(pos, v(1.0, 0.15), face((c - pos).normalize()), g.y - 1.0, g.y + 2.0);
-    p.spot("board", pos + (c - pos).normalize() * 1.3, pos);
     let m = p.model("well", market::well(), 300.0);
     let g = p.put(m, v(-16.5, 62.0), 0.5, 1.0);
     p.post(g, 1.0, 1.0);
@@ -830,8 +710,6 @@ fn village(p: &mut Placer, wild: &Wild) {
         }
         p.lamp(g + Vec3::Y * 3.9, 13.0, WARM * 10.0, LampKind::Night);
         if road == 0 {
-            p.spot("tobb", pts[i] + v(d.y, -d.x) * -2.0 - d * 1.6, v(-160.0, 220.0));
-            p.spot("gate", pts[i], c);
         }
     }
     for (road, step) in [(0usize, 26.0f32), (1, 24.0), (3, 24.0)] {
@@ -876,7 +754,6 @@ fn village(p: &mut Placer, wild: &Wild) {
             p.wall(q, v(d.length() * 0.5, 0.08), face(v(-d.y, d.x)), g.y - 1.0, g.y + 1.1);
         }
     }
-    p.spot("pip", c + v(-4.2, -4.8), c);
     p.spot("square", c + v(-8.0, 7.0), c);
 }
 
@@ -933,8 +810,6 @@ fn crossings(p: &mut Placer) {
         }
     };
     place_bridge(p, "stone bridge", a, b, 4.6, 1.9, true);
-    p.spot("bridge", (a + b) * 0.5, b);
-    p.spot("bridge north", b + (b - a).normalize() * 14.0, b + (b - a) * 3.0);
     let (a, b) = gap(&p.w.terrain, &roads[2].pts, Vec2::new(-90.0, -190.0), 0.7);
     let (a, b) = (a + (a - b).normalize() * 0.6, b + (b - a).normalize() * 0.6);
     place_bridge(p, "foot bridge", a, b, 2.6, 0.9, false);
@@ -964,7 +839,6 @@ fn crossings(p: &mut Placer) {
     let q = end - d * 0.6 - n * 1.9;
     p.lib.place(m, Inst::new(Vec3::new(q.x, y - 0.1, q.y), yaw + 1.6, 0.85));
     p.lamp(Vec3::new(q.x, y + 2.3, q.y), 13.0, WARM * 11.0, LampKind::Night);
-    p.w.spots.insert("pier", Spot { pos: Vec3::new(end.x - d.x * 4.0, y, end.y - d.y * 4.0), yaw: dir_yaw(Vec3::new(d.x, 0.0, d.y)) });
 }
 
 /// A round step of radius `r` at height `y`, in strips.
@@ -1045,8 +919,6 @@ fn ruins(p: &mut Placer) {
     for s in [-1.0f32, 1.0] {
         p.post(Vec3::new(gate.x + s * 3.75, top, gate.y), 0.8, 5.0);
     }
-    p.w.spots.insert("gate ring", Spot { pos: Vec3::new(gate.x, top, gate.y), yaw: PI });
-    p.w.spots.insert("gate front", Spot { pos: Vec3::new(gate.x, top, gate.y + 3.2), yaw: PI });
     let left = [1.0f32, 0.50, 1.0, 1.0, 0.86, 1.0, 0.66];
     let arches = [1.0f32, 0.50, 0.86, 0.66].map(|k| p.model("lone arch", halls::lone_arch(k), 1300.0));
     let mut stands = vec![];
@@ -1090,12 +962,8 @@ fn ruins(p: &mut Placer) {
         let yaw = face((c + v(0.0, 6.0) - q).normalize());
         let g = p.put(m, q, yaw, 1.0);
         p.post(g, 0.7, 2.6);
-        let name = ["rune dawn", "rune river", "rune flame", "rune night"][i];
-        p.w.spots.insert(name, Spot { pos: g, yaw });
         p.lamp(g + Vec3::Y * 2.3, 6.5, Vec3::new(0.35, 0.75, 1.0) * 3.2, LampKind::Always);
     }
-    p.spot("golem", c + v(14.0, -9.0), c + v(0.0, 6.0));
-    p.spot("ruins", c + v(0.0, 30.0), c);
 }
 
 fn camp(p: &mut Placer) {
@@ -1177,8 +1045,6 @@ fn camp(p: &mut Placer) {
         let g = p.put(m, q, west + s * 0.3, 1.1);
         p.post(g, 0.2, 2.5);
     }
-    p.w.chests.push(Spot { pos: p.ground(c + v(8.0, -5.6)), yaw: face(v(-0.8, 0.55)) });
-    p.spot("camp", c + v(-4.0, 0.0), c + v(-20.0, 0.0));
 }
 
 fn den(p: &mut Placer, wild: &Wild) {
@@ -1237,9 +1103,6 @@ fn den(p: &mut Placer, wild: &Wild) {
         let q = c + r.in_disc() * 12.0;
         p.put(m, q, r.f() * TAU, 1.0);
     }
-    let q = polar(back, 12.6) + v(1.6, -3.0);
-    p.w.chests.push(Spot { pos: p.ground(q), yaw: face(v(1.0, 0.45)) });
-    p.spot("den", c, c + v(20.0, 6.0));
 }
 
 /// What stands by the road or can be seen from it.
@@ -1297,9 +1160,9 @@ fn wayside(p: &mut Placer, wild: &Wild) {
     // Boards at the forks.
     let home = |d: Vec2| face(d.normalize());
     for (name, q, look, arms) in [
-        ("hill sign", v(-258.6, 303.0), v(-262.0, 300.0), vec![("LANTERNREST", home(v(0.68, -0.74)), 0xf6d890u32)]),
-        ("fork sign", v(-19.8, -171.0), v(-14.0, -176.0), vec![("LANTERNREST", home(v(0.1, 1.0)), 0xf6d890), ("RUINS", home(v(-0.12, -1.0)), 0xd8dcf0), ("WHISPERWOOD", home(v(-1.0, -0.32)), 0xbfe0a0)]),
-        ("ruin sign", v(38.2, -330.5), v(34.0, -330.0), vec![("RUINS", home(v(0.68, -0.73)), 0xd8dcf0), ("LANTERNREST", home(v(-0.4, 0.9)), 0xf6d890)]),
+        ("hill sign", v(-258.6, 303.0), v(-262.0, 300.0), vec![("THRESHOLD", home(v(0.68, -0.74)), 0xf6d890u32)]),
+        ("fork sign", v(-19.8, -171.0), v(-14.0, -176.0), vec![("THRESHOLD", home(v(0.1, 1.0)), 0xf6d890), ("ARCHIVE", home(v(-0.12, -1.0)), 0xd8dcf0), ("PAPERWOOD", home(v(-1.0, -0.32)), 0xbfe0a0)]),
+        ("ruin sign", v(38.2, -330.5), v(34.0, -330.0), vec![("ARCHIVE", home(v(0.68, -0.73)), 0xd8dcf0), ("THRESHOLD", home(v(-0.4, 0.9)), 0xf6d890)]),
     ] {
         let _ = look;
         let m = p.model(name, wilds::signpost(&arms), 260.0);
@@ -1371,264 +1234,53 @@ fn wayside(p: &mut Placer, wild: &Wild) {
     }
 }
 
-fn landmarks(p: &mut Placer) {
-    let v = Vec2::new;
-    let m = p.model("waystone", market::waystone(), 500.0);
-    let roads = paths();
-    for (name, at, look) in [
-        ("Awakening Hill", v(-304.0, 336.0), v(-296.0, 322.0)),
-        ("Lanternrest", v(-11.5, 31.5), v(0.0, 22.0)),
-        ("North Bridge", v(1.0, -146.0), v(-9.0, -146.0)),
-        ("Whisperwood", v(-226.0, -214.0), v(-230.0, -226.0)),
-        ("Sunken Ruins", v(110.5, -441.0), v(118.0, -446.0)),
-    ] {
-        let yaw = face((look - at).normalize());
-        let g = p.put(m, at, yaw, 1.0);
-        p.post(g, 0.75, 2.2);
-        p.w.waystones.push((name, Spot { pos: g, yaw }));
-        p.lamp(g + Quat::from_rotation_y(yaw) * Vec3::new(0.0, 1.6, 0.7), 7.0, CORAL * 3.5, LampKind::Always);
-    }
-    // Chests off the beaten track.
-    let end = p.w.spots["pier"];
-    p.w.chests.push(Spot { pos: end.pos + yaw_dir(end.yaw) * 2.6, yaw: end.yaw });
-    for q in [v(-186.0, -96.0), v(-318.0, 262.0), v(96.0, -520.0)] {
-        p.w.chests.push(Spot { pos: p.ground(q), yaw: q.x });
-    }
-    p.w.movers.chest = p.model("chest", halls::chest(false), 200.0);
-    p.w.movers.chest_open = p.model("open chest", halls::chest(true), 200.0);
-    p.w.movers.herb = p.lib.add(foliage::glowcap_model());
-    let chests: Vec<Spot> = p.w.chests.clone();
-    for c in chests {
-        p.post(c.pos, 0.5, 0.7);
-    }
-    // Old writing.
-    let ruin = place::RUINS;
-    let side = crypt(-3.35, 0.0, -36.0);
-    for (i, (name, at, look)) in [
-        ("plate", ruin + v(3.4, 18.5), ruin + v(1.0, 40.0)),
-        ("tablet one", v(97.5, -386.0), v(88.0, -384.0)),
-        ("tablet two", ruin + v(-13.5, -13.0), ruin + v(0.0, 4.0)),
-        ("tablet three", xz(side), xz(side) + v(4.0, 0.0)),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let m = p.model("stele", halls::stele(5 + i as u64), 260.0);
-        let g = if in_crypt(Vec3::new(at.x, 0.0, at.y)) { side } else { p.ground(at) };
-        let yaw = face((look - at).normalize());
-        p.lib.place(m, Inst::new(g, yaw, 1.0));
-        p.wall(at, v(0.6, 0.2), yaw, g.y - 1.0, g.y + 1.6);
-        p.w.spots.insert(name, Spot { pos: g, yaw });
-        p.lamp(g + Quat::from_rotation_y(yaw) * Vec3::new(0.0, 1.0, 0.6), 3.5, Vec3::new(0.35, 0.75, 1.0) * 1.6, LampKind::Always);
-    }
-    // Where the story starts.
-    let hill = roads[0].pts[0];
-    p.spot("start", hill + v(4.0, -6.0), v(-120.0, 150.0));
-    p.spot("slimes", place::MEADOW, v(-300.0, 330.0));
-}
-
-fn crypt_rooms(p: &mut Placer) {
-    let v = Vec2::new;
-    let put = |p: &mut Placer, m: u16, x: f32, y: f32, z: f32, yaw: f32| p.lib.place(m, Inst::new(crypt(x, y, z), yaw, 1.0));
-    let block = |p: &mut Placer, x: f32, z: f32, half: Vec2, y: f32, h: f32| p.wall(xz(crypt(x, 0.0, z)), half, 0.0, y - 1.0, y + h);
-    // Vaults, with the walls across the rooms.
-    for (name, m, y, z) in [
-        ("arrival vault", halls::entry_shell(), 0.0, 4.0),
-        ("passage vault", halls::passage_shell(), 0.0, -20.0),
-        ("guard vault", halls::guard_shell(), 0.0, -40.0),
-        ("stair vault", halls::stair_shell(), 0.0, -72.0),
-        ("hall vault", halls::hall_shell(), HALL_Y, -96.0),
-    ] {
-        let m = p.shell(name, m, 300.0);
-        put(p, m, 0.0, y, z, 0.0);
-    }
-    block(p, 0.0, 4.4, v(8.0, 0.5), 0.0, 6.0);
+/// A plain causeway from the east gate to the end of the world, with its lamps, until somebody builds
+/// the real one.
+fn causeway(p: &mut Placer) {
+    let (a, b, end) = (Vec2::new(95.0, 40.0), Vec2::new(566.0, 111.0), Vec2::new(585.0, 112.0));
+    const Y: f32 = 1.6;
+    let (d, len) = ((b - a).normalize(), a.distance(b));
+    let yaw = (-d.y).atan2(d.x);
+    let v = |q: Vec2| Vec3::new(q.x, Y, q.y);
+    // Local X runs along the way.
+    let n = (len / 24.0).ceil();
+    let piece = len / n;
+    let mut m = crate::mesh::Builder::new();
+    m.with(kit::stone_mat(0x9aa0b4));
+    m.cube(Vec3::new(0.0, -1.5, 0.0), Vec3::new(piece * 0.5 + 0.05, 1.5, 4.6), 0.05);
     for s in [-1.0f32, 1.0] {
-        block(p, s * 6.4, -20.5, v(2.4, 0.5), 0.0, 6.0);
-        block(p, s * 10.4, -39.6, v(6.4, 0.5), 0.0, 7.0);
-        block(p, s * 9.6, -72.05, v(6.5, 0.85), 0.0, 7.0);
-        block(p, s * 14.4, -95.6, v(10.4, 0.5), HALL_Y, 9.0);
+        m.cube(Vec3::new(0.0, 0.11, s * 4.45), Vec3::new(piece * 0.5, 0.11, 0.16), 0.02);
     }
-    block(p, 0.0, -152.3, v(24.0, 0.7), HALL_Y, 12.0);
-    // Along the sides: half a width, from z to z, height of the floor, and two kinds of panel in turn.
-    let floor = p.model("crypt floor", halls::floor_tile(), 240.0);
-    for (room, x, z0, z1, y, kinds) in [
-        (0usize, 8i32, 4i32, -20i32, 0.0f32, [2u32, 1]),
-        (1, 4, -20, -40, 0.0, [1, 0]),
-        (2, 16, -40, -72, 0.0, [1, 2]),
-        (3, 4, -72, -96, HALL_Y, [3, 3]),
-        (4, 24, -96, -152, HALL_Y, [2, 1]),
-    ] {
-        let h = halls::WALLS[room];
-        let first = p.shell("crypt wall", halls::crypt_wall(h, kinds[0]), 240.0);
-        let second = if kinds[1] == kinds[0] { first } else { p.shell("crypt wall", halls::crypt_wall(h, kinds[1]), 240.0) };
-        for s in [-1.0f32, 1.0] {
-            for i in 0..(z0 - z1) / 4 {
-                put(p, [first, second][(i as usize + (s > 0.0) as usize) % 2], s * x as f32, y, z0 as f32 - 2.0 - 4.0 * i as f32, -s * PI * 0.5);
-            }
-            block(p, s * (x as f32 + 0.4), (z0 + z1) as f32 * 0.5, v(0.5, (z0 - z1) as f32 * 0.5), y, h);
-        }
-        if room == 3 {
-            continue;
-        }
-        let mut r = Rng::new((x * 7 + z0 + 40) as u64);
-        for z in (z1..z0).step_by(4) {
-            for x in (-x..x).step_by(4) {
-                p.lib.place(floor, Inst::new(crypt(x as f32 + 2.0, y, z as f32 + 2.0), r.below(4) as f32 * PI * 0.5, 1.0).tint(r.range(0.90, 1.08)));
-            }
-        }
+    let m = p.model("causeway", m.finish(), 900.0);
+    for i in 0..n as i32 {
+        p.lib.place(m, Inst::new(v(a + d * piece * (i as f32 + 0.5)), yaw, 1.0));
     }
-    let way = p.model("way", halls::way(), 200.0);
-    for i in 0..19 {
-        put(p, way, 0.0, 0.0, 2.0 - 4.0 * i as f32, 0.0);
+    // It begins on the shore, a little above it.
+    p.w.decks.push(Deck { a: v(a - d * 4.0), b: v(b + d * 6.0), half: 4.4, rise: 0.0 });
+    let mut m = crate::mesh::Builder::new();
+    m.with(kit::stone_mat(0x9aa0b4));
+    m.lathe(&[(21.0, -3.0), (21.0, -0.1), (20.9, 0.0), (0.0, 0.0)], 64, true);
+    let m = p.model("worlds end", m.finish(), 1500.0);
+    p.lib.place(m, Inst::new(v(end), 0.0, 1.0));
+    for z in [-0.9f32, -0.6, -0.3, 0.0, 0.3, 0.6, 0.9] {
+        let (z, half) = (z * 20.5, 20.5 * (1.0 - z * z).sqrt());
+        p.w.decks.push(Deck { a: v(end + Vec2::new(-half, z)), b: v(end + Vec2::new(half, z)), half: 3.2, rise: 0.0 });
     }
-    let m = p.model("crypt stairs", halls::stairs(24.0, -HALL_Y), 240.0);
-    put(p, m, 0.0, 0.0, -72.0, 0.0);
-
-    // Fires.
-    let fire = p.model("brazier", halls::brazier(), 240.0);
-    let burn = |p: &mut Placer, x: f32, y: f32, z: f32, kind: LampKind| {
-        let q = crypt(x, y, z);
-        p.lib.place(fire, Inst::new(q, x, 1.0));
-        p.post(q, 0.6, 1.4);
-        p.lamp(q + Vec3::Y * 2.0, 13.0, GHOST * 30.0, kind);
-        p.flame(q + Vec3::Y * 1.36, 1.25);
-    };
-    let cup = p.model("sconce", halls::sconce(), 160.0);
-    let pillar = p.model("crypt pillar", halls::pillar(4.6, 0.55), 240.0);
-    let great = p.model("hall pillar", halls::pillar(7.0, 0.76), 300.0);
-    let tomb = p.model("sarcophagus", halls::sarcophagus(), 180.0);
-    let knight = p.model("statue", halls::statue(halls::Giant::Whole), 300.0);
-    let broken = p.model("broken statue", halls::statue(halls::Giant::Legs), 300.0);
-    let rub = p.model("crypt rubble", halls::rubble(7, halls::PALE), 160.0);
-    let flags = [1u64, 2, 3].map(|k| p.model("banner", halls::banner(7.0, k), 300.0));
-    let flag = p.model("banner", halls::banner(5.0, 5), 240.0);
-    for s in [-1.0f32, 1.0] {
-        burn(p, s * 6.2, 0.0, -1.0, LampKind::Ghost);
-        burn(p, s * 6.2, 0.0, -17.6, LampKind::Ghost);
-        burn(p, s * 13.6, 0.0, -43.0, LampKind::Ghost);
-        burn(p, s * 13.6, 0.0, -69.0, LampKind::Ghost);
-        burn(p, s * 3.0, 0.0, -30.0, LampKind::Ghost);
-        for z in [-40.3f32, -48.0, -56.0, -64.0, -71.7] {
-            put(p, pillar, s * 8.0, 0.0, z, 0.0);
-            p.post(crypt(s * 8.0, 0.0, z), 0.95, 8.0);
-        }
-        for z in [-48.0f32, -56.0, -64.0] {
-            if z != -56.0 || s > 0.0 {
-                put(p, tomb, s * 12.4, 0.0, z, -s * PI * 0.5);
-                block(p, s * 12.4, z, v(1.5, 0.8), 0.0, 1.1);
-            }
-        }
-        put(p, flag, s * 6.1, 9.2, -71.95, 0.0);
-        for z in [-76.0f32, -84.0, -92.0] {
-            let q = crypt(s * 4.0, HALL_Y * (-72.0 - z) / 24.0 + 2.4, z);
-            p.lib.place(cup, Inst::new(q, -s * PI * 0.5, 1.0));
-            p.lamp(q + Vec3::new(-s * 0.7, 0.5, 0.0), 8.0, GHOST * 10.0, LampKind::Ghost);
-            p.flame(q + Vec3::new(-s * 0.42, 0.0, 0.0), 0.62);
-        }
-        for z in [-96.2f32, -151.8].into_iter().chain(halls::ROWS.map(|z| z - 96.0)) {
-            put(p, great, s * 16.0, HALL_Y, z, 0.0);
-            p.post(crypt(s * 16.0, HALL_Y, z), 1.15, 12.0);
-        }
-        for i in 0..5 {
-            let z = -96.0 + halls::ROWS[i];
-            put(p, flags[(i + (s > 0.0) as usize) % 3], s * 14.62, HALL_Y + 13.0, z, -s * PI * 0.5);
-            let z = z - 4.75;
-            burn(p, s * 13.4, HALL_Y, z, LampKind::Hall(i as u8));
-            let l = p.w.lamps.last_mut().expect("just lit");
-            (l.radius, l.color) = (17.0, l.color * 1.8);
-            let down = i == 3 && s > 0.0;
-            put(p, if down { broken } else { knight }, s * 20.4, HALL_Y, z, -s * PI * 0.5);
-            block(p, s * 20.4, z, v(1.9, 2.0), HALL_Y, 6.0);
-        }
+    // Two rows of lamps, then eight in a ring, then the last one.
+    let lamp = p.model("avenue lamp", market::lamp_post(true), 900.0);
+    let mut at: Vec<Vec2> = vec![];
+    let side = Vec2::new(-d.y, d.x);
+    let rows = ((len - 20.0) / 15.0) as i32;
+    for i in 0..rows {
+        at.extend([-1.0f32, 1.0].map(|s| a + d * (12.0 + 15.0 * i as f32) + side * 4.0 * s));
     }
-    let mut r = Rng::new(17);
-    for (x, z) in [(6.6f32, -8.0f32), (-6.4, -12.0), (14.2, -53.0), (-14.0, -60.0), (17.4, -137.6), (17.0, -131.8), (-22.4, -148.6)] {
-        let y = crypt_floor(crypt(x, 0.0, z));
-        put(p, rub, x, y, z, r.f() * TAU);
-        p.post(crypt(x, y, z), 0.8, 0.5);
+    at.extend((0..8).map(|i| end + Vec2::from_angle((i as f32 + 0.5) / 8.0 * TAU) * 17.0));
+    at.push(end + Vec2::new(8.0, 0.0));
+    for q in at {
+        p.lib.place(lamp, Inst::new(v(q), q.x, 1.0));
+        p.post(v(q), 0.22, 3.0);
+        p.w.avenue.push(Post { pos: v(q), radius: 0.22, height: 2.75 });
     }
-    // Under the hole in the first vault.
-    for (name, (at, r), k) in [("oculus", OCULI[0], 0), ("great oculus", OCULI[1], 1)] {
-        let m = p.shell(name, halls::oculus(r), 240.0);
-        p.lib.place(m, Inst::new(CRYPT + at, k as f32, 1.0));
-    }
-    let m = p.model("lone grave", halls::lone_grave(), 160.0);
-    put(p, m, -2.1, 0.0, -9.2, 0.0);
-    p.post(crypt(-2.1, 0.0, -9.2), 0.85, 0.5);
-    let wheel = p.model("chandelier", halls::chandelier(13.2), 240.0);
-    for z in [-46.0f32, -66.0] {
-        let q = crypt(0.0, 6.5, z);
-        p.lib.place(wheel, Inst::new(q, z, 1.0));
-        p.lamp(q + Vec3::Y * 0.3, 16.0, GHOST * 26.0, LampKind::Ghost);
-        p.w.lamps.last_mut().expect("just lit").size = 1.5;
-    }
-
-    // The throne on its steps, the runner that leads there, the door and the clock.
-    let m = p.model("carpet", halls::carpet(38.6), 300.0);
-    put(p, m, 0.0, HALL_Y, -97.2, 0.0);
-    let m = p.model("throne steps", halls::throne_steps(), 300.0);
-    put(p, m, 0.0, HALL_Y, -145.0, 0.0);
-    let m = p.model("throne", halls::throne(), 300.0);
-    put(p, m, 0.0, HALL_Y + THRONE_Y, -146.0, 0.0);
-    block(p, 0.0, -146.75, v(1.5, 1.2), HALL_Y, 7.0);
-    let m = p.model("portal", halls::portal(), 240.0);
-    put(p, m, 0.0, 0.0, -72.0, 0.0);
-    p.w.movers.door = p.model("crypt door", halls::crypt_door(), 240.0);
-    p.w.movers.clock = [
-        p.shell("clock window", halls::clock_window(false), 400.0),
-        p.shell("dawn window", halls::clock_window(true), 400.0),
-        p.shell("short hand", halls::clock_hand(halls::ROSE * 0.48, 0.34), 400.0),
-        p.shell("long hand", halls::clock_hand(halls::ROSE * 0.80, 0.24), 400.0),
-    ];
-    // The way back, behind the player as they arrive.
-    let m = p.model("return ring", halls::gate_ring(halls::SLATE), 240.0);
-    p.lib.place(m, Inst::new(crypt(0.0, 3.0, 2.6), 0.0, 0.92));
-    let mut spot = |name, at: Vec3, yaw| {
-        p.w.spots.insert(name, Spot { pos: at, yaw });
-    };
-    // Far enough from the way back that the camera does not look through it.
-    spot("crypt entry", crypt(0.0, 0.0, -7.5), 0.0);
-    spot("crypt return", crypt(0.0, 0.0, 2.2), PI);
-    spot("crypt door", crypt(0.0, 0.0, -72.0), 0.0);
-    spot("hall entry", crypt(0.0, HALL_Y, -99.0), 0.0);
-    spot("throne", crypt(0.0, HALL_Y + THRONE_Y, -145.0), PI);
-    spot("hall centre", crypt(0.0, HALL_Y, -122.0), 0.0);
-    p.w.chests.push(Spot { pos: crypt(-13.2, 0.0, -56.0), yaw: PI * 0.5 });
-}
-
-/// The crossing in the rain and the office behind it.
-fn elsewhere(p: &mut Placer) {
-    for piece in city::street().into_iter().chain(city::office()) {
-        let m = if piece.shell { p.shell(piece.name, piece.mesh, 420.0) } else { p.model(piece.name, piece.mesh, 420.0) };
-        for (at, yaw) in piece.at {
-            p.lib.place(m, Inst::new(at, yaw, 1.0));
-            for &(q, r, c) in &piece.lights {
-                p.lamp(at + Quat::from_rotation_y(yaw) * q, r, c, LampKind::Always);
-            }
-        }
-    }
-    for (c, half, h) in city::solid() {
-        p.wall(c, half, 0.0, -1.0, h);
-    }
-    let m: HashMap<&str, u16> = city::moved().into_iter().map(|(name, mesh)| (name, p.model(name, mesh, 260.0))).collect();
-    p.w.movers.sets = city::Sets {
-        truck: m["truck"],
-        train: m["train"],
-        signal: [m["signal wait"], m["signal walk"]],
-        trap: [m["trapdoor"], m["open trapdoor"]],
-        cloud: m["cloud"],
-        umbrella: m["umbrella"],
-        sheet: m["sheet"],
-        pane: m["system pane"],
-        parcel: [m["parcel"], m["open parcel"]],
-        crate_: m["cardboard box"],
-        cat: [m["cat"], m["cat head"], m["sleepy cat head"]],
-        jar: m["jar"],
-        returns: m["returns"],
-    };
-    p.w.spots.insert("street", Spot { pos: city::city(6.6, city::KERB, 40.5), yaw: 0.0 });
-    p.w.spots.insert("desk", Spot { pos: city::DESK + city::TRAP, yaw: 0.0 });
 }
 
 #[cfg(test)]
@@ -1668,17 +1320,33 @@ mod tests {
                 assert!(moved < 0.9, "road {k} is blocked at {q} by {moved}");
             }
         }
-        for (name, s) in &w.spots {
+        let mut names: Vec<_> = w.spots.iter().collect();
+        names.sort_by_key(|s| *s.0);
+        for (name, s) in names {
+            // On most of them one stands. What is used or sat on may be inside of something, as long as
+            // there is room to stand beside it.
             let p = s.pos;
-            let moved = (w.push_out(p, 0.35) - p).length();
-            assert!(moved < 0.6 || *name == "throne" || *name == "plate" || name.starts_with("tablet") || name.starts_with("rune") || *name == "gate ring" || *name == "assayer", "{name} is inside something: {moved}");
+            let free = |p: Vec3| (w.push_out(p, 0.32) - p).length() < 0.05 && (w.floor(p + Vec3::Y * 0.5) - p.y).abs() < 0.7;
+            let beside = (0..16).any(|i| (1..5).any(|r| free(p + yaw_dir(i as f32 / 16.0 * TAU) * 0.35 * r as f32)));
+            assert!(free(p) || beside, "nobody can get at \"{name}\"");
         }
-        // The crypt is one connected walk.
-        for i in 0..140 {
-            let p = crypt(0.0, 0.0, -(i as f32));
-            let p = Vec3::new(p.x, w.floor(p), p.z);
-            assert!((w.push_out(p, 0.4) - p).length() < 0.05, "crypt blocked at {i}");
+        // Whatever has been promised to the stories is there.
+        for (zone, name) in sets::spots::promised() {
+            let s = w.spots.get(name).unwrap_or_else(|| panic!("{zone:?} has no \"{name}\""));
+            assert_eq!(sets::zone(s.pos), zone, "{name} is somewhere else");
         }
+    }
+
+    /// He lights one after another, and all of them stand on the Avenue.
+    #[test]
+    fn the_avenue_has_its_lamps() {
+        let (w, _) = world();
+        assert!((20..200).contains(&w.avenue.len()), "{} lamps", w.avenue.len());
+        for l in &w.avenue {
+            assert!((w.floor(l.pos + Vec3::Y) - l.pos.y).abs() < 0.4, "a lamp hangs in the air at {}", l.pos);
+        }
+        let last = w.avenue.last().unwrap();
+        assert!(last.pos.distance(w.spot("last lamp").pos) < 6.0, "the last one is not the last");
     }
 
     /// Who only follows the marker walks straight at it and slides along whatever is in the way.
