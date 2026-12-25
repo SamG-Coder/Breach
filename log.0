@@ -1,6 +1,15 @@
-gwen     183.828511ms: 100548 triangles, 125 joints
-bea      188.578371ms: 85712 triangles, 80 joints
-sol      227.900562ms: 103832 triangles, 43 joints
-dom      183.227436ms: 93858 triangles, 23 joints
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/chest3.png
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 116 filtered out; finished in 0.00s
+
+
+running 1 test
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.07s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
