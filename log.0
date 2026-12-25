@@ -1,0 +1,22 @@
+gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
+setup    2.081948692s
+wrote .work/out/b_body0.png
+body     18.022223879s
+wrote .work/out/b_paper0.png
+paper    3.383294765s
+wrote .work/out/b_shard0.png
+wrote .work/out/b_shard1.png
+wrote .work/out/b_shard2.png
+wrote .work/out/b_shard3.png
+shard    7.033958144s
+wrote .work/out/b_reshape0.png
+from 3 to 56104 triangles
+reshape 207.848µs
+wrote .work/out/b_reshape1.png
+wrote .work/out/b_reshape2.png
+wrote .work/out/b_reshape3.png
+reshape  10.239818595s
+wrote .work/out/b_memory0.png
+memory   3.601218405s
+wrote .work/out/b_rub0.png
+rub      3.712762667s
