@@ -1,3 +1,27 @@
-built   65.849774ms: 64749 triangles, 44 joints
-gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/k2.png
+
+running 5 tests
+sets::archive::parts::tests::every_sign_can_be_written --- FAILED
+. 2/5
+sets::archive::tests::every_spot_can_be_walked_to --- FAILED
+..
+failures:
+
+---- sets::archive::parts::tests::every_sign_can_be_written stdout ----
+
+thread 'sets::archive::parts::tests::every_sign_can_be_written' (2419) panicked at crates/core/src/sets/archive/parts.rs:271:17:
+no letter for Q in QUIET PLEASE
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- sets::archive::tests::every_spot_can_be_walked_to stdout ----
+
+thread 'sets::archive::tests::every_spot_can_be_walked_to' (2420) panicked at crates/core/src/sets/archive.rs:728:13:
+archive bell is inside of something: 0.082934536
+
+
+failures:
+    sets::archive::parts::tests::every_sign_can_be_written
+    sets::archive::tests::every_spot_can_be_walked_to
+
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `-p breach-core --lib`
