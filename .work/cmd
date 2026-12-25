@@ -1,1 +1,1 @@
-shot looks .work/out/e%.png row=outfit:0-2 turn=0.4,1.9,3.4,5.0 shot=whole cols=6 zoom=1.05 -- row=outfit:3-5 turn=0.4,1.9,3.4,5.0 shot=whole cols=6 zoom=1.05 fast=1 warm=4
+shot beasts .work/out/f.png cols=4 size=480,320 fast=1 'do=cam=0.7,7.5,3.0,1.1 film=dogear:boat:0.3,1.9,4 film=dogear:star:0.4,1.6,4 film=dogear:blade:0.5,2.4,6 clear cam=0.6,6.0,2.6,1.0 film=dogear:greed:0.4,2.4,4 film=dogear:hang:0.2,2.2,4 film=dogear:beaten:0.3,2.4,4' warm=4
