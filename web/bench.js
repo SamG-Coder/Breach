@@ -60,7 +60,7 @@ class Cardboard {
     this.title = name === 'title' || (one.alone ?? false);
     this.real = q.get('skin') ? q.get('skin') === 'day' : one.skin === 'day';
     this.pic = q.get('pic') ?? one.pic ?? (this.real ? 'office' : 'avenue');
-    this.up = one.up ? name : null;
+    this.up = one.up ? (one.window ?? name) : null;
     if (/[./]/.test(this.pic)) {
       this.img = new Image();
       this.img.src = this.pic;
@@ -197,7 +197,7 @@ async function open(game, all) {
   // Two pictures, so that everybody knows which half of the week it is before anything is made.
   for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
   if (!one?.up && !one?.hud && !one?.events && !one?.mode) ui.show(show, one?.arg);
-  else if (one.window) ui.show(one.window, one.arg);
+  else if (one.window && !one.up) ui.show(one.window, one.arg);
 }
 
 function list(all) {
