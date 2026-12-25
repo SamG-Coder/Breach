@@ -1,3 +1,50 @@
-Wolf(5): 34919 triangles, 21.33332ms
+warning: unused import: `*`
+  --> crates/core/src/looks/extras.rs:12:27
+   |
+12 | use crate::rig::{bone::*, *};
+   |                           ^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `length` and `coiled` are never read
+  --> crates/core/src/looks/hairs.rs:18:9
+   |
+15 | pub struct Style {
+   |            ----- fields in this struct
+...
+18 |     pub length: u8,
+   |         ^^^^^^
+19 |     /// It grows in coils.
+20 |     pub coiled: bool,
+   |         ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `find` is never used
+  --> crates/core/src/looks/hairs.rs:59:8
+   |
+59 | pub fn find(name: &str) -> u8 {
+   |        ^^^^
+
+warning: constant `BORN` is never used
+  --> crates/core/src/looks/skin.rs:46:11
+   |
+46 | pub const BORN: usize = 12;
+   |           ^^^^
+
+warning: constant `GROWN` is never used
+  --> crates/core/src/looks/skin.rs:91:11
+   |
+91 | pub const GROWN: usize = 10;
+   |           ^^^^^
+
+  0 Courier's cape      149 ms  88152 triangles  86 joints  393CCBKC4C06ZDAFR6NCMCHC40M9Y8A3KMX
+  1 Debtor's coat       176 ms  91970 triangles  67 joints  393CV7FQ4FWDA094K7EMP06MQJ41Y8A3KMT
+  2 Gambler's waistcoat  169 ms  89864 triangles  55 joints  393DA3C24KRKMK7SE87WQKVXB3KSY8A3KMH
+  3 Clerk's sleeves     160 ms  88450 triangles  67 joints  393DRZ8D4QMSZ66E9914S7H5YN3HY8A3KMN
+  4 Warden's collar     142 ms  89448 triangles 100 joints  393E7V4R4VH09S5349TCTV6EJ6K9Y8A3KMB
+  5 Nobody's shirt      146 ms  81216 triangles  44 joints  393EPQ134ZD6MC3QZAKMWEVQ5R31Y8A3KMQ
+slowest: Debtor's coat with 176 ms
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/f.png
+wrote .work/out/e0.png
+wrote .work/out/e1.png
