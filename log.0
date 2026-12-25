@@ -1,8 +1,3 @@
-error[E0432]: unresolved import `crate::cast::person`
-   --> crates/core/src/people/office.rs:520:23
-    |
-520 |     use crate::cast::{person, Who};
-    |                       ^^^^^^ no `person` in `cast`
-
-For more information about this error, try `rustc --explain E0432`.
-error: could not compile `breach-core` (lib test) due to 1 previous error
+nell     73.979829ms: 56104 triangles
+gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
+wrote .work/out/lawn0.png
