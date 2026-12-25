@@ -22,6 +22,8 @@
 //     hud: { …keys that differ… } or (t) => ({…}), // t: seconds since it was opened
 //     answers: { desk: {…}, 'desk stamp': (line, a) => ({…}) },   // by the whole line, or by its beginning
 //     events: [[0.5, { e: 'stamp', ok: true }]],   // when, and what
+//     paint: (g, w, h, t, bench) => {},            // what is behind it, if a picture will not do
+//     dressed: (slot, code, bench) => {},          // a body has been baked
 //   };
 import { device } from './keys.js';
 import { luck } from './crack.js';
@@ -83,6 +85,8 @@ class Cardboard {
   }
   reshape(slot, bytes) {
     this.log.push(`reshape ${slot} ${bytes?.length ?? 0}`);
+    // The body made of cardboard is its code.
+    this.what?.dressed?.(slot, new TextDecoder().decode(bytes), this);
   }
   chart(n) {
     const c = scene('chart', n, n);
@@ -93,6 +97,8 @@ class Cardboard {
   }
   draw() {
     const { width: w, height: h } = this.canvas;
+    // Some examples paint what stands behind them, every time anew: `paint(g, w, h, t, bench)`.
+    if (this.what?.paint && !this.title) return this.what.paint(this.g, w, h, this.t, this);
     if (this.img) {
       if (!this.img.complete || !this.img.naturalWidth) return;
       const k = Math.max(w / this.img.naturalWidth, h / this.img.naturalHeight);
@@ -174,7 +180,7 @@ export async function boot(canvas, quality, scale, progress) {
   if (q.get('touch')) setTimeout(() => device('touch'));
   setTimeout(() => open(game, all));
   window.bench = game;
-  return { game, buttons: BUTTONS.split(' '), module: null, core: { bake_looks: () => new Uint8Array(3) } };
+  return { game, buttons: BUTTONS.split(' '), module: null, core: { bake_looks: (slot, code) => new TextEncoder().encode(code) } };
 }
 
 /** Everything is there: now what was asked for can be put on the bench. */
