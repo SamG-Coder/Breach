@@ -1,1 +1,1 @@
-shot office .work/out/of_e%.png what=tam,osman,gwen,bea,ward,yours,stickies,folder fast=1 warm=4
+shot row .work/out/n%.png jobs=.work/io/tmp_pl_r2_n.txt size=960,540 fast=1 warm=4
