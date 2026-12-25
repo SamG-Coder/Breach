@@ -9,9 +9,15 @@
 
 struct VOut { @builtin(position) pos: vec4f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> VOut {
-  // Water lies at height nought, everywhere and without an end: whatever the land does not cover is sea.
-  let c = vec2f(f32(i & 1u), f32(i >> 1u)) * 2.0 - 1.0;
-  return VOut(frame.view_proj * vec4f(c.x * 3.0e4, 0.0, c.y * 3.0e4, 1.0));
+  // Water lies at height nought, everywhere and without an end: whatever the land does not cover is
+  // sea. It is laid out in rings round the eye, each three and a half times as wide as the last,
+  // because on two triangles as big as the sea nobody could say how far away a place on them is.
+  let quad = i / 6u;
+  let c = array<vec2u, 6>(vec2u(0u, 0u), vec2u(1u, 0u), vec2u(1u, 1u), vec2u(0u, 0u), vec2u(1u, 1u), vec2u(0u, 1u))[i % 6u];
+  let ring = f32(quad / 32u + c.x);
+  let turn = f32(quad % 32u + c.y) / 32.0 * TAU;
+  let r = select(4.0 * pow(3.5, ring - 1.0), 0.0, ring < 0.5);
+  return VOut(frame.view_proj * vec4f(frame.cam.x + cos(turn) * r, 0.0, frame.cam.z + sin(turn) * r, 1.0));
 }
 
 fn ripple(p: vec2f, t: f32, foot: f32) -> vec2f {
@@ -70,8 +76,11 @@ fn reflect_ssr(pos: vec3f, dir: vec3f, px: vec2f) -> vec4f {
   // Where the ray meets the water. The quad itself is far too big to know that exactly.
   let ray = ray_dir(uv);
   let w = vec3f(frame.cam.xz + ray.xz * (-frame.cam.y / ray.y), 0.0).xzy;
-  // Where the land is struck, its water is the first to go.
-  if (frame.folded.x > 0.5 && turned(w, w.xz).piece > 0.5) { discard; }
+  // Where the land is struck there is no water either. What it stood on all the time was the other sky.
+  if (frame.folded.x > 0.5 && turned(w, w.xz).piece > 0.5) {
+    let deep = other_sky(normalize(ray), -frame.cam_fwd.xyz - frame.cam.xyz * 0.0015, frame.cam_up.w * 2.0 * frame.size.w, 1.0);
+    return vec4f(deep * 1.1 * on_screen(), 1.0);
+  }
   let vv = frame.cam.xyz - w;
   let dist = length(vv);
   let view = vv / dist;
@@ -121,7 +130,8 @@ fn reflect_ssr(pos: vec3f, dir: vec3f, px: vec2f) -> vec4f {
   var col = mix(under * mix(vec3f(1.0), tr, 0.5), paint * e / PI, smoothstep(0.02, 1.1, deep + thick * 0.10) * 0.90);
 
   let nv = sat(dot(n, view));
-  let fr = min(0.02 + 0.98 * pow(1.0 - nv, 5.0), 0.36);
+  // Out there the sea is a mirror, close by it is water.
+  let fr = min(0.02 + 0.98 * pow(1.0 - nv, 5.0), mix(0.36, 0.52 + 0.28 * frame.dawn.x, smoothstep(40.0, 320.0, dist)));
   var r = reflect(-view, n);
   r.y = abs(r.y) + 0.004;
   r = normalize(r);

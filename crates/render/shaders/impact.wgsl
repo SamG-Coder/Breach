@@ -187,7 +187,7 @@ fn pane_at(q0: vec2f, open: f32, grow: f32) -> Pane {
   let k = i - RAYS * floor(i / RAYS);
   let k1 = i + 1.0 - RAYS * floor((i + 1.0) / RAYS);
   // As wide as a finger at the spot, and a hair at the edge of the picture.
-  let wide = open * (0.30 + 2.6 * exp(-r * 4.6));
+  let wide = open * (0.28 + 1.9 * exp(-r * 6.0));
   var o = Pane(9.0, 0.0, 0.0);
   o.d = min(abs(u.x * q.y - u.y * q.x) - wide * mix(0.5, 1.5, hash12(vec2f(k, 5.0))), abs(w.x * q.y - w.y * q.x) - wide * mix(0.5, 1.5, hash12(vec2f(k1, 5.0))));
   o.d = max(o.d, r - grow);

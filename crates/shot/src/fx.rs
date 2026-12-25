@@ -2,7 +2,7 @@
 //! meadow that ends at a sea in the east, an avenue of lamps, a splinter of another sky, and a room.
 //!
 //! `fx out%.png what=sky+lamps+body fast=1`; the `%` becomes the name of the scene and a number.
-//! Scenes: `room sky dawn body paper stamp impact memory rub fold lamps crowd ring edge shard reshape`.
+//! Scenes: `room sky dawn body paper stamp impact memory rub fold lamps crowd ring edge shard reshape cost`.
 //! `hour=12,18.6,23` and `k=0.3,0.6,1` give one picture for each number; `sky.hour=12` is for that scene
 //! alone. With `SHADERS=some/folder` the shaders come from there, and nothing has to be built.
 
@@ -74,6 +74,7 @@ pub fn run(args: &[String]) {
             "lamps" => e.lamps(args),
             "crowd" => e.crowd(args),
             "ring" => e.ring(args),
+            "cost" => e.cost(args),
             "edge" => e.edge(args),
             "shard" => e.shard(args),
             "reshape" => e.reshape(args),
@@ -431,6 +432,76 @@ impl Easel {
         }
     }
 
+    /// What everything costs, in milliseconds a picture and compared to a plain one. On a software driver
+    /// only the proportions mean anything.
+    fn cost(&mut self, args: &[String]) {
+        let frames = num(args, "n", 12.0) as u32;
+        let mut time = |e: &mut Easel, l: &mut DrawList| {
+            l.cut = true;
+            e.draw(l, 3);
+            let t0 = std::time::Instant::now();
+            e.draw(l, frames);
+            e.r.gpu.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+            t0.elapsed().as_secs_f32() * 1000.0 / frames as f32
+        };
+        let east = |e: &Easel, hour: f32| e.outside(args, hour, "330,5.4,96", "430,42,106").remove(0);
+        let folk = |e: &Easel| {
+            let mut l = e.outside(args, 23.0, "181.3,4.8,-146.3", "180,4.05,-150").remove(0);
+            for x in [-0.75, 0.75] {
+                e.stand(&mut l, 0, e.ground(LAWN + Vec3::X * x), PI, Actor::default());
+            }
+            l
+        };
+        let mut say = |what: &str, a: f32, b: f32| println!("{what:44} {a:7.1} ms, without {b:7.1}, more by {:5.1} %", (a / b - 1.0) * 100.0);
+        let mut l = east(self, 23.0);
+        let a = time(self, &mut l);
+        l.env.breach.strength = 0.0;
+        say("the crack, looking straight at it", a, time(self, &mut l));
+        let mut l = east(self, 5.8);
+        let a = time(self, &mut l);
+        l.env.clouds = 0.96;
+        let b = time(self, &mut l);
+        say("sunrise and its banks, against an overcast one", a, b);
+        let mut l = folk(self);
+        let b = time(self, &mut l);
+        l.actors.iter_mut().for_each(|a| a.cracks = CYAN.extend(1.0));
+        say("two cracked bodies, four metres away", time(self, &mut l), b);
+        l.actors.iter_mut().for_each(|a| (a.cracks, a.paper) = (Vec4::ZERO, 1.0));
+        say("two paper bodies, four metres away", time(self, &mut l), b);
+        l.actors.iter_mut().for_each(|a| a.paper = 0.0);
+        for (what, k) in [("a heavy blow", 1.0), ("a broken word", 5.4)] {
+            l.env.impact = (self.ground(LAWN) + Vec3::Y * 1.2).extend(k);
+            say(what, time(self, &mut l), b);
+        }
+        l.env.impact = Vec4::ZERO;
+        l.env.memory = 1.0;
+        say("a memory", time(self, &mut l), b);
+        l.env.memory = 0.0;
+        l.env.rubs = [Rub { from: Vec2::new(0.1, 0.5), to: Vec2::new(0.9, 0.5), width: 0.3, press: 1.0 }; breach_core::scene::RUBS];
+        say("eight strokes of the eraser", time(self, &mut l), b);
+        l.env.rubs = Default::default();
+        l.marks.push(Mark { pos: self.ground(LAWN).into(), radius: 5.0, kind: mark::STAMP, progress: 0.4, color: STAMP_RED.into(), strength: 1.0, ..Default::default() });
+        say("the stamp on the ground", time(self, &mut l), b);
+        let mut l = self.outside(args, 23.0, "88,5.2,39", "300,3.2,71").remove(0);
+        let b = time(self, &mut l);
+        self.wicks(&mut l, |_| 1.0, 0.0);
+        say("ninety lamps down the avenue", time(self, &mut l), b);
+        for i in 0..200 {
+            let p = self.ground(avenue(100.0 + 220.0 * hash01(i, 0, 5)) + Vec3::Z * 5.0 * (hash01(i, 0, 6) - 0.5));
+            l.wicks.push(Wick { size: 0.05, ..Wick::new(p + Vec3::Y * 1.2, 4.2, AMBER * 5.0) });
+        }
+        say("and two hundred lanterns", time(self, &mut l), b);
+        let mut l = self.outside(args, 23.9, "150,16,52", "-40,14,24").remove(0);
+        let b = time(self, &mut l);
+        l.env.folds[0] = Fold { hinge: v(-40.0, 3.0, 0.0), out: Vec3::NEG_X, width: 900.0, depth: 130.0, angle: 0.9 };
+        say("a piece of the land on its way out", time(self, &mut l), b);
+        let mut l = DrawList { view: views(args, "4.6,1.62,3.9", "-2.6,1.05,-1.8").remove(0), env: room_air(&Air::default()), time: 20.0, ..Default::default() };
+        l.view.pos += ROOM;
+        let a = time(self, &mut l);
+        l.env.windows = Default::default();
+        say("a room with one window", a, time(self, &mut l));
+    }
+
     /// Where the light of a lamp ends, and one can see it.
     fn edge(&mut self, args: &[String]) {
         for h in many(args, "hour", &[20.6]) {
@@ -462,7 +533,7 @@ impl Easel {
         };
         person(self, &mut l);
         self.snap(&mut l);
-        let other = cast::ALL.iter().find(|c| c.1 == arg(args, "into").unwrap_or("joss")).expect("no such character").0;
+        let other = cast::ALL.iter().find(|c| c.1 == arg(args, "into").unwrap_or("dom")).expect("no such character").0;
         let b = cast::make(other);
         let mut mesh = b.mesh;
         mesh.sketch = breach_core::mesh::SKETCH.map(|c| mesh.sketched(c));

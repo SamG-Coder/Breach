@@ -59,6 +59,8 @@ const GBUF: [(TextureFormat, Option<BlendState>); 4] = [
 const AO_FORMAT: TextureFormat = TextureFormat::Rg16Float;
 const TILES: (u32, u32) = (16, 9);
 const BLOOM_MIPS: u32 = 6;
+/// Eight rings of water with thirty-two pieces each, see water.wgsl.
+const SEA: u32 = 8 * 32 * 6;
 /// So many lamps are asked about for every pixel of a tile.
 const LIGHTS: usize = 64;
 /// So many small flames light what is round them, each with a box of its own.
@@ -395,7 +397,6 @@ impl Renderer {
             water: g.pipeline(Pipe {
                 groups: &[g0, &l.water],
                 targets: &[(HDR, None)],
-                topology: PrimitiveTopology::TriangleStrip,
                 cull: None,
                 depth: Some((false, CompareFunction::Greater)),
                 ..Pipe::new("water", &water)
@@ -711,7 +712,7 @@ impl Renderer {
             r.set_pipeline(&p.water);
             r.set_bind_group(0, &self.group0.group, &[]);
             r.set_bind_group(1, &t.g_water, &[]);
-            r.draw(0..4, 0..1);
+            r.draw(0..SEA, 0..1);
         } else if e.indoor && e.wetness > 0.0 {
             enc.copy_texture_to_texture(t.hdr.0.as_image_copy(), t.copy.0.as_image_copy(), t.copy.0.size());
             full(&mut enc, "wet floor", &t.hdr.1, true, &p.wet, &[&t.g_water]);

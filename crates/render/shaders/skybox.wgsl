@@ -53,7 +53,7 @@ fn sky_full(dir: vec3f) -> vec3f {
     let px = frame.cam_up.w * 2.0 * frame.size.w;
     let glow = vec3f(1.00, 0.52, 0.20) * (0.55 * exp(-off * 7.5) + 0.35 * exp(-off * 26.0)) * smoothstep(1.2, 2.6, frame.dawn.y);
     c += glow * frame.dawn.z * frame.dawn.x * smoothstep(-0.10, 0.02, dir.y);
-    c = mix(c, vec3f(1.65, 1.36, 0.86) * frame.dawn.z, sat(0.5 + (0.0235 - off) / px) * smoothstep(0.0, 0.004, dir.y) * frame.dawn.x);
+    c = mix(c, vec3f(1.90, 1.62, 1.08) * frame.dawn.z, sat(0.5 + (0.0235 - off) / px) * smoothstep(0.0, 0.004, dir.y) * frame.dawn.x);
   }
   return c;
 }

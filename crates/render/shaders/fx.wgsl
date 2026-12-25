@@ -799,8 +799,8 @@ fn honeycomb(p: vec2f) -> f32 {
       a = 1.0;
     }
     case 7: { // the stamp on its way down: a pane of red light with the word in it
-      // From below one would read it backwards, and nobody has the time for that.
-      let p = vec2f(select(-v.uv.x, v.uv.x, dot(n, vd) > 0.0), v.uv.y);
+      // From below or from behind one would read it backwards, and nobody has the time for that.
+      let p = v.uv * vec2f(select(-1.0, 1.0, dot(qrot(s.rot, vec3f(1.0, 0.0, 0.0)), frame.cam_right.xyz) >= 0.0), select(-1.0, 1.0, dot(qrot(s.rot, vec3f(0.0, 1.0, 0.0)), frame.cam_up.xyz) >= 0.0));
       let px = max(length(vec2f(dpdx(v.uv.x), dpdy(v.uv.x))), length(vec2f(dpdx(v.uv.y), dpdy(v.uv.y))));
       let out = plate(p, vec2f(-1.0, -STAMP_HIGH), vec2f(1.0, STAMP_HIGH), 0.035, true);
       if (out > px) { discard; }
@@ -870,8 +870,13 @@ struct LOut {
   let hue = f.col.rgb / peak;
   let e = on_screen();
   // A white heart, a flat ring of its colour round it, and a halo that thins out.
-  let heart = cut(v.size.x * mix(0.5, 1.0, sat(burn)) - r, v.size.z);
-  let ring = cut(v.size.x * 2.6 - r, max(v.size.x * 0.7, v.size.z)) * step(v.size.z * 2.0, v.size.x);
+  // Close by it is a flame, round below and with a tip that sways; far away it is a dot.
+  let q = v.uv / v.size.x;
+  let sway = 0.16 * sin(time * 7.0 + own * 30.0) * max(q.y, 0.0);
+  let drop = length(vec2f((q.x - sway) * (1.0 + 0.75 * max(q.y, 0.0)), q.y * mix(1.0, 0.60, step(0.0, q.y))));
+  let shape = mix(r, drop * v.size.x, smoothstep(2.0, 5.0, v.size.x / v.size.z));
+  let heart = cut(v.size.x * mix(0.5, 1.0, sat(burn)) - shape, v.size.z);
+  let ring = smoothstep(3.4, 0.9, r / v.size.x) * step(v.size.z * 2.0, v.size.x);
   let halo = sq(1.0 - r / v.size.y);
   let near = smoothstep(0.25, 1.2, length(frame.cam.xyz - f.pos.xyz));
   // The halo covers a little of what is behind it, so that many of them close together run into one

@@ -139,11 +139,10 @@ fn sparks(d: vec3f, n: f32, px: f32) -> f32 {
 }
 
 /// The sky behind the sky, looking along `dir`, in four flat tones. `shift` moves what lies in it: the
-/// nebula a little, the near stars most, and that is all the depth there is. By day a whole
-/// atmosphere of light lies before it, and it is pale.
-fn other_sky(dir: vec3f, shift: vec3f, px: f32) -> vec3f {
+/// nebula a little, the near stars most, and that is all the depth there is. `night` is 0 where all
+/// the light of a day lies before it, which makes it pale.
+fn other_sky(dir: vec3f, shift: vec3f, px: f32, night: f32) -> vec3f {
   let t = frame.cam.w;
-  let night = frame.sun_dir.w;
   let d = normalize(dir + shift * 0.10);
   let bend = vec3f(vnoise3(d * 2.3 + 4.0), vnoise3(d * 2.3 + 19.0), vnoise3(d * 2.1 + 41.0)) - 0.5;
   let q = d + bend * 0.50;
@@ -229,7 +228,7 @@ fn breach(base: vec3f, dir: vec3f) -> vec3f {
   if (inside > 0.0) {
     // It moves on its own as one turns or walks.
     let shift = -frame.cam_fwd.xyz - frame.cam.xyz * 0.00035 + select(vec3f(0.0), vec3f(s.y, s.y * 2.0, -s.y), s.x < 0.0);
-    var deep = other_sky(dir, shift, px);
+    var deep = other_sky(dir, shift, px, night);
     // The sky is as thick as a shell, and on one side one sees where it broke.
     let turn = vec2f(dot(frame.cam_fwd.xyz, RIFT_RIGHT), dot(frame.cam_fwd.xyz, RIFT_UP));
     let thick = (0.006 + 0.020 * open) * smoothstep(-0.05, 0.80, dot(g.to, normalize(vec2f(-0.80, 0.60) + turn * 0.8)));

@@ -77,15 +77,15 @@ pub fn rubs(e: &Env) -> ([[Vec4; 2]; RUBS], usize) {
     (out, n)
 }
 
-/// How much of a sunrise there is, how far it has got (0 ink, 1 grey, 2 rose, 3 gold, 4 day), and how
+/// How much of a sunrise there is, how far it has got (0 ink, 1 grey, 2 rose, 3 gold, 4 clear), and how
 /// bright something in the world has to be to come out white. The same in the evening, backwards.
 pub fn dawn(e: &Env) -> Vec4 {
     use breach_core::math::{lerp, saturate, smoothstep};
-    const BY: [f32; 5] = [-0.270, -0.165, -0.065, 0.035, 0.200];
+    const BY: [f32; 5] = [-0.270, -0.165, -0.065, 0.035, 0.150];
     let y = e.sun.normalize().y;
     let i = BY.iter().rposition(|b| *b <= y).unwrap_or(0).min(BY.len() - 2);
     let stage = i as f32 + saturate((y - BY[i]) / (BY[i + 1] - BY[i]));
-    let there = smoothstep(0.10, 0.95, stage) * (1.0 - smoothstep(3.15, 4.0, stage)) * (1.0 - smoothstep(0.55, 0.95, e.clouds));
+    let there = smoothstep(0.10, 0.95, stage) * (1.0 - smoothstep(0.150, 0.300, y)) * (1.0 - smoothstep(0.55, 0.95, e.clouds));
     Vec4::new(there, stage, lerp(0.30f32.ln(), 1.75f32.ln(), saturate((stage - 0.4) / 2.8)).exp(), 0.0)
 }
 
@@ -386,6 +386,15 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_sunrise_goes_one_way() {
+        let at = |y: f32| dawn(&Env { sun: Vec3::new(1.0, y, 0.0).normalize(), clouds: 0.3, ..Env::default() });
+        let all: Vec<Vec4> = (0..90).map(|i| at(-0.4 + i as f32 * 0.01)).collect();
+        assert!(all.windows(2).all(|w| w[1].y >= w[0].y && w[1].z >= w[0].z));
+        assert_eq!((all[0].x, all[89].x), (0.0, 0.0), "neither at night nor by day");
+        assert!(at(0.0).x > 0.99 && (2.0..3.0).contains(&at(0.0).y));
     }
 
     #[test]

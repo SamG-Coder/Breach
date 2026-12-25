@@ -35,35 +35,39 @@ fn shatter(p: vec3f) -> Web {
 
 struct Broken { col: vec3f, light: f32 };
 /// The light in the cracks of a body at a place on it, given in the pose it was built in. They start
-/// at the heart and run outwards; `far` is how much of the body they have reached. `px` is a pixel.
+/// at the heart and run outwards: first a few long ones, then the many short ones between them. `k` is
+/// their colour and how far they have got, `px` a pixel.
 fn broken(p: vec3f, k: vec4f, size: f32, px: f32) -> Broken {
   // Finer on somebody small, coarser on a giant, but not as much coarser as he is bigger.
-  let n = 8.5 / sqrt(max(size / 2.5, 0.4));
-  let bend = vec3f(vnoise3(p * 11.0), vnoise3(p * 11.0 + 31.0), vnoise3(p * 11.0 + 67.0)) - 0.5;
-  let w = shatter(p * vec3f(n, n * 0.72, n) + bend * 0.34);
+  let n = 5.0 / sqrt(max(size / 2.5, 0.4));
+  let bend = vec3f(vnoise3(p * 9.0), vnoise3(p * 9.0 + 31.0), vnoise3(p * 9.0 + 67.0)) - 0.5;
+  let long = shatter(p * vec3f(n, n * 0.62, n) + bend * 0.36);
+  let short = shatter(p * vec3f(n, n * 0.85, n) * 2.3 + bend * 0.50 + 7.0);
   let far = distance(p * vec3f(1.0, 0.62, 1.0), vec3f(0.0, 0.78, 0.0)) / 0.86;
-  // First a few long ones, then everything between them.
-  let there = k.w * 1.42 - far * 0.82 - 0.42 * w.born * smoothstep(1.0, 0.55, k.w);
-  if (there <= 0.0) { return Broken(vec3f(0.0), 0.0); }
-  let wide = (0.0021 + 0.0040 * sat(there * 1.6) * mix(0.55, 1.3, w.born)) * n * smoothstep(0.0, 0.16, there);
+  let a = 0.10 + k.w * 1.18 - far * 0.92 - 0.30 * long.born;
+  // One in three of the small ones never comes, or it would be a honeycomb.
+  let b = select(-1.0, k.w * 1.25 - 0.28 - far * 0.85 - 0.30 * short.born, short.born > 0.34);
+  let w1 = (0.0022 + 0.0052 * sat(a * 1.5) * mix(0.45, 1.30, long.born)) * smoothstep(0.0, 0.14, a) * n;
+  let w2 = (0.0012 + 0.0022 * sat(b * 1.5)) * smoothstep(0.0, 0.14, b) * n * 2.3;
+  if (a <= 0.0 && b <= 0.0) { return Broken(vec3f(0.0), 0.0); }
   let e = max(px * n, 1e-4);
-  let d = w.line;
-  // White inside, its colour along both lips, and a glow on whatever is left between them.
-  // Thinner than a pixel they grow fainter, not fewer.
-  let core = sat(0.5 + (max(wide * 0.55, e * 0.28) - d) / e) * sat(0.35 + wide * 1.3 / e);
-  let lip = sat(0.5 + (max(wide * 1.45, e * 0.55) - d) / e) * sat(0.30 + wide * 1.6 / e);
-  let halo = exp(-d / (0.075 + 0.05 * k.w)) * sat(there * 2.5);
+  // White inside and their own colour along both lips. Thinner than a pixel they grow fainter, not fewer.
+  let line1 = vec2f(sat(0.5 + (max(w1 * 0.55, e * 0.28) - long.line) / e) * sat(0.35 + w1 * 1.3 / e), sat(0.5 + (max(w1 * 1.45, e * 0.55) - long.line) / e) * sat(0.30 + w1 * 1.6 / e)) * step(0.0, a);
+  let e2 = e * 2.3;
+  let line2 = vec2f(sat(0.5 + (max(w2 * 0.50, e2 * 0.25) - short.line) / e2) * sat(0.20 + w2 * 1.2 / e2), sat(0.5 + (max(w2 * 1.40, e2 * 0.50) - short.line) / e2) * sat(0.25 + w2 * 1.4 / e2)) * step(0.0, b);
+  let core = max(line1.x, line2.x);
+  let lip = max(line1.y, line2.y);
+  // What is left between them has the glow on it.
+  let halo = exp(-long.line / (0.050 + 0.035 * k.w)) * sat(a * 2.5);
   let hue = k.rgb / max(max(k.r, max(k.g, k.b)), 1e-3);
   let beat = 0.90 + 0.10 * sin(frame.cam.w * 9.0 + far * 7.0);
   var c = hue * hue * 0.42 * halo;
-  var light = 0.40 * halo;
   c = mix(c, hue * 1.15, lip);
   c = mix(c, mix(hue, vec3f(1.0), 0.80) * 1.9, core);
-  light = max(light, lip);
   // Towards the end whole pieces have gone, and one looks at the light itself.
-  let hole = step(w.cell, (k.w - 0.72) * 0.55) * sat(0.5 + (d - wide * 2.2) / e);
+  let hole = step(short.cell, (k.w - 0.70) * 0.50) * sat(0.5 + (short.line - w2 * 2.0) / e2) * step(0.0, b);
   c = mix(c, mix(hue, vec3f(1.0), 0.45) * 1.25, hole);
-  return Broken(c * beat, max(light, hole));
+  return Broken(c * beat, max(max(0.40 * halo, lip), hole));
 }
 
 // ---- Paper ----------------------------------------------------------------------
@@ -115,13 +119,15 @@ fn rift_face(w: vec3f, n: vec3f, rim: f32, face: f32) -> vec3f {
   let v = to / max(z, 1e-3);
   let night = frame.sun_dir.w;
   let px = max(fwidth(rim), 1e-5);
-  // Every face bends the view its own way, so that each shows another piece of that sky.
+  // Every face bends the view its own way, so that each shows another piece of that sky. It is as deep
+  // at noon as at midnight: that is what is wrong with these things.
   let into = normalize(v - n * 0.42);
-  let deep = other_sky(into, n * 0.8 + w * 0.012, frame.cam_up.w * 2.0 * frame.size.w * 1.3);
-  let pale = mix(vec3f(0.62, 0.82, 0.94), vec3f(0.120, 0.300, 0.620), smoothstep(0.02, 0.34, rim) * 0.75 + 0.25 * sat(dot(-v, n)));
-  var c = mix(pale * 0.72 + deep * vec3f(0.95, 0.85, 0.70), deep * 1.25 + vec3f(0.004, 0.008, 0.030), night);
-  // A bright sheen on the side that is turned up, flat as on glass.
-  c += vec3f(0.55, 0.75, 0.90) * step(0.55, n.y) * mix(0.10, 0.02, night);
+  let deep = other_sky(into, n * 0.8 + w * 0.012, frame.cam_up.w * 2.0 * frame.size.w * 1.3, 1.0);
+  var c = deep * mix(1.15, 1.30, night) + mix(vec3f(0.010, 0.022, 0.070), vec3f(0.004, 0.008, 0.030), night);
+  // But they are glass, and the day lies on them: flat on the faces that are turned up, and thicker the
+  // more one looks along them.
+  let skim = 1.0 - abs(dot(v, n));
+  c = mix(c, vec3f(0.42, 0.68, 0.88), (0.34 * smoothstep(0.28, 0.34, n.y) + 0.30 * smoothstep(0.62, 0.68, skim)) * (1.0 - 0.75 * night));
   let hue = mix(CYAN, VIOLET, smoothstep(-1.0, 5.0, sin(w.y * 0.7 + face * 1.9) * 2.0 + 1.2));
   let pen = max(0.016, px * 0.95);
   let line = sat(0.5 + (pen - rim) / px);
