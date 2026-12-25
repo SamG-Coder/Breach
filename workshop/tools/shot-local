@@ -1,0 +1,12 @@
+#!/bin/bash
+# Builds the picture tool of the checkout one stands in and runs it on the software graphics driver.
+#   shot who /tmp/x%.png who=nell at=0.4,2.2,1.4,1.3 size=640,640 fast=1
+top=$(git rev-parse --show-toplevel) || exit 1
+name=$(basename "$top"); [ "$top" = /home/claude/breach ] && name=main
+export CARGO_TARGET_DIR=/home/claude/target/$name CARGO_TERM_COLOR=never
+export VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json MESA_SHADER_CACHE_DIR=/var/cache/lavapipe-shader-cache
+export BREACH_TOP="$top" BREACH_PWD="$PWD"
+# Drafts settle within three frames; more only costs everybody time.
+case " $* " in *" fast=1 "*) case " $* " in *" warm="*|*" frames="*|" play "*|" reel "*) ;; *) set -- "$@" warm=3 ;; esac ;; esac
+case "$*" in *at=*\;*|*look=*\;*|*view=*\;*|*see=*,*|*list=1*|"") ;; *) echo "(half of this time is start-up: several views in one call cost little, at=a;b;c)" >&2 ;; esac
+exec heavy bash -c 'cd "$BREACH_TOP" && cargo build --quiet --profile quick -p breach-shot && cd "$BREACH_PWD" && exec "$CARGO_TARGET_DIR/quick/breach-shot" "$@"' shot "$@"

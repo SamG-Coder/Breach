@@ -1,0 +1,13 @@
+# Brief: the two games of the day, as windows (web/ui/desk.*, web/ui/meet.*)
+
+Read docs/research/05-office-games.md from beginning to end (the law), DESIGN.md 6, 10, PICTURE.md 1 to 3, PROTOCOL.md (`desk`, `meet`, their HUD and events), and how the page is made (web/ui.js, parts.js, style.css, bench.html, one finished window).
+
+1. **The desk.** A real desk seen from above at a slight angle: blotter, contract, letter, the stamp BREACH (red) and the stamp KEPT (green), coffee that cools, pencil, Nell's ruler, a sticky note, the tray with cases to come. The contract is a beautiful piece of typesetting with numbered clauses; the letter has the hand of whoever wrote it (each case a different paper, ink and
+   voice). Read, underline, drag the stamp onto a clause or press 1 to 5 and F. The stamp must feel wonderful: shadow, weight, slam, ink that spreads into the paper's grain, the desk jumps, paper settles. Wrong: it bounces, a joke. Right: the proof lights up letter by letter, three wax seals, Dom's or Nell's line. It is the same gesture and the same page as calling a clause by night (`call`
+   window by the page agent): share the code.
+2. **The meeting.** Performed in the world; the page draws the sentence as it is spoken, the ring round the tap, the stamp mark (same drawing as the parry's), one word per nod, the biscuit. Everything scheduled on the sound clock, not on frames. An offer ("so you'll take the weekend shift?") looks almost like a cue. Minutes at the end, with whatever one has signed by nodding.
+3. Mouse, keys, gamepad, fingers; 844 x 390; reduced motion; never by colour alone; readable for people who are tired (18 px at least on paper).
+
+Contact sheet: desk at rest, stamp in the air, stamped right, stamped wrong, a case by torchlight (Wednesday), the last file (Friday), the meeting mid-sentence, the minutes.
+
+**How you work**: your checkout is /home/claude/wt/ui-day (branch `ui-day`, taken from `page`, where the frame stands: read the header of web/ui.js, web/paper.js `deed()`, web/ring.js, web/balloon.js, bench.html). You need no Rust. See your work with `node /tmp/pg/see.mjs`-like scripts (copy /tmp/pg to a folder of your own, e.g. /tmp/ui-day, and point it at your checkout: it serves `web/` and photographs `bench.html?show=...`). Add `web/bench/desk.js`, `web/bench/meet.js` with examples taken from research/05 (all 17 cases should be playable on the bench with a small stand-in for the core that knows the answers). The protocol with JSON examples: /home/claude/wt/core/docs/PROTOCOL.md. The page agent owns the frame (ui.js, parts.js, *.css at the top): if you need something there, make it additive and tell me.

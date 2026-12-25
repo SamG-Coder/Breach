@@ -1,0 +1,10 @@
+#!/bin/bash
+# Takes pictures with the picture tool of the checkout one stands in, just as it is at this moment.
+# They are taken on GitHub's machines: about a minute, however many one asks for at once.
+#   shot who /tmp/x%.png who=nell "at=0.4,2.2,1.4,1.3;3.5,2.2,1.4,1.3" size=640,640 fast=1
+#   shot -l ...        here instead, one of two places, in line with everybody else
+if [ "$1" = -l ]; then shift; exec shot-local "$@"; fi
+case " $* " in *" fast=1 "*) case " $* " in *" warm="*|*" frames="*|" play "*|" reel "*) ;; *) set -- "$@" warm=4 ;; esac ;; esac
+far shot "$@"; code=$?
+[ $code -eq 99 ] && exec shot-local "$@"
+exit $code

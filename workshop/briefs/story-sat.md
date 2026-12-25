@@ -1,0 +1,7 @@
+# Brief: the end and what is behind it (stretches `sat`, `free`; the record's texts, the Boards, the turn of the page, credits)
+
+Read `_story.md` first, DESIGN.md 4 ("Between the days", sat, free), 8, PICTURE.md 6.
+
+- **Between the days** for all five nights: nightly record, posts on the Boards that react to what one did (a table: who writes, when, on what condition; the same eight people all week, each with a small story of their own), Tallowgate's line, the pages (which moments of which night, what the small last frame shows, where the pairs of cut-outs stand), the stamped weekday. The stretch decides nothing: you own `record.rs` texts and `boards.txt` and `pages.rs`.
+- `sat` (4 min): five looks in one minute at how the world heard it; Tallowgate is thrilled; the tram on a free day; the roof, sunrise, Halvard on a folding chair, the lamp he switches off; the register, the sixth line, wet, promises kept or broken, signed or bound by conduct; three doors (the letter; the drafts; Monday's wet folder); credits over the week's pictures: *Players who have stayed until morning*, a number.
+- `free`: next week: days of a minute if one wants them (three new cases a day, made from parts), nights without a limit: bounties, tears, duels with Kind Regards, friends to take along, Halvard's drafts, one lamp a night on the dark Avenue (what happens when all are lit?), the letter that comes back by post.

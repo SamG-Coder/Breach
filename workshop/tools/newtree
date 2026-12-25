@@ -1,0 +1,7 @@
+#!/bin/bash
+# newtree <name> [from]: a checkout of main (or of another branch) on a branch of its own, with a warm folder for `cg check`.
+set -e
+cd /home/claude/breach
+git worktree add -q /home/claude/wt/$1 -b $1 ${2:-main}
+[ -d /home/claude/target/$1 ] || cp -r /home/claude/target/checkonly /home/claude/target/$1
+echo "/home/claude/wt/$1"

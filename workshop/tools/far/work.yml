@@ -1,0 +1,41 @@
+name: Work
+# Test pictures and tests of unfinished branches. Lives on branches called work/ only.
+on:
+  push:
+    branches: [work/pictures]
+permissions:
+  # To put the answer onto a branch of the same name with -out behind it.
+  contents: write
+env:
+  CARGO_TERM_COLOR: never
+  RUST: "1.100.1"
+jobs:
+  work:
+    name: Pictures and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust
+        run: rustup toolchain install "$RUST" --profile minimal --component clippy >/dev/null 2>&1 && rustup default "$RUST" >/dev/null 2>&1
+      - uses: actions/cache/restore@v6
+        id: warm
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/debs
+            target
+          key: quick-${{ runner.os }}-1.100.1-${{ hashFiles('Cargo.lock') }}-none
+          restore-keys: quick-${{ runner.os }}-1.100.1-
+      - name: A graphics driver made of software
+        run: |
+          if ls ~/debs/*.deb >/dev/null 2>&1; then sudo dpkg -i ~/debs/*.deb >/dev/null 2>&1 || true
+          else
+            timeout 60 sudo apt-get update -q >/dev/null || true
+            sudo apt-get install -yq --no-install-recommends mesa-vulkan-drivers libvulkan1 >/dev/null
+          fi
+      - name: Do it, and send it back
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash .work/run.sh

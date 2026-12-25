@@ -1,0 +1,9 @@
+# Brief: Thursday (stretches `thu_dawn`, `thu_day`, `thu_night`)
+
+Read `_story.md` first; for dawn and night also `_fight.md`. Thursday puts everything into one's hands and takes one letter away.
+
+- `thu_dawn` (4 min): half past five, before work, first light over the Cut. One sent him a card: "I'll be early." So is he. Ten parries: late, later, to the letter (`bosses/regards.rs`, lesson). Countersign, and one's first vow: "After you." He looks at his watch: "I have a nine o'clock."
+- `thu_day` (4.5 min): you are four minutes late. So is Dom. "Morning. Kind regards." The third secret (let the player see it first, then say it). The roof, all four, the plan on a pizza box: things put on it by each: a knob of the door, a folder, the other glove, a pencil, a candle stub; Addie's name with nothing beside it. One slot: whom do you help get ready? Cases 10 and 11. The number of an old folder is in the index; the folder is not in the cabinet.
+- `thu_night` (14 min): Oona binds two skills into one (the funniest shop of the game). From the gate the Avenue by night: what the queue is for. Four of you go down into the **Archive**: Ushers, three aisles, five drawers in the right order (the order is a joke one can work out from what one knows: bell, folded page, lamp, footprint, torn edge), the **Registrar** (`bosses/registrar.rs`); the oath of the Avenue with four clauses and a torn edge; the edge fits Addie. She goes very quiet.
+  Closing time: lights out shelf by shelf; the Unmaker of Maps: eight seconds of erased interface, something pale between the shelves, one letter of your handle gone. Vantage outside, in person: "I lasted seventy seconds. Name your price." Joss forges Wicksteel (the notch stays). Nobody says good night.
+  Threads: number, folder, stage of the plan, torn edge, vow, "Else" in Halvard's photograph if one was the last one out.

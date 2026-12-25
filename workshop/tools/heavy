@@ -1,0 +1,32 @@
+#!/bin/bash
+# Runs a heavy command (a build, a test run, a render) when it is its turn: this machine has two
+# cores, and many of us share it. First come, first served: whoever holds the turnstile waits for
+# the next free place, everybody else waits behind in line.
+#   heavy cargo test ...            one of two places
+#   heavy -s cargo check ...        short ones have a place of their own
+mkdir -p /tmp/heavy
+line=long; places="1 2"
+if [ "$1" = -s ]; then line=short; places="3 1 2"; shift; fi
+# Whoever others are waiting for has a line of their own (names in /tmp/heavy/first).
+who=$(basename "${CARGO_TARGET_DIR:-$PWD}")
+if [ $line = long ] && grep -qx "$who" /tmp/heavy/first 2>/dev/null; then line=first; fi
+t0=$(date +%s)
+exec {turn}>/tmp/heavy/line.$line
+flock $turn
+while :; do
+  for i in $places; do
+    exec {fd}>/tmp/heavy/$i
+    if flock -n $fd; then
+      flock -u $turn; exec {turn}>&-
+      t1=$(date +%s)
+      nice -n 5 "$@" {fd}>&-
+      code=$?
+      flock -u $fd
+      t2=$(date +%s)
+      printf '%s wait %4d run %4d code %d %-12s %s\n' "$(date +%H:%M:%S)" $((t1-t0)) $((t2-t1)) $code "$(basename "${CARGO_TARGET_DIR:-$PWD}")" "$(echo "$*" | sed 's/bash -c cd .* shot/shot/' | cut -c1-150)" >> /tmp/heavy/log
+      exit $code
+    fi
+    exec {fd}>&-
+  done
+  sleep 0.2
+done

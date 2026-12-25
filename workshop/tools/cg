@@ -1,0 +1,19 @@
+#!/bin/bash
+# cargo for the checkout one stands in.
+#   cg check                          here, a lane of its own (seconds)
+#   cg test <filter>, cg clippy       on GitHub's machines (a minute or two, any number at once); cg -l test ... here, in line
+#   cg <any cargo command ...>        here, in line
+l=; [ "$1" = -l ] && { l=1; shift; }
+if [ -z "$l" ]; then
+  case "$1" in test|clippy) far cg "$@"; code=$?; [ $code -ne 99 ] && exit $code ;; esac
+fi
+top=$(git rev-parse --show-toplevel) || exit 1
+name=$(basename "$top"); [ "$top" = /home/claude/breach ] && name=main
+export CARGO_TARGET_DIR=/home/claude/target/$name CARGO_TERM_COLOR=never
+cd "$top"
+case "$1" in
+  check)  shift; exec heavy -s cargo check --quiet --profile quick -p breach-core -p breach-render -p breach-shot "$@" ;;
+  test)   shift; exec heavy cargo test --quiet --profile quick -p breach-core -p breach-render -p breach-serve "$@" ;;
+  clippy) shift; exec heavy cargo clippy --quiet --profile quick --workspace --all-targets "$@" -- -D warnings ;;
+  *)      exec heavy cargo "$@" ;;
+esac
