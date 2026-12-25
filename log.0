@@ -1,24 +1,26 @@
-warning: function `arm_lamp` is never used
-   --> crates/core/src/sets/office_bits.rs:753:15
+warning: method `moving` is never used
+   --> crates/core/src/world.rs:261:12
     |
-753 | pub(super) fn arm_lamp(b: &mut Builder, at: Vec3, yaw: f32, c: u32) -> Vec3 {
-    |               ^^^^^^^^
+249 | impl Placer<'_> {
+    | --------------- method in this implementation
+...
+261 |     pub fn moving(&mut self, name: &'static str, m: Mesh, far: f32) -> u16 {
+    |            ^^^^^^
     |
     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
-warning: function `bulb` is never used
-   --> crates/core/src/sets/office_desks.rs:172:4
-    |
-172 | fn bulb(lit: &mut Builder, xf: Mat4, at: Vec3, yaw: f32) {
-    |    ^^^^
-
-built   25.462086ms: 56 models, 14 placed, 216606 triangles
+terrain 1.596595472s
+leaves  465.680707ms
+world   155.33062ms: 12804 placed, 104 lamps
 gpu     llvmpipe (LLVM 22.1.2, 256 bits) (Vulkan)
-wrote .work/out/rf_a0.png
-wrote .work/out/rf_a1.png
-wrote .work/out/rf_a2.png
-wrote .work/out/rf_a3.png
-wrote .work/out/rf_a4.png
-wrote .work/out/rf_a5.png
-wrote .work/out/rf_a6.png
-wrote .work/out/rf_a7.png
+
+thread 'main' (2555) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-core-31.0.1/src/device/resource.rs:2616:22:
+wgpu error: Validation Error
+
+Caused by:
+  In Device::create_shader_module, label = 'scene'
+    Shader 'scene' parsing error. Concrete error is available via `get_compilation_info`
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+.work/run.sh: line 6:  2555 Aborted                    (core dumped) target/quick/breach-shot "$@"
