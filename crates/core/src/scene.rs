@@ -93,6 +93,35 @@ impl Default for View {
     }
 }
 
+/// A window by day, seen from inside: a rectangle that shines softly into the room, the way the sky does
+/// and not the sun. A long row of them is one window with many `panes`. See `docs/LIGHT.md`.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Window {
+    /// The middle of the glass, in the world.
+    pub pos: Vec3,
+    /// Which way the light goes: out of the glass and into the room.
+    pub into: Vec3,
+    pub width: f32,
+    pub height: f32,
+    /// How bright the sky behind it is. Black is no window at all.
+    pub color: Vec3,
+    /// How many of them stand side by side, for what a polished floor shows.
+    pub panes: f32,
+}
+
+impl Window {
+    pub fn new(pos: Vec3, into: Vec3, width: f32, height: f32, color: Vec3) -> Self {
+        Window { pos, into, width, height, color, panes: 1.0 }
+    }
+    pub fn panes(mut self, n: usize) -> Self {
+        self.panes = n as f32;
+        self
+    }
+}
+
+/// So many windows a room can have.
+pub const WINDOWS: usize = 4;
+
 /// Sky, air and mood.
 #[derive(Clone, Copy, Debug)]
 pub struct Env {
@@ -107,12 +136,30 @@ pub struct Env {
     /// Strength of visible light shafts.
     pub shafts: f32,
     pub indoor: bool,
+    /// Whether the Marches lie underneath: land, grass and water. No for a roof in the city.
+    pub land: bool,
+    /// Indoors, light from nowhere in particular.
     pub ambient: Vec3,
+    /// Indoors, the light that comes back up from the floor; then `ambient` is what comes down from the
+    /// ceiling, and walls get half of each. Black leaves `ambient` to come from everywhere.
+    pub bounce: Vec3,
+    /// Indoors, the windows the day shines in through. A black one is none.
+    pub windows: [Window; WINDOWS],
+    /// Indoors, what stands behind the openings: 0 the colour of the fog, 1 the real sky with its clouds.
+    pub sky: f32,
+    /// How much there is in the air to catch the light of a lamp: 1 a halo round each, 0 clean air.
+    pub dust: f32,
+    /// Indoors, how much of the sky in the windows lies on whatever stands outside of them: 0 leaves a
+    /// street out there in the light of the room, 1 puts it under that sky.
+    pub outside: f32,
+    /// How far the street outside has gone by, in metres along z, so that its puddles go with it.
+    pub gone: f32,
     pub fog_color: Vec3,
     /// Indoors one light falls in from outside: the way towards it and its colour.
     pub key: Vec3,
     pub key_color: Vec3,
-    /// The opening it comes through: centre and radius.
+    /// The one round opening it comes through: centre and radius. Without a radius it comes in wherever
+    /// the walls leave a hole.
     pub window: Vec4,
     /// Turns of the short and the long hand if the opening is the great clock, and 1 if it is.
     pub dial: Vec4,
@@ -121,9 +168,11 @@ pub struct Env {
     /// How bright the player wants it, 1 = as it is meant.
     pub light: f32,
     pub wind: Vec2,
-    /// Indoors, how the floor mirrors: 1 is a street in the rain, 2 a still black pool.
+    /// Indoors, what mirrors. Up to 1 it is a street in the rain: whatever is painted with a roughness
+    /// below 0.2 and lies flat, on a slope as well, and below 0.08 it is water that is always there.
+    /// 2 is a still black pool at height nought.
     pub wetness: f32,
-    /// How hard it rains, 0..1.
+    /// How hard it rains, 0..1. It falls where the light of `key` comes down, so not under a roof.
     pub rain: f32,
     /// The world as a page out of a manga, ink and screentone, 0..1.
     pub ink: f32,
@@ -156,7 +205,14 @@ impl Default for Env {
             fog_base: 0.0,
             shafts: 1.0,
             indoor: false,
+            land: true,
             ambient: Vec3::ZERO,
+            bounce: Vec3::ZERO,
+            windows: [Window::default(); WINDOWS],
+            sky: 0.0,
+            dust: 1.0,
+            outside: 0.0,
+            gone: 0.0,
             fog_color: Vec3::ZERO,
             key: Vec3::Y,
             key_color: Vec3::ZERO,
@@ -296,6 +352,8 @@ pub mod part {
     pub const CHIP: f32 = 15.0;
     /// Aldovic: a small flame with a heart of another colour.
     pub const WISP: f32 = 16.0;
+    /// A bead of rain on a pane. Its colour is that of the light behind the glass.
+    pub const BEAD: f32 = 17.0;
 }
 
 #[repr(C)]

@@ -6,8 +6,6 @@ use breach_core::body::roughen;
 use breach_core::doll::Stage;
 use breach_core::foliage::{leaf, LeafAtlas};
 use breach_core::game::{chart::chart, Input, BTNS};
-use breach_core::cast::Who;
-use breach_core::looks::{self, Looks, Slot};
 use breach_core::pack;
 use breach_core::scene::{DrawList, Library};
 use breach_core::terrain::Terrain;
@@ -44,17 +42,6 @@ pub fn bake(i: u32, rough: f32) -> Vec<u8> {
             pack::pack(&mesh, rig.as_ref())
         }
     }
-}
-
-/// Somebody who looks like that: `slot` 0 is the one on the badge, 1 the one at night. Slow, so a
-/// worker does it; [`Game::reshape`] takes what comes out. Nothing if the code makes no sense.
-#[wasm_bindgen]
-pub fn bake_looks(slot: u32, code: &str, rough: f32) -> Vec<u8> {
-    let slot = if slot == 0 { Slot::You } else { Slot::Avatar };
-    let Some(l) = Looks::read(slot, code) else { return vec![] };
-    roughen(rough);
-    let (mesh, rig) = Stage::finish(looks::make(&l));
-    pack::pack(&mesh, Some(&rig))
 }
 
 /// Names of the buttons, in the order that [`Game::button`] counts them.
@@ -224,17 +211,6 @@ impl Game {
             _ => false,
         }
     }
-    /// Another body for slot 0 or 1, as [`bake_looks`] made it.
-    pub fn reshape(&mut self, slot: u32, bytes: &[u8]) {
-        if bytes.is_empty() || slot > 1 {
-            return;
-        }
-        let (mesh, rig) = pack::unpack(bytes);
-        if let Some(r) = rig {
-            self.g.refit([Who::You, Who::Avatar][slot as usize], r);
-        }
-        self.r.reshape(slot as usize, mesh);
-    }
     pub fn resize(&mut self, w: u32, h: u32) {
         let (w, h) = (w.max(16), h.max(16));
         if (w, h) != (self.screen.config.width, self.screen.config.height) {
@@ -289,9 +265,9 @@ impl Game {
     pub fn peek(&self) -> String {
         let g = &self.g;
         let foes: Vec<_> = g.foes.iter().map(|f| format!("{} {:?} {:.2} hp {:.0}/{:.0} at {:.1}", f.breed.key(), f.state, f.t, f.hp, f.max, f.pos.distance(g.hero.pos))).collect();
-        format!("{} {} hero {:?} {:.2} hp {:.0} pos {:.1} yaw {:.2} hour {:.2} | {}", g.part().key, g.step_key(), g.hero.act, g.hero.t, g.hero.hp, g.hero.pos, g.hero.yaw, g.hour, foes.join(" | "))
+        format!("{:?} hero {:?} {:.2} hp {:.0} mp {:.0} pos {:.1} yaw {:.2} hour {:.2} | {}", g.story.beat, g.hero.act, g.hero.t, g.hero.hp, g.hero.mp, g.hero.pos, g.hero.yaw, g.hour, foes.join(" | "))
     }
-    /// The Marches, drawn with ink on paper: `n` by `n` pixels, RGBA.
+    /// Aldovic's drawing of the valley: `n` by `n` pixels, RGBA.
     pub fn chart(&self, n: u32) -> Vec<u8> {
         chart(&self.g.world, n as usize)
     }

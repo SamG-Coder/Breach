@@ -22,7 +22,6 @@ use shaders as src;
 use grass::Grass;
 use ground::Ground;
 use breach_core::foliage::LeafAtlas;
-use breach_core::mesh::{Features, SkinMesh};
 use breach_core::scene::{DrawList, Library, Light};
 use breach_core::terrain::Terrain;
 use props::Props;
@@ -400,11 +399,6 @@ impl Renderer {
         }
     }
 
-    /// Gives body `slot`, 0 or 1, another shape: whoever sits before the mirror.
-    pub fn reshape(&mut self, _slot: usize, _mesh: SkinMesh) {}
-    /// Only the face, which is drawn and not modelled.
-    pub fn reface(&mut self, _slot: usize, _f: Features) {}
-
     /// Visible instances and shadow-casting instances in the last frame.
     pub fn stats(&self) -> (usize, usize) {
         self.props.stats()
@@ -472,7 +466,12 @@ impl Renderer {
         if e.indoor {
             sky.dir = e.key.normalize();
         }
-        let (light_col, sun_power) = if e.indoor { (e.key_color, 0.0) } else { (sky.color, SUN_POWER) };
+        // Through a window one sees a real sky, whatever light the room itself is in.
+        let outside = !e.indoor || e.sky > 0.0;
+        let above = sky.color;
+        let (light_col, sun_power) = (if e.indoor { e.key_color } else { above }, if outside { SUN_POWER } else { 0.0 });
+        let land = e.land && !e.indoor;
+        let (windows, count) = windows(e);
 
         // Near cascades every frame, distant ones in turn. On Low only the nearest is always fresh.
         let low = self.quality.shadow_size <= 1024;
@@ -536,13 +535,17 @@ impl Renderer {
             impact_col: (e.impact_color / e.impact_color.max_element().max(1e-3)).extend(e.light),
             lens: e.lens,
             hero: e.hero,
+            room: Vec4::new(e.sky, count as f32, e.dust, (e.bounce.max_element() > 0.0) as u32 as f32),
+            windows,
+            street: Vec4::new(e.outside, e.gone, 0.0, 0.0),
         };
         let atmo = Atmo {
             sun: e.sun.normalize().extend(sun_power),
             night: Vec3::splat(sky.night + 0.02).extend((list.view.pos.y / 1000.0).max(0.05)),
             light: sky.dir.extend(0.0),
-            light_col: if e.indoor { Vec4::ZERO } else { light_col.extend(0.0) },
+            light_col: if outside { above.extend(0.0) } else { Vec4::ZERO },
             indoor: e.ambient.extend(e.indoor as u32 as f32),
+            bounce: e.bounce.extend((e.bounce.max_element() > 0.0) as u32 as f32),
         };
         let q = &self.gpu.queue;
         q.write_buffer(&self.frame_buf, 0, bytemuck::bytes_of(&frame));
@@ -562,7 +565,7 @@ impl Renderer {
         let frustum = cam.frustum();
         let beams = self.cascades.beam;
         let vol: [Option<&dyn Volume>; CASCADES] = std::array::from_fn(|i| redraw[i].then_some(&beams[i] as &dyn Volume));
-        if !e.indoor {
+        if land {
             self.ground.prepare(&self.gpu, cam.pos, &frustum, vol);
         }
         let texel = self.cascades.texel;
@@ -575,7 +578,7 @@ impl Renderer {
         let cur = (self.frame % 2) as usize;
         let mut enc = g.device.create_command_encoder(&CommandEncoderDescriptor { label: Some("frame") });
         self.atmosphere.update(&mut enc);
-        if !e.indoor {
+        if land {
             self.grass.scatter(g, &mut enc, &self.group0.group, &self.mats.group);
         }
 
@@ -587,7 +590,7 @@ impl Renderer {
             r.set_bind_group(0, &self.group0.group, &[]);
             r.set_bind_group(1, &self.mats.group, &[]);
             r.set_bind_group(2, &self.props.cascade[i], &[]);
-            if !e.indoor {
+            if land {
                 self.ground.draw_shadow(&mut r, i);
             }
             self.props.draw(&mut r, i + 1);
@@ -599,7 +602,7 @@ impl Renderer {
             r.set_bind_group(0, &self.group0.group, &[]);
             r.set_bind_group(1, &self.mats.group, &[]);
             self.props.draw(&mut r, 0);
-            if !e.indoor {
+            if land {
                 self.grass.draw(&mut r);
                 self.ground.draw(&mut r);
             }
@@ -619,14 +622,14 @@ impl Renderer {
         full(&mut enc, "ao blur", &t.ao[1], false, &p.blur, &[&t.g_ssao, &t.g_blur]);
         full(&mut enc, "lighting", &t.hdr.1, false, &p.light, &[&t.g_light]);
 
-        if !e.indoor {
+        if land {
             enc.copy_texture_to_texture(t.hdr.0.as_image_copy(), t.copy.as_image_copy(), t.copy.size());
             let mut r = pass(&mut enc, "water", &[color_attachment(&t.hdr.1, None)], depth_read_only(&t.depth));
             r.set_pipeline(&p.water);
             r.set_bind_group(0, &self.group0.group, &[]);
             r.set_bind_group(1, &t.g_water, &[]);
             r.draw(0..6, 0..1);
-        } else if e.wetness > 0.0 {
+        } else if e.indoor && e.wetness > 0.0 {
             enc.copy_texture_to_texture(t.hdr.0.as_image_copy(), t.copy.as_image_copy(), t.copy.size());
             full(&mut enc, "wet floor", &t.hdr.1, true, &p.wet, &[&t.g_water]);
         }
